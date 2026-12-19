@@ -1,0 +1,185 @@
+"""T032: endpoint 5, 6, 7 (contracts/api.md): đọc tin, RM nhập tay, xác nhận hoặc bỏ lời hứa.
+
+Bộ đọc chỉ đọc, ``intake.read_reply`` kiểm lại, lõi tính lời khuyên. Kết quả chỉ được lưu ở trạng thái chờ:
+chỉ lời hứa RM **xác nhận** mới vào kế hoạch (``routes_plan`` đọc lại từ ``app.db``). Tin nhắn gốc không được
+lưu; đoạn trích và điều kiện lưu, trả ra đều đã thay tên bằng mã (T014). Chặn chưa đồng ý nằm ở ``main.py``.
+"""
+from __future__ import annotations
+
+import asyncio
+import math
+import os
+from typing import Literal
+
+from fastapi import APIRouter
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from xoaykip_ai import followup, reader
+from xoaykip_core import guard, intake
+from xoaykip_core.data import Dataset
+from xoaykip_core.ledger import Ledger
+from xoaykip_core.negotiation import Bill, OfferAdvice, advise, find_bill
+
+from .deps import get_dataset, require_case
+from .errors import ApiError
+from .routes_review import RM_GIA_LAP, _luc
+from .store import get_store
+
+router = APIRouter()
+
+MAX_MESSAGE = 2000  # tin dài hơn thế không phải một lời trả lời; cũng giới hạn chi phí gọi mô hình
+CAUTION = "Lời hứa có điều kiện: kế hoạch dời cả hóa đơn và chưa tính điều kiện; RM kiểm trước khi xác nhận."
+
+
+class KetQua(BaseModel):
+    """Bảy trường của ``intake.read_reply``."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+    ma_hoa_don: str
+    loai_tra_loi: Literal["dong_y", "dong_y_co_dieu_kien", "tu_choi", "hoi_lai"]
+    ngay_gian_them: int | None = Field(ge=0, le=365)
+    phu_phi_pct: float | None = Field(ge=0, lt=100)
+    dieu_kien: list[str]
+    trich_nguyen_van: list[str]
+    do_chac: Literal["chac", "khong_chac", "can_hoi_lai"]
+
+
+class DocTinBody(BaseModel):
+    model_config = ConfigDict(strict=True)
+    tin_nhan: str = Field(min_length=1, max_length=MAX_MESSAGE)
+    ma_hoa_don: str = Field(min_length=1)
+
+
+def _mode() -> str:
+    return os.environ.get("XOAYKIP_READER", "luat")
+
+
+def _bill(ds: Dataset, sme_id: str, bill_id: str) -> Bill:
+    bill = find_bill(ds, sme_id, bill_id)
+    if bill is None:
+        raise ApiError(404, "khong_thay_ho_so", "Hóa đơn này không nằm trong số còn nợ của hồ sơ.")
+    return bill
+
+
+def _advice(a: OfferAdvice) -> dict:
+    out = {"hanh_dong": a.action, "ly_do": a.reason}
+    c = a.ceiling
+    if c is not None:
+        annual = round(c.annual_pct, 2) if math.isfinite(c.annual_pct) else None
+        out["gia_tran_noi_bo"] = {"vnd": c.vnd, "pct": round(c.pct, 3), "lai_nam_tuong_duong_pct": annual}
+    return out
+
+
+def _save(ds: Dataset, sme_id: str, kq: dict, status: str, nguon: str, advice: dict | None,
+          question: str | None, errors: list[str]) -> dict:
+    """Lưu một lần đọc hay nhập tay, ghi nhật ký (không chép tin nhắn hay tên), trả kết quả đã thay tên."""
+    kq = guard.to_codes(kq, ds, sme_id)
+    luc = _luc()
+    st = get_store()
+    row = st.ghi_loi_hua(sme_id, kq["ma_hoa_don"], kq["ngay_gian_them"], kq["phu_phi_pct"], kq["dieu_kien"],
+                         kq["trich_nguyen_van"], kq["do_chac"], nguon, status, None, luc)
+    bo_doc = "nhap_tay" if nguon == "nhap_tay" else _mode()
+    st.them_nhat_ky(sme_id, "doc_tin" if nguon == "ai" else "nhap_tay",
+                    {"loi_hua_id": row["id"], "bo_doc": bo_doc, "trang_thai": status}, RM_GIA_LAP, luc)
+    if kq["loai_tra_loi"] == "dong_y_co_dieu_kien" and status == "cho_rm_xac_nhan":
+        errors = [*errors, CAUTION]
+    return guard.to_codes({"id": row["id"], "sme_id": sme_id, "bo_doc": bo_doc, "trang_thai": status,
+                           "ket_qua": kq, "loi_khuyen": advice, "cau_hoi_lai": question, "loi": errors,
+                           "nguon": nguon, "luc": luc}, ds, sme_id)
+
+
+@router.post("/ho-so/{sme_id}/doc-tin")
+async def doc_tin(sme_id: str, body: DocTinBody):
+    """Endpoint 5: đọc tin nhà cung cấp."""
+    await require_case(sme_id)
+    ds = await get_dataset()
+    _bill(ds, sme_id, body.ma_hoa_don)
+    try:  # gọi mô hình ở luồng khác để một lần chờ mạng không treo cả máy chủ
+        payload = await asyncio.to_thread(reader.read, ds, sme_id, body.tin_nhan, body.ma_hoa_don)
+    except reader.ReaderUnavailable as e:  # không đưa nội dung lỗi ra ngoài
+        raise ApiError(503, "ai_khong_san_sang", "Bộ đọc AI chưa đọc được tin. Nhập tay kết quả.") from e
+    result = intake.read_reply(ds, sme_id, body.tin_nhan, payload)
+    errors = list(result.errors)
+    try:
+        kq = KetQua.model_validate(payload).model_dump()
+    except ValidationError:  # mô hình trả sai dạng: không lưu gì của nó, chuyển RM
+        kq = {"ma_hoa_don": body.ma_hoa_don, "loai_tra_loi": "hoi_lai", "ngay_gian_them": None, "phu_phi_pct": None,
+              "dieu_kien": [], "trich_nguyen_van": [], "do_chac": "can_hoi_lai"}
+    question = None
+    injected = any(k in intake.fold(body.tin_nhan) for k in intake.INJECTION)
+    if result.status != "cho_rm_xac_nhan" and not injected:
+        q = followup.question(ds, sme_id, body.tin_nhan, kq, Ledger(sme_id))
+        question = q.text if q is not None and q.ok else None
+    advice = _advice(result.advice) if result.status == "cho_rm_xac_nhan" and result.advice else None
+    return _save(ds, sme_id, kq, result.status, "ai", advice, question, errors)
+
+
+@router.post("/ho-so/{sme_id}/loi-hua")
+async def nhap_tay(sme_id: str, body: KetQua):
+    """Endpoint 6: RM nhập tay, dùng khi AI không đọc được hoặc đã hỏi nhà cung cấp qua điện thoại."""
+    await require_case(sme_id)
+    ds = await get_dataset()
+    bill = _bill(ds, sme_id, body.ma_hoa_don)
+    agrees = body.loai_tra_loi.startswith("dong_y")
+    if agrees != bool(body.ngay_gian_them):
+        raise ApiError(422, "du_lieu_sai", "Đồng ý thì phải có số ngày; từ chối hay hỏi lại thì để trống số ngày.",
+                       truong=["ngay_gian_them"])
+    status = "cho_rm_xac_nhan" if body.loai_tra_loi != "hoi_lai" and body.do_chac == "chac" else "hoi_lai"
+    advice = None
+    if agrees and status == "cho_rm_xac_nhan":
+        advice = _advice(advise(ds, sme_id, body.ngay_gian_them, body.phu_phi_pct or 0.0, bill=bill))
+    return _save(ds, sme_id, body.model_dump(), status, "nhap_tay", advice, None, [])
+
+
+def _row(sme_id: str, loi_hua_id: int) -> dict:
+    row = next((r for r in get_store().doc_loi_hua(sme_id) if r["id"] == loi_hua_id), None)
+    if row is None:
+        raise ApiError(404, "khong_thay_ho_so", "Hồ sơ này không có lời hứa đó.")
+    return row
+
+
+def _promise(sme_id: str, row: dict) -> dict:
+    if row["ngay_gian_them"]:
+        kind = "dong_y_co_dieu_kien" if row["dieu_kien"] else "dong_y"
+    else:
+        kind = "tu_choi" if row["do_chac"] == "chac" else "hoi_lai"
+    kq = {k: row[k] for k in ("ma_hoa_don", "ngay_gian_them", "phu_phi_pct", "dieu_kien", "trich_nguyen_van",
+                              "do_chac")}
+    return {"id": row["id"], "sme_id": sme_id, "bo_doc": "nhap_tay" if row["nguon"] == "nhap_tay" else _mode(),
+            "trang_thai": row["trang_thai"], "ket_qua": {**kq, "loai_tra_loi": kind}, "loi_khuyen": None,
+            "cau_hoi_lai": None, "loi": [], "nguon": row["nguon"], "luc": row["luc"]}
+
+
+def _change(sme_id: str, loi_hua_id: int, status: str, action: str) -> dict:
+    st = get_store()
+    row = st.doi_trang_thai_loi_hua(loi_hua_id, sme_id, status, RM_GIA_LAP)
+    st.them_nhat_ky(sme_id, action, {"loi_hua_id": loi_hua_id}, RM_GIA_LAP, _luc())
+    return row
+
+
+@router.post("/ho-so/{sme_id}/loi-hua/{loi_hua_id}/xac-nhan")
+async def xac_nhan(sme_id: str, loi_hua_id: int):
+    """Endpoint 7: RM xác nhận. Mỗi hóa đơn chỉ một lời hứa có hiệu lực, lời mới thay lời cũ."""
+    await require_case(sme_id)
+    ds = await get_dataset()
+    row = _row(sme_id, loi_hua_id)
+    if row["trang_thai"] == "da_xac_nhan":
+        return _promise(sme_id, row)
+    if row["trang_thai"] != "cho_rm_xac_nhan":
+        raise ApiError(409, "loi_hua_khong_cho", "Chỉ xác nhận được lời hứa đang chờ. Nhập tay kết quả nếu RM đã hỏi rõ.")
+    _bill(ds, sme_id, row["ma_hoa_don"])
+    if row["ngay_gian_them"]:  # kế hoạch cộng dồn mọi lời hứa đã xác nhận: không để một hóa đơn bị dời hai lần
+        for old in get_store().doc_loi_hua(sme_id):
+            if old["ma_hoa_don"] == row["ma_hoa_don"] and old["trang_thai"] == "da_xac_nhan":
+                _change(sme_id, old["id"], "da_bo", "bo_loi_hua")
+    return _promise(sme_id, _change(sme_id, loi_hua_id, "da_xac_nhan", "xac_nhan_loi_hua"))
+
+
+@router.post("/ho-so/{sme_id}/loi-hua/{loi_hua_id}/bo")
+async def bo(sme_id: str, loi_hua_id: int):
+    """Endpoint 7: RM bỏ lời hứa; lời đã xác nhận cũng bỏ được và kế hoạch trở lại như cũ."""
+    await require_case(sme_id)
+    row = _row(sme_id, loi_hua_id)
+    if row["trang_thai"] != "da_bo":
+        row = _change(sme_id, loi_hua_id, "da_bo", "bo_loi_hua")
+    return _promise(sme_id, row)
