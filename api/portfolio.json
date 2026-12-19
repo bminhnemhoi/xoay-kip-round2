@@ -1,0 +1,5 @@
+{
+  "mo_ta": "Danh mục giả lập 10 khách của một RM (T039). Chỉ chứa mã hồ sơ; mọi số do lõi tính lúc gọi. Có 4 hồ sơ demo và 6 hồ sơ đủ các loại kết quả: vay, giãn rồi vay, chỉ xin giãn, không nên vay, không cần vốn.",
+  "demo": ["SME0009", "SME0144", "SME0007", "SME1091"],
+  "khach": ["SME0009", "SME0144", "SME0007", "SME1091", "SME0194", "SME0006", "SME0001", "SME0010", "SME0003", "SME1326"]
+}

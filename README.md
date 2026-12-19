@@ -89,6 +89,8 @@ python -m unittest discover -s tests -v
 
 65 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **65/65 đạt**.
 
+Có cài `requirements.txt` thì chạy thêm bài kiểm API: 55 bài của khung API (Tiến) và 10 bài của endpoint kế hoạch (`tests/test_api_plan.py`). Cả hai cùng chạy: **130/130 đạt**, khoảng 75 giây.
+
 **Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
 
 | Bài kiểm | Kết quả |
@@ -128,6 +130,11 @@ python -m unittest discover -s tests -v
 | F5 | Issue #27: "Chắc chắn ngân hàng sẽ cho anh vay", cả không dấu, và "đã được chấp thuận" bị chặn ở `check_text` lẫn `render`; câu "chưa rõ" vẫn qua | Đạt |
 | T014, FR-021 | Cả kế hoạch (kể cả bản nháp xin giãn) và bản cho khách không có tên doanh nghiệp, đối tác, mã số thuế; so cả dạng thường, không dấu; tên nhà cung cấp thành `supplier_id` | Đạt |
 | #26, #18 | `guard.mask` che tên viết thường hoặc không dấu, số điện thoại có dấu cách; mở lại đúng; số tiền `5.306 triệu` và ngày không bị che | Đạt |
+| T008 | `GET /api/ho-so/SME0009/ke-hoach` ra đúng kế hoạch của lõi, `plan_hash` trùng `build()` và không đổi khi gọi lại; `giay=to_khai_thue:9` đổi hash; mã giấy sai, thiếu số ngày, số âm trả 422; chưa đồng ý trả 403; số vô hạn thành `null` | Đạt |
+| T008, T031 | Lời hứa trong `app.db`: chưa xác nhận thì kế hoạch không đổi; xác nhận 7 ngày +1% thì hạn SME0144 sang 12/12/2026 và hash đổi; bỏ lời hứa thì về như cũ | Đạt |
+| T014 | JSON kế hoạch, phép tính `xin_gian.*`, danh sách hôm nay của 4 hồ sơ không có tên doanh nghiệp, đối tác, mã số thuế | Đạt |
+| T023 | Duyệt đúng `plan_hash` rồi mới mở bản cho khách; bản của 4 hồ sơ qua chốt chặn của `routes_review`, có "chưa phải phê duyệt khoản vay" | Đạt |
+| T039 | `GET /api/viec-hom-nay`: 10 khách, có 4 hồ sơ demo, xếp theo hạn, mỗi dòng có `ly_do_uu_tien`, không có nhóm nợ CIC; `api/portfolio.json` chỉ chứa mã | Đạt |
 
 Chi phí giãn trước và sau cũng được đối chiếu với code của Hiếu ở 2.310 cặp (hồ sơ × 7/30 ngày): khớp 2.310/2.310.
 

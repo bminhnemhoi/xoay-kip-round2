@@ -1,7 +1,6 @@
-"""Một chỗ duy nhất gọi hai phần còn chờ Luân: kế hoạch (T008) và bản cho khách (T023).
+"""Một chỗ duy nhất gọi hai phần của Luân: kế hoạch (T008) và bản cho khách (T023), nối ở ``routes_plan``.
 
-Hiện cả hai chưa có. Khi chưa có thì trả 503 đúng dạng lỗi, tuyệt đối không cho qua và
-không tự bịa nội dung. Khi Luân xong, chỉ nối vào đây, không sửa chỗ khác:
+Thiếu ``plan_hash`` thì vẫn trả 503 đúng dạng lỗi, không cho qua, không tự bịa nội dung:
 
 - ``lay_ke_hoach(sme_id, giay, tinh_huong) -> KeHoach``
   nhận mã hồ sơ, ``giay`` là dict ``{ma_giay: so_ngay}`` RM nhập (ví dụ ``{"bctc": 5}``),
@@ -34,11 +33,18 @@ class KeHoach:
 
 
 def lay_ke_hoach(sme_id: str, giay: dict[str, int], tinh_huong: str | None) -> KeHoach:
-    raise ApiError(503, "chua_co_ke_hoach", "Phần kế hoạch chưa được nối vào hệ thống.")
+    """T008 (Luân): kế hoạch của lõi, gồm lời hứa đã xác nhận trong ``app.db`` và ``mo_phong_gian``."""
+    from .routes_plan import dung_ke_hoach, ke_hoach_json
+
+    plan = dung_ke_hoach(sme_id, giay, tinh_huong)
+    return KeHoach(data=ke_hoach_json(plan), ledger=plan.ledger)
 
 
 def lay_ban_cho_khach(sme_id: str, ke_hoach: KeHoach) -> dict:
-    raise ApiError(503, "chua_co_ban_cho_khach", "Phần bản cho khách chưa được nối vào hệ thống.")
+    """T023 (Luân): bản cho khách từ ``xoaykip_core.customer_summary``; không qua chốt chặn thì 422."""
+    from .routes_plan import ban_cho_khach
+
+    return ban_cho_khach(sme_id, ke_hoach)
 
 
 def plan_hash_cua(ke_hoach: KeHoach) -> str:

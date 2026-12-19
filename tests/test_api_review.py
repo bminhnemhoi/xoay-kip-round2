@@ -30,6 +30,15 @@ OK_BODY = {"dung_du_lieu": True, "tra_cuu_cic": True}
 REAL_PLAN, REAL_SUMMARY = sources.lay_ke_hoach, sources.lay_ban_cho_khach
 
 
+# T008, T023 đã nối (Luân): nhánh "chưa có nguồn" vẫn phải trả 503 đúng dạng, nên kiểm bằng hàm chờ.
+def _chua_co_ke_hoach(*_a):
+    raise ApiError(503, "chua_co_ke_hoach", "Phần kế hoạch chưa được nối vào hệ thống.")
+
+
+def _chua_co_ban_cho_khach(*_a):
+    raise ApiError(503, "chua_co_ban_cho_khach", "Phần bản cho khách chưa được nối vào hệ thống.")
+
+
 class FakeDataset:
     def __init__(self, *args, **kwargs):
         self.cases = {c: {"sme_id": c} for c in CASES}
@@ -433,7 +442,7 @@ class ConsentGuardTest(Base):  # T026
 
 
 class DefaultSourcesTest(Base):
-    """Chưa có T008/T023: mọi chỗ gọi nguồn kế hoạch / bản cho khách phải trả 503 đúng dạng, không cho qua."""
+    """Nguồn kế hoạch / bản cho khách chưa sẵn sàng: mọi chỗ gọi phải trả 503 đúng dạng, không cho qua."""
 
     def setUp(self):
         super().setUp()
@@ -441,7 +450,7 @@ class DefaultSourcesTest(Base):
             patcher.stop()
         self.addCleanup(lambda: (setattr(sources, "lay_ke_hoach", self._fake_plan),
                                  setattr(sources, "lay_ban_cho_khach", self._fake_summary)))
-        sources.lay_ke_hoach, sources.lay_ban_cho_khach = REAL_PLAN, REAL_SUMMARY
+        sources.lay_ke_hoach, sources.lay_ban_cho_khach = _chua_co_ke_hoach, _chua_co_ban_cho_khach
 
     def test_plan_dependent_endpoints_return_503(self):
         self.consent()
