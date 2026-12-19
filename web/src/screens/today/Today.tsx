@@ -87,9 +87,12 @@ export function Today() {
   );
 }
 
+/** Độ dày cạnh xu. */
+const canhXu = (c: number) => Math.round(Math.max(3, Math.min(9, c * 0.07)));
+
 /** Mỗi đồng xu là một khách: càng trái càng gấp, càng to càng thiếu nhiều. */
 function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?: string; soNay: number; onChon: (m: string, e: HTMLElement) => void }) {
-  const r = useRef<HTMLDivElement>(null), [[w, h], datC] = useState<[number, number]>([0, 0]), [meo, datMeo] = useState<{ k: Khach; x: number; y: number } | null>(null), [lan, datLan] = useState(true);
+  const r = useRef<HTMLDivElement>(null), [[w, h], datC] = useState<[number, number]>([0, 0]), [meo, datMeo] = useState<Khach | null>(null), [lan, datLan] = useState(true);
   useLayoutEffect(() => {
     const e = r.current!, o = new ResizeObserver(() => datC([e.clientWidth, e.clientHeight]));
     o.observe(e);
@@ -117,6 +120,13 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
     }
     return ra;
   }, [K, w, h, D]);
+  const pm = meo && vt.get(meo.sme_id);
+  // Bảng chú thích nằm ngay trên xu; vướng xu khác thì nhích lên, tối đa 120px.
+  const xMeo = meo ? Math.min(w - 100, Math.max(100, vi(meo.con) * w)) : 0, yGoc = pm ? h - pm.y - pm.c - canhXu(pm.c) - 8 : 0;
+  const vuong = (y: number) => K.some((k) => { const p = vt.get(k.sme_id); if (!p || k === meo) return false; const tren = h - p.y - p.c - canhXu(p.c); return Math.abs(vi(k.con) * w - xMeo) < p.c / 2 + 108 && tren < y - 6 && tren + p.c + canhXu(p.c) > y - 70; });
+  let yMeo = yGoc;
+  while (yMeo > yGoc - 120 && yMeo > 64 && vuong(yMeo)) yMeo -= 4;
+  if (vuong(yMeo)) yMeo = yGoc;
   const vach = `${((HOM_NAY + 0.5) / D) * 100}%`;
   return (
     <div ref={r} className="bai" role="group" aria-label="Khách theo ngày đến hạn. Đồng xu càng to, thiếu càng nhiều">
@@ -126,8 +136,8 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
       {K.map((k, i) => {
         const p = vt.get(k.sme_id);
         if (!p) return null;
-        const e = Math.round(Math.max(3, Math.min(9, p.c * 0.07))); // độ dày cạnh xu
-        const mo = () => datMeo({ k, x: Math.min(w - 100, Math.max(100, vi(k.con) * w)), y: Math.max(64, h - p.y - p.c) });
+        const e = canhXu(p.c);
+        const mo = () => datMeo(k);
         return (
           <button type="button" key={k.sme_id} data-m={k.sme_id} className={`bi${p.c < 46 ? " vua be" : p.c < 88 ? " vua" : ""}${k.con <= HOM_NAY ? " gap" : ""}`} aria-pressed={k.sme_id === chon} aria-label={`${k.sme_id}, còn ${k.con} ngày, thiếu ${so(k.so_tien_thieu)} triệu`}
             style={{ left: `${vi(k.con) * 100}%`, bottom: p.y + e + 1, width: p.c, height: p.c, ["--e" as string]: `${e}px`, ["--k" as string]: `${Math.max(3, p.c * 0.055)}px`, ["--c" as string]: `${p.c}px`, animation: lan ? undefined : "none", animationDelay: lan ? `${Math.min(i, 30) * 40}ms` : undefined }}
@@ -137,7 +147,7 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
         );
       })}
       {Array.from({ length: Math.floor(D / 7) + 1 }, (_, i) => i * 7).map((d) => <span key={d} className="moc" style={{ left: `${vi(d) * 100}%` }}>{d ? ngay(cong(bat, d)) : "Nay"}</span>)}
-      {meo && <div className="meo" style={{ left: meo.x, top: meo.y }}>{meo.k.sme_id}: thiếu {so(meo.k.so_tien_thieu)} triệu<small>Còn {meo.k.con} ngày, hạn {ngay(meo.k.han)}</small></div>}
+      {meo && pm && <div className="meo" style={{ left: xMeo, top: Math.max(64, yMeo) }}>{meo.sme_id}: thiếu {so(meo.so_tien_thieu)} triệu<small>Còn {meo.con} ngày, hạn {ngay(meo.han)}</small></div>}
     </div>
   );
 }
