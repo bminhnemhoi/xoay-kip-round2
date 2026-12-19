@@ -311,6 +311,10 @@ class ReaderApiTest(unittest.TestCase):
             mismatch = self.read(msg).json()
         self.assert_never_in_plan(mismatch, before)
 
+    def test_out_of_range_reading_is_not_confirmable(self):
+        before = self.plan()["plan_hash"]
+        self.assert_never_in_plan(self.read("Cho chậm 400 ngày, không phụ thu").json(), before)
+
     def test_ai_timeout_asks_for_manual_entry(self):
         before = self.plan()["plan_hash"]
         FakeLLM.delay, FakeLLM.reply = 1.0, staticmethod(lambda b: "{}")

@@ -99,19 +99,21 @@ async def doc_tin(sme_id: str, body: DocTinBody):
     except reader.ReaderUnavailable as e:  # không đưa nội dung lỗi ra ngoài
         raise ApiError(503, "ai_khong_san_sang", "Bộ đọc AI chưa đọc được tin. Nhập tay kết quả.") from e
     result = intake.read_reply(ds, sme_id, body.tin_nhan, payload)
-    errors = list(result.errors)
+    errors, status = list(result.errors), result.status
     try:
         kq = KetQua.model_validate(payload).model_dump()
-    except ValidationError:  # mô hình trả sai dạng: không lưu gì của nó, chuyển RM
+    except ValidationError:  # sai dạng hay ngoài khoảng (ví dụ 400 ngày): không lưu gì trong đó, chuyển RM
+        status = "chuyen_rm"
+        errors.append("kết quả đọc sai dạng hoặc ngoài khoảng cho phép; RM đọc tin gốc")
         kq = {"ma_hoa_don": body.ma_hoa_don, "loai_tra_loi": "hoi_lai", "ngay_gian_them": None, "phu_phi_pct": None,
               "dieu_kien": [], "trich_nguyen_van": [], "do_chac": "can_hoi_lai"}
     question = None
     injected = any(k in intake.fold(body.tin_nhan) for k in intake.INJECTION)
-    if result.status != "cho_rm_xac_nhan" and not injected:
+    if status != "cho_rm_xac_nhan" and not injected:
         q = followup.question(ds, sme_id, body.tin_nhan, kq, Ledger(sme_id))
         question = q.text if q is not None and q.ok else None
-    advice = _advice(result.advice) if result.status == "cho_rm_xac_nhan" and result.advice else None
-    return _save(ds, sme_id, kq, result.status, "ai", advice, question, errors)
+    advice = _advice(result.advice) if status == "cho_rm_xac_nhan" and result.advice else None
+    return _save(ds, sme_id, kq, status, "ai", advice, question, errors)
 
 
 @router.post("/ho-so/{sme_id}/loi-hua")
