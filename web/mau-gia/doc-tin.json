@@ -1,0 +1,102 @@
+{
+ "SME0009": {
+  "sme_id": "SME0009",
+  "bo_doc": "luat",
+  "tin_nhan": "Cho chậm 7 ngày, thêm 1%",
+  "ma_hoa_don": "AP-SME0009-0037",
+  "trang_thai": "cho_rm_xac_nhan",
+  "ket_qua": {
+   "ma_hoa_don": "AP-SME0009-0037",
+   "loai_tra_loi": "dong_y",
+   "ngay_gian_them": 7,
+   "phu_phi_pct": 1,
+   "dieu_kien": [],
+   "trich_nguyen_van": [
+    "Cho chậm 7 ngày",
+    "thêm 1%"
+   ],
+   "do_chac": "chac"
+  },
+  "loi_khuyen": {
+   "hanh_dong": "tra_gia",
+   "ly_do": "Phụ thu 57.800.000 đồng vượt giá trần nội bộ; trả giá bằng câu xin 30 ngày, 0%, lùi 0,5%."
+  },
+  "cau_hoi_lai": null,
+  "loi": []
+ },
+ "SME1091": {
+  "sme_id": "SME1091",
+  "bo_doc": "luat",
+  "tin_nhan": "Cho chậm 7 ngày, thêm 1%",
+  "ma_hoa_don": "AP-SME1091-0018",
+  "trang_thai": "cho_rm_xac_nhan",
+  "ket_qua": {
+   "ma_hoa_don": "AP-SME1091-0018",
+   "loai_tra_loi": "dong_y",
+   "ngay_gian_them": 7,
+   "phu_phi_pct": 1,
+   "dieu_kien": [],
+   "trich_nguyen_van": [
+    "Cho chậm 7 ngày",
+    "thêm 1%"
+   ],
+   "do_chac": "chac"
+  },
+  "loi_khuyen": {
+   "hanh_dong": "tra_gia",
+   "ly_do": "Phụ thu 34.000.000 đồng vượt giá trần nội bộ; trả giá bằng câu xin 30 ngày, 0%, lùi 0,5%."
+  },
+  "cau_hoi_lai": null,
+  "loi": []
+ },
+ "SME0007": {
+  "sme_id": "SME0007",
+  "bo_doc": "luat",
+  "tin_nhan": "Cho chậm 7 ngày, thêm 1%",
+  "ma_hoa_don": "AP-SME0007-0021",
+  "trang_thai": "cho_rm_xac_nhan",
+  "ket_qua": {
+   "ma_hoa_don": "AP-SME0007-0021",
+   "loai_tra_loi": "dong_y",
+   "ngay_gian_them": 7,
+   "phu_phi_pct": 1,
+   "dieu_kien": [],
+   "trich_nguyen_van": [
+    "Cho chậm 7 ngày",
+    "thêm 1%"
+   ],
+   "do_chac": "chac"
+  },
+  "loi_khuyen": {
+   "hanh_dong": "chuyen_rm",
+   "ly_do": "Hồ sơ không có khoản vay để so; RM xem giãn nợ cùng phương án xử lý."
+  },
+  "cau_hoi_lai": null,
+  "loi": []
+ },
+ "SME0144": {
+  "sme_id": "SME0144",
+  "bo_doc": "luat",
+  "tin_nhan": "Cho chậm 7 ngày, thêm 1%",
+  "ma_hoa_don": "AP-SME0144-0035",
+  "trang_thai": "cho_rm_xac_nhan",
+  "ket_qua": {
+   "ma_hoa_don": "AP-SME0144-0035",
+   "loai_tra_loi": "dong_y",
+   "ngay_gian_them": 7,
+   "phu_phi_pct": 1,
+   "dieu_kien": [],
+   "trich_nguyen_van": [
+    "Cho chậm 7 ngày",
+    "thêm 1%"
+   ],
+   "do_chac": "chac"
+  },
+  "loi_khuyen": {
+   "hanh_dong": "nhan",
+   "ly_do": "Phụ thu 24.000.000 đồng không vượt giá trần nội bộ: giãn không đắt hơn cách khác."
+  },
+  "cau_hoi_lai": null,
+  "loi": []
+ }
+}
