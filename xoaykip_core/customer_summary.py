@@ -48,7 +48,9 @@ def build_summary(plan) -> dict:
                          f"{{{ids['ngay']}:ngay}}; tổng lãi và phí ước tính {{{ids['tong_chi_phi']}:trieu}}."))
     elif action == "gian_no":
         lines.append("Gợi ý: đề nghị nhà cung cấp dời hạn thanh toán trước, rồi mới vay nếu cần:")
-        lines += [f"- {c}" for c in kn["dieu_kien"] if not c.startswith("Đủ điều kiện")]
+        lines += [f"- {c}" for c in kn["cac_dieu_kien"] if not c.startswith("Đủ điều kiện")]
+        if kn["neu_khong"]:
+            lines.append(f"- {kn['neu_khong']}")
     elif action == "khong_vay":
         lines.append("Gợi ý: chưa nên vay thêm lúc này.")
         lines += [f"- {x}" for x in kn["ly_do"][:3]]
@@ -65,9 +67,10 @@ def build_summary(plan) -> dict:
         lines.append("Việc nên làm thêm:")
         lines += [f"- {x}" for x in kn["viec_thay_the"]]
     prep = d.get("chuan_bi_ho_so")
-    if prep and prep["con_thieu"]:
+    missing = (prep or {}).get("chi_tiet", {}).get("con_thieu", [])
+    if missing:
         lines.append("Giấy tờ cần bổ sung: " + "; ".join(say(f"{{chuan_bi_ho_so.con_thieu.{m['ma']}.ten}}")
-                                                       for m in prep["con_thieu"]) + ".")
+                                                       for m in missing) + ".")
     risks = [r for r in kn["rui_ro"] if "dataset" not in r and "nội bộ" not in r]
     if risks:
         lines.append("Cần lưu ý:")

@@ -27,6 +27,7 @@ Chỉ dùng thư viện chuẩn của Python (3.11 trở lên), không cần cà
 | `dossier.py` | T061 | Chuẩn bị hồ sơ: ngân hàng tự lấy, khách đưa, còn thiếu; cảnh báo tiền gốc nợ cũ; cách đánh giá hộ kinh doanh |
 | `customer_summary.py` | T023 | Bản tóm tắt một trang cho khách, qua chốt chặn, không có giá trần |
 | `plan.py` | T010, T031 | Gói tất cả thành một kế hoạch JSON cho giao diện: `phan_tich`, các khối trên, lời hứa đã xác nhận, `plan_hash` |
+| `simulate.py` | #31 | `mo_phong_gian`: số dư từng tuần và kênh gợi ý khi xin giãn 0–30 ngày, cho màn Kế hoạch |
 
 ## Chuẩn bị dữ liệu
 
@@ -86,7 +87,7 @@ Lõi đọc lại được: số ngày (`7 ngày`, `2 tuần`, `nửa tháng`, `
 python -m unittest discover -s tests -v
 ```
 
-63 bài kiểm, chạy khoảng 35–50 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **63/63 đạt**.
+65 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **65/65 đạt**.
 
 **Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
 
@@ -122,9 +123,11 @@ python -m unittest discover -s tests -v
 | T023 | Bản cho khách của 4 hồ sơ qua chốt chặn, có "chưa phải phê duyệt khoản vay", không dùng mã `dam_phan.*`; chèn câu có giá trần thì bị chặn | Đạt |
 | T031 | SME0144 xác nhận 7 ngày +1%: hạn sang 12/12/2026, phụ thu 6,09 triệu, số dư tuần và `plan_hash` đổi; cùng đầu vào thì cùng hash; lời hứa của hồ sơ khác, số ngày âm, mã hóa đơn sai bị từ chối | Đạt |
 | T031 | Dời hóa đơn trên bản dataset (`overlay.py`) ra cùng số dư với `negotiation.extend` (3 hồ sơ, 30 ngày +2%) | Khớp |
-| Tất cả | Cả 1.350 hồ sơ dựng được kế hoạch, `loi_chot_chan` rỗng, bản cho khách hợp lệ | Đạt |
+| Tất cả | Cả 1.350 hồ sơ dựng được kế hoạch, `loi_chot_chan` rỗng, bản cho khách hợp lệ; mọi khuyến nghị `gian_no` có `dieu_kien` và `neu_khong`; `chuan_bi_ho_so`, `canh_bao_no_goc` luôn là object | Đạt |
+| #31 | `mo_phong_gian`: giãn 0 ngày ra đúng kênh của khuyến nghị (SME0009 P-MB-WC); SME0144 (CIC từ 3) chưa kịp ở 0 ngày, kịp P-NV-FAST từ 1 ngày, giãn 30 ngày thì hết thiếu; SME0007 không có gợi ý vay | Đạt |
 | F5 | Issue #27: "Chắc chắn ngân hàng sẽ cho anh vay", cả không dấu, và "đã được chấp thuận" bị chặn ở `check_text` lẫn `render`; câu "chưa rõ" vẫn qua | Đạt |
-| FR-021 | Khối mới và bản cho khách không có tên đối tác (dùng mã). Tên còn trong bản nháp xin giãn `dam_phan.tin_xin_gian`: issue #26, chưa sửa | Đạt (phần khối mới) |
+| T014, FR-021 | Cả kế hoạch (kể cả bản nháp xin giãn) và bản cho khách không có tên doanh nghiệp, đối tác, mã số thuế; so cả dạng thường, không dấu; tên nhà cung cấp thành `supplier_id` | Đạt |
+| #26, #18 | `guard.mask` che tên viết thường hoặc không dấu, số điện thoại có dấu cách; mở lại đúng; số tiền `5.306 triệu` và ngày không bị che | Đạt |
 
 Chi phí giãn trước và sau cũng được đối chiếu với code của Hiếu ở 2.310 cặp (hồ sơ × 7/30 ngày): khớp 2.310/2.310.
 
@@ -133,7 +136,9 @@ Chi phí giãn trước và sau cũng được đối chiếu với code của H
 - **Lời ròng** (góp ý mentor 19/12) = lời gộp giữ được − chi phí vay. Lời giữ được = min(phần phủ, thiếu thực tế) ÷ (1 − g) × (g − chi phí vận hành trên doanh thu): coi chi phí vận hành biến đổi theo doanh thu, giả định thận trọng của đội. `docs/business-context.md` của dataset chỉ ghi "Lợi ích ròng tham chiếu = biên gộp giữ được trừ chi phí vốn". Cách tính này trừ thêm chi phí vận hành, nên hồ sơ lỗ cơ cấu (như SME0007) ra lời ròng âm, khớp câu cùng file: "Hồ sơ lỗ vận hành có biên gộp bảo toàn âm. Đó là bằng chứng để không vay".
 - **Nguồn trả nợ có tên**: nguồn riêng của sản phẩm trước (phải thu đã xác nhận cho bao thanh toán, đơn hàng cho tài trợ đơn hàng), rồi hóa đơn khách và đơn hàng có ngày thu trong (ngày cần tiền, ngày trả], theo ngày, cộng dồn tới số tiền vay. Các khoản này đã nằm trong dự báo; lõi không cộng chúng thêm lần nữa.
 - **Giãn rồi vay**: chỉ xét khi không kênh phủ từ 70% nào về kịp; thử số ngày giãn từ số ngày trễ của đồng hồ hạn tới 30 ngày, không phụ thu.
-- **Ba mức tin cậy của hạn**: 1 hóa đơn hoặc hợp đồng, 2 suy ra từ sao kê và chi định kỳ, 3 khách hoặc nhà cung cấp báo (chỉ dùng khi RM đã xác nhận).
+- **Ba mức tin cậy của hạn**: 1 hóa đơn hoặc hợp đồng, 2 suy ra từ sao kê và chi định kỳ, 3 khách hoặc nhà cung cấp báo (chỉ dùng khi RM đã xác nhận). `han_tu` là tên chữ của mức này.
+- **Mô phỏng giãn** (`simulate.py`, `mo_phong_gian`): dời hóa đơn gây thiếu 0–30 ngày, không phụ thu; khi vay thì cộng tiền vay từ tuần bắt đầu tính lãi tới trước tuần trả, từ tuần trả trừ lãi và phí. Đây là phép thử, không vào `plan_hash`.
+- **Thay tên bằng mã** (T014): so khớp tên sau khi gấp chữ thường, bỏ dấu, gộp khoảng trắng; dataset có 10 tên đối tác khác nhau, tên nào cũng từ 5 chữ trở lên, nên không lo thay nhầm câu thường.
 - **Chốt chặn**: cụm cấm "chắc chắn được" mở rộng thành "chắc chắn" (chặn cả câu phủ định, viết "chưa rõ" thay thế) và thêm "đã được chấp thuận", theo góp ý mentor. Số vô hạn trong sổ (ví dụ lãi năm tương đương khi giá trần ≥ 100% hóa đơn) không còn làm `check_text` lỗi.
 
 - **Mức an toàn** theo luật tham chiếu: `max(14/30 × chi phí vận hành tháng, 30 triệu)`. Thiếu thực tế và nhu cầu vốn có đệm được trả **riêng**, theo đề mục 6.2.

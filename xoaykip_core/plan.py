@@ -24,7 +24,7 @@ from .dossier import household, prepare as prepare_dossier, principal_warning
 from .drawdown import plan as drawdown_plan
 from .eligibility import evaluate_case
 from .gate import CIC_FROM, evaluate as gate
-from .guard import Writer
+from .guard import Writer, to_codes
 from .intake import ConfirmedPromise
 from .ledger import Ledger, Source
 from .negotiation import advise, draft_ask, key_bill, record as record_negotiation
@@ -48,6 +48,8 @@ class Plan:
     data: dict
     ledger: Ledger
     ids_of: dict = dataclasses.field(default_factory=dict, repr=False)  # câu → mã phép tính (Writer.ids_of)
+    view: object = dataclasses.field(default=None, repr=False, compare=False)  # dataset đã áp lời hứa
+    clock_used: object = dataclasses.field(default=None, repr=False, compare=False)  # Clock đã nhận số ngày giấy
 
     @property
     def plan_hash(self) -> str:
@@ -96,7 +98,7 @@ def build(ds: Dataset, sme_id: str, clock: Clock = DEFAULT_CLOCK, *, cic_from: i
         data["ket_luan"] = "khong_can_von"
         data["phuong_an"], data["vpbank_gan_nhat"], data["chuan_bi_ho_so"], data["co_nen_vay"] = [], None, None, None
         data["khuyen_nghi"] = recommend(ctx, [], None, has_ceiling=False, jit_product=None)
-        return _finish(sme_id, clock, data, led, say)
+        return _finish(ds, sme_id, clock, data, led, say)
 
     dd = drawdown_plan(ds, sme_id, ledger=led)
     g = gate(ds, sme_id, ledger=led, cic_from=cic_from)
@@ -126,14 +128,62 @@ def build(ds: Dataset, sme_id: str, clock: Clock = DEFAULT_CLOCK, *, cic_from: i
     jit = dd.just_in_time.choice.product if dd.just_in_time.borrows else None
     data["khuyen_nghi"] = recommend(ctx, rows, g, has_ceiling="dam_phan.gia_tran" in led.entries, jit_product=jit)
     data["chuan_bi_ho_so"] = prepare_dossier(ctx, data["khuyen_nghi"], rows)
-    return _finish(sme_id, clock, data, led, say)
+    return _finish(ds, sme_id, clock, data, led, say)
 
 
-def _finish(sme_id: str, clock: Clock, data: dict, led: Ledger, say: Writer) -> Plan:
+def _finish(ds, sme_id: str, clock: Clock, data: dict, led: Ledger, say: Writer) -> Plan:
     data["loi_chot_chan"] = say.errors  # phải rỗng; bài kiểm chặn mọi câu có số không truy được
-    data = _jsonable(data)
+    _contract_view(data)
+    data = to_codes(_jsonable(data), ds, sme_id)  # T014: không tên công ty, đối tác, mã số thuế trong kế hoạch
     data["plan_hash"] = plan_hash(data)
-    return Plan(sme_id, clock.name, data, led, dict(say.ids_of))
+    return Plan(sme_id, clock.name, data, led, dict(say.ids_of), view=ds, clock_used=clock)
+
+
+HAN_TU = {1: "hoa_don_hop_dong", 2: "suy_ra_sao_ke", 3: "khach_tu_khai"}
+KET_HOP = ("vay_ghep", "gian_va_vay")
+NO_DOSSIER = {
+    "khong_can_lam_gi": "Không cần vốn thêm trong kỳ dự báo: chưa cần chuẩn bị hồ sơ vay",
+    "khong_vay": "Không có hồ sơ vay cần chuẩn bị: khuyến nghị không vay thêm",
+    "gian_no": "Chưa có khoản vay cần chuẩn bị hồ sơ: khuyến nghị xin nhà cung cấp giãn trước",
+}
+
+
+def _contract_view(data: dict) -> None:
+    """Dạng mà contracts/api.md (bản góp ý mentor, #32) và web dùng. Bản chi tiết giữ ở ``chi_tiet`` và ``kieu``."""
+    nn = (data.get("phan_tich") or {}).get("nguyen_nhan")
+    if nn:
+        nn["han_tu"] = HAN_TU.get(nn.get("muc_tin_cay"))
+    for r in data.get("phuong_an") or []:
+        r["kieu"] = r["loai"]  # vay | vay_ghep | gian_va_vay | khong_vay
+        if r["loai"] in KET_HOP:
+            r["loai"] = "ket_hop"
+        r.setdefault("thanh_phan", [])
+        r["con_thieu"] = r.get("phan_con_thieu")
+        r["loi_nhuan_gop_giu_duoc"] = r.get("loi_giu_duoc")
+        r["ly_do_khong_tinh_loi_rong"] = None if r.get("loi_rong") is not None else r.get("ly_do_khong_ap_dung")
+    v = data.get("vpbank_gan_nhat")
+    if v:
+        v["chi_tham_khao"] = bool(v.get("chi_de_so_sanh"))
+        better = v.get("tot_hon_khi") or []
+        v["tot_hon_khi_ds"] = list(better)
+        v["tot_hon_khi"] = "; ".join(better)
+    h = data.get("chuan_bi_ho_so")
+    action = (data.get("khuyen_nghi") or {}).get("hanh_dong")
+    if h is None:
+        data["chuan_bi_ho_so"] = {
+            "can_chuan_bi": False, "san_pham": [], "ngan_hang_tu_lay": [], "khach_dua": [], "con_thieu": [],
+            "bat_dau_cham_nhat": None, "muc_dich": NO_DOSSIER.get(action, NO_DOSSIER["khong_vay"]),
+            "nguon_tra": [], "nguon_tra_du": None, "dieu_kien_kem": None, "ho_kinh_doanh": None, "ma_phep_tinh": {},
+            "chi_tiet": {"ngan_hang_tu_lay": [], "khach_dua": [], "con_thieu": []}}
+    else:
+        h["can_chuan_bi"] = True
+        h["chi_tiet"] = {k: h[k] for k in ("ngan_hang_tu_lay", "khach_dua", "con_thieu")}
+        h["ngan_hang_tu_lay"] = [x["ten"] for x in h["chi_tiet"]["ngan_hang_tu_lay"]]
+        h["khach_dua"] = [x["ten"] for x in h["chi_tiet"]["khach_dua"]]
+        h["con_thieu"] = [f"{x['ten']} ({x['ma']})" for x in h["chi_tiet"]["con_thieu"]]
+    if data.get("canh_bao_no_goc") is None:
+        data["canh_bao_no_goc"] = {"du_no": 0, "lai_trong_du_bao_thang": 0, "cau_hoi": None, "ma_phep_tinh": {}}
+    data.setdefault("canh_bao_lech", [])  # T042 (Hiếu) điền; chưa có thì rỗng
 
 
 def plan_hash(data: dict) -> str:

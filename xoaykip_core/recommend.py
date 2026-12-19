@@ -37,13 +37,13 @@ NEXT_STEP = {
 
 
 KEYS = ("hanh_dong", "phuong_an", "loai_phuong_an", "so_tien", "ngay", "ngay_tra", "nop_ho_so_cham_nhat", "nguon_tra",
-        "nguon_tra_du", "ly_do", "rui_ro", "loi_ich", "dieu_kien", "dieu_kien_noi_bo", "viec_thay_the", "cau_hoi_rm",
-        "ma_phep_tinh")
+        "nguon_tra_du", "ly_do", "rui_ro", "loi_ich", "dieu_kien", "neu_khong", "so_ngay_can_gian", "cac_dieu_kien",
+        "dieu_kien_noi_bo", "viec_thay_the", "cau_hoi_rm", "ma_phep_tinh")
 
 
 def _out(**kw) -> dict:
     """Mọi nhánh trả cùng một bộ khóa (contracts/api.md): khóa không dùng là ``None`` hoặc danh sách rỗng."""
-    blank = {k: None for k in KEYS} | {k: [] for k in ("nguon_tra", "ly_do", "rui_ro", "loi_ich", "dieu_kien",
+    blank = {k: None for k in KEYS} | {k: [] for k in ("nguon_tra", "ly_do", "rui_ro", "loi_ich", "cac_dieu_kien",
                                                          "dieu_kien_noi_bo", "viec_thay_the", "cau_hoi_rm")}
     blank["ma_phep_tinh"] = {}
     extra = set(kw) - set(KEYS)
@@ -114,6 +114,21 @@ def _alternatives(ctx: Ctx, rows: list[dict]) -> list[str]:
     return out
 
 
+REFUSED_NO_LOAN = ("Nếu nhà cung cấp từ chối giãn: vẫn không vay thêm; ưu tiên thu tiền khách, giảm chi và hỏi chủ "
+                   "góp vốn, rồi RM bàn với khách lịch trả nhà cung cấp theo tiền thu về")
+REFUSED_NOTHING = ("Nếu nhà cung cấp từ chối: chưa có khoản vay nào về kịp hạn; RM bàn lại với khách việc thu sớm tiền "
+                   "khách và vốn chủ, rồi báo nhà cung cấp lịch trả mới")
+
+
+def _if_refused(ctx: Ctx, top: dict | None) -> str:
+    """``neu_khong``: cách làm khi nhà cung cấp không đồng ý giãn (FR-032, góp ý mentor #22)."""
+    if top and top["kip_han"]:
+        k = f"phuong_an.{slug(top['ma'])}"
+        return ctx.say(f"Nếu nhà cung cấp từ chối: vay {top['ma']} {{{k}.so_tien:trieu}} về kịp nhưng chỉ phủ "
+                       f"{{{k}.ty_le_phu_pct:pct}} nhu cầu; phần còn thiếu cần thu tiền khách hoặc vốn chủ")
+    return REFUSED_NOTHING
+
+
 def _sources(ctx: Ctx, choice: dict, start: dt.date, end: dt.date, amount: int) -> tuple[list[dict], int]:
     """Nguồn trả nợ có tên: nguồn riêng của sản phẩm trước (phải thu đã xác nhận, đơn hàng), rồi hóa đơn khách và đơn
     hàng có ngày thu trong (ngày rút vốn, ngày trả], theo ngày, cộng dồn tới khi đủ số tiền vay."""
@@ -178,7 +193,9 @@ def _no_loan(ctx: Ctx, rows: list[dict], g: GateResult, loans: list[dict]) -> di
     for code, text in NEXT_STEP.items():
         if code in on:
             alt.append(text)
-    return _out(hanh_dong="khong_vay", ly_do=reasons, rui_ro=risks, loi_ich=benefit, viec_thay_the=alt)
+    refused = REFUSED_NO_LOAN if any(r["ma"] == "gian_no" for r in _rows(rows, "khong_vay")) else None
+    return _out(hanh_dong="khong_vay", ly_do=reasons, rui_ro=risks, loi_ich=benefit, viec_thay_the=alt,
+                neu_khong=refused)
 
 
 def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: bool,
@@ -228,6 +245,7 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
     reasons, risks, benefit, cond, cond_rm, questions = [], list(choice.get("rui_ro", [])), [], [], [], []
     alt: list[str] = []
     latest = None
+    depends, refused, days_needed = None, None, None
 
     if action == "vay" and choice["loai"] == "vay":
         L.put(f"{k}.hang", choice["hang"], "", "hạng trong bảng phương án (thứ tự của luật tham chiếu)")
@@ -247,14 +265,19 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
                            f"tổng chi phí {{{ck}.tong_chi_phi:trieu}}"))
     elif choice["loai"] == "gian_va_vay":
         reasons.append(say(f"Không kênh vay phủ đủ nào về kịp hạn; giãn {{{ck}.so_ngay_gian}} ngày thì {{{ck}.kenh}} về kịp"))
-        cond += [say(f"Nếu nhà cung cấp đồng ý dời hóa đơn {{{ck}.ma_hoa_don}} thêm ít nhất {{{ck}.so_ngay_gian}} ngày, "
-                     f"sang {{{ck}.han_moi:ngay}}, thì vay {{{ck}.kenh}} {{{ck}.so_tien:trieu}}; nếu không, khoản vay về trễ hạn")]
+        depends = say(f"Nếu nhà cung cấp đồng ý dời hóa đơn {{{ck}.ma_hoa_don}} thêm ít nhất {{{ck}.so_ngay_gian}} ngày, "
+                      f"sang {{{ck}.han_moi:ngay}}, thì vay {{{ck}.kenh}} {{{ck}.so_tien:trieu}} về kịp")
+        cond.append(depends)
+        refused = _if_refused(ctx, top)
+        days_needed = choice["so_ngay_gian"]
         if choice.get("bat_dau_cham_nhat"):
             latest = choice["bat_dau_cham_nhat"]
             ids["nop_ho_so_cham_nhat"] = L.put(f"{k}.nop_ho_so_cham_nhat", latest.isoformat(), "",
                                                "như phương án giãn rồi vay", inputs=(f"{ck}.bat_dau_cham_nhat",))
     else:  # chỉ còn xin giãn
         reasons.append("Không có kênh vay nào đủ điều kiện và về kịp; xin nhà cung cấp giãn là việc làm được ngay")
+        depends = next(iter(choice.get("dieu_kien", [])), None)
+        refused = _if_refused(ctx, top)
     if L.get("ho_so.so_giay_thieu").value and choice["loai"] != "khong_vay":
         cond.append(say("Cần bổ sung {ho_so.so_giay_thieu} giấy còn thiếu" +
                         ("; bắt đầu làm hồ sơ chậm nhất ngày {khuyen_nghi.nop_ho_so_cham_nhat:ngay}" if latest else "")))
@@ -300,5 +323,5 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
         reasons += _signal_lines(ctx, g)
     return _out(hanh_dong=action, phuong_an=choice["ma"], loai_phuong_an=choice["loai"], so_tien=choice["so_tien"],
                 ngay=when, ngay_tra=end, nop_ho_so_cham_nhat=latest, nguon_tra=out_sources, nguon_tra_du=enough,
-                ly_do=[r for r in reasons if r], rui_ro=risks, loi_ich=benefit, dieu_kien=cond,
-                dieu_kien_noi_bo=cond_rm, viec_thay_the=alt, cau_hoi_rm=questions, ma_phep_tinh=ids)
+                ly_do=[r for r in reasons if r], rui_ro=risks, loi_ich=benefit, dieu_kien=depends, neu_khong=refused,
+                so_ngay_can_gian=days_needed, cac_dieu_kien=cond, dieu_kien_noi_bo=cond_rm, viec_thay_the=alt, cau_hoi_rm=questions, ma_phep_tinh=ids)

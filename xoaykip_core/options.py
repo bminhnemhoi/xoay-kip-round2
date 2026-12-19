@@ -317,6 +317,7 @@ def combo_row(ctx: Ctx, ranked: list[Option]) -> dict | None:
         "hang": None, "la_vpbank": VPBANK in (a.provider, b.provider), "ap_dung_duoc": True, "ly_do_khong_ap_dung": None,
         "cac_kenh": [{"ma": a.product, "so_tien": a.amount, "tong_chi_phi": a.cost},
                      {"ma": b.product, "so_tien": take, "tong_chi_phi": cost_b}],
+        "thanh_phan": [{"ma": a.product, "so_tien": a.amount}, {"ma": b.product, "so_tien": take}],
         "so_tien": total, "ty_le_phu_pct": round(100 * total / ctx.need, 1), "phan_con_thieu": gap,
         "tong_chi_phi": cost, "ngay_tien_ve": max(a.arrival, b.arrival), "kip_han": True,
         "ky_han_ngay": min(a.tenor, b.tenor), "tai_san": "; ".join(sorted({COLLATERAL.get(x["yeu_cau_tsbd"], "")
@@ -476,6 +477,8 @@ def bridge_row(ctx: Ctx, ranked: list[Option], bill: Bill | None) -> dict | None
         "ma": "gian_va_vay", "loai": "gian_va_vay", "ten": f"Giãn {days} ngày rồi vay {p['ten_san_pham']}",
         "hang": None, "la_vpbank": o.provider == VPBANK, "ap_dung_duoc": True, "ly_do_khong_ap_dung": None,
         "kenh": o.product, "so_ngay_gian": days, "ma_hoa_don": bill.bill_id, "han_moi": sh.new_date,
+        "thanh_phan": [{"ma": bill.bill_id, "so_tien": bill.amount, "so_ngay_gian": days},
+                       {"ma": o.product, "so_tien": o.amount}],
         "so_tien": o.amount, "ty_le_phu_pct": round(100 * covered / ctx.need, 1),
         "phan_con_thieu": max(0, ctx.need - covered), "tong_chi_phi": o.cost, "ngay_tien_ve": o.arrival,
         "han_can_tien": o.deadline, "kip_han": True, "ky_han_ngay": o.tenor, "bat_dau_cham_nhat": latest,

@@ -332,7 +332,7 @@ class PlanBlocks(Shared):
         for s, p in self.plans.items():
             self.assertEqual(p.data["loi_chot_chan"], [], s)
             k = p.data["khuyen_nghi"]
-            for text in k["ly_do"] + k["rui_ro"] + k["loi_ich"] + k["dieu_kien"] + k["viec_thay_the"] + k["cau_hoi_rm"]:
+            for text in k["ly_do"] + k["rui_ro"] + k["loi_ich"] + k["cac_dieu_kien"] + k["viec_thay_the"] + k["cau_hoi_rm"]:
                 self.assertTrue(guard.check_text(text, p.ledger).ok, (s, text))
                 self.assertEqual(guard.forbidden_phrases(text), [], (s, text))
             for r in p.data["phuong_an"]:
@@ -386,7 +386,10 @@ class PlanBlocks(Shared):
         self.assertTrue(k["viec_thay_the"])
         self.assertTrue(all(r["loi_rong"] < 0 for r in p["phuong_an"] if r["loai"] == "vay" and r["ap_dung_duoc"]))
         self.assertEqual(p["phan_tich"]["nguyen_nhan_chinh"], "lo_hoat_dong")
-        self.assertIsNone(p["chuan_bi_ho_so"])
+        self.assertFalse(p["chuan_bi_ho_so"]["can_chuan_bi"])
+        self.assertEqual(p["chuan_bi_ho_so"]["con_thieu"], [])
+        self.assertTrue(p["vpbank_gan_nhat"]["chi_tham_khao"])  # #32: vẫn có mục VPBank, chỉ để tham khảo
+        self.assertIsNone(k["dieu_kien"])  # không vay: lời khuyên không dựa vào nhà cung cấp
 
     def test_recommendation_has_named_repayment_sources(self):
         k = self.plans["SME1091"].data["khuyen_nghi"]
@@ -405,24 +408,28 @@ class PlanBlocks(Shared):
         self.assertEqual((k["hanh_dong"], k["loai_phuong_an"]), ("gian_no", "gian_va_vay"))
         self.assertIs(k["nguon_tra_du"], False)
         self.assertTrue(any("Hỏi khách" in q for q in k["cau_hoi_rm"]))
-        self.assertTrue(any("ít nhất" in c for c in k["dieu_kien"]))
+        self.assertIn("ít nhất", k["dieu_kien"])  # #32: một câu, phụ thuộc nhà cung cấp
+        self.assertIn("từ chối", k["neu_khong"])
+        self.assertEqual(k["so_ngay_can_gian"], 1)
+        self.assertTrue(any("ít nhất" in c for c in k["cac_dieu_kien"]))
 
     def test_internal_ceiling_stays_internal(self):
         k = self.plans["SME0009"].data["khuyen_nghi"]
         ceiling = self.plans["SME0009"].ledger.get("dam_phan.gia_tran").value
         self.assertTrue(k["dieu_kien_noi_bo"])
-        txt = " ".join(k["ly_do"] + k["rui_ro"] + k["loi_ich"] + k["dieu_kien"] + k["viec_thay_the"])
+        txt = " ".join(k["ly_do"] + k["rui_ro"] + k["loi_ich"] + k["cac_dieu_kien"] + k["viec_thay_the"])
         self.assertNotIn(guard.fmt(ceiling, "trieu"), txt)
 
     def test_dossier_lists_missing_docs_and_bank_side(self):
         for s, codes in (("SME0009", {"to_khai_thue", "sao_ke"}), ("SME0144_cic3", {"dk_kd", "bctc"}),
                          ("SME1091", {"dk_kd", "to_khai_thue"})):
             h = self.plans[s].data["chuan_bi_ho_so"]
-            self.assertEqual({m["ma"] for m in h["con_thieu"]}, codes, s)
+            self.assertEqual({m["ma"] for m in h["chi_tiet"]["con_thieu"]}, codes, s)
+            self.assertTrue(all(isinstance(x, str) for x in h["con_thieu"] + h["khach_dua"]), s)  # web: danh sách chữ
             self.assertIn("chưa phải kết quả thẩm định", h["dieu_kien_kem"])
-            self.assertTrue(any(b["ma"] == "cic" for b in h["ngan_hang_tu_lay"]), s)
+            self.assertTrue(any(b["ma"] == "cic" for b in h["chi_tiet"]["ngan_hang_tu_lay"]), s)
             self.assertGreaterEqual(h["bat_dau_cham_nhat"], "2026-12-03", s)
-        sao_ke = {x["ma"] for x in self.plans["SME1091"].data["chuan_bi_ho_so"]["ngan_hang_tu_lay"]}
+        sao_ke = {x["ma"] for x in self.plans["SME1091"].data["chuan_bi_ho_so"]["chi_tiet"]["ngan_hang_tu_lay"]}
         self.assertIn("sao_ke", sao_ke)  # tài khoản mở tại ngân hàng cho vay
 
     def test_household_assessment_without_financial_statements(self):
@@ -478,14 +485,43 @@ class PlanBlocks(Shared):
         self.assertIsNone(combo_row(ctx, ranked))  # hạng 1 thật phủ đủ: không ghép
         self.assertEqual(ctx.say.errors, [])
 
-    def test_new_blocks_use_codes_not_partner_names(self):
-        """Khối mới và bản cho khách dùng mã đối tác (FR-021). Tên còn trong bản nháp xin giãn là issue #26 (T014)."""
+    def test_plan_has_codes_not_partner_names(self):
+        """T014, FR-021, #26: cả kế hoạch (kể cả bản nháp xin giãn) và bản cho khách không có tên công ty, đối tác,
+        mã số thuế, số tài khoản; so cả dạng viết thường bỏ dấu."""
         from xoaykip_core.customer_summary import build_summary
         for s, p in self.plans.items():
-            terms = guard.pii_terms(self.ds, p.sme_id)
-            body = json.dumps({k: v for k, v in p.data.items() if k != "dam_phan"}, ensure_ascii=False)
+            terms = [guard._fold(x) for x in guard.pii_terms(self.ds, p.sme_id)]
+            body = guard._fold(json.dumps(p.data, ensure_ascii=False))
             self.assertEqual([x for x in terms if x in body], [], s)
-            self.assertEqual([x for x in terms if x in build_summary(p)["van_ban"]], [], s)
+            self.assertEqual([x for x in terms if x in guard._fold(build_summary(p)["van_ban"])], [], s)
+        ask = self.plans["SME0144"].data["dam_phan"]["tin_xin_gian"]["van_ban"]
+        sup = {r["supplier_id"] for r in self.ds.suppliers("SME0144")}
+        self.assertTrue(any(c in ask for c in sup), ask)  # tên nhà cung cấp đã thành mã
+
+    def test_mask_folds_case_accents_and_spaced_phones(self):
+        """#26 và #18: tên viết thường hoặc bỏ dấu vẫn bị che; số điện thoại có dấu cách cũng bị che."""
+        name = self.ds.suppliers("SME0144")[0]["ten"]
+        plain = guard._fold(name)
+        text = f"{name.lower()} nhắn: gọi 0912 345 678 hoặc +84 912-345-678. Bên {plain} đồng ý."
+        masked, back = guard.mask(text, self.ds, "SME0144")
+        self.assertNotIn(guard._fold(name), guard._fold(masked))
+        self.assertNotIn("345", masked)
+        self.assertEqual(guard.unmask(masked, back).count("345"), 2)
+        self.assertIn("5.306 triệu", guard.mask("cần 5.306 triệu ngày 03/12/2026", self.ds, "SME0144")[0])
+
+    def test_extension_curve_matches_recommendation(self):
+        """mo_phong_gian (#31): giãn 0 ngày ra đúng kênh của khuyến nghị; SME0144 cần giãn 1 ngày; giãn 30 ngày thì
+        chỉ giãn là đủ; hồ sơ không nên vay không có gợi ý vay."""
+        from xoaykip_core.simulate import extension_curve
+        c = extension_curve(self.plans["SME0009"])
+        self.assertEqual(len(c), 31)
+        self.assertEqual(c[0]["goi_y"], self.plans["SME0009"].data["khuyen_nghi"]["phuong_an"])
+        self.assertEqual(c[0]["so_du"], [w["so_du"] for w in self.plans["SME0009"].data["phan_tich"]["tuan"]])
+        self.assertIn("P-MB-WC", c[0]["so_du_theo"])
+        c = extension_curve(self.plans["SME0144_cic3"])
+        self.assertEqual([c[0]["goi_y"], c[1]["goi_y"], c[30]["goi_y"]], [None, "P-NV-FAST", "khong_vay"])
+        self.assertEqual(c[30]["nhu_cau"], 0)
+        self.assertTrue(all(m["goi_y"] in (None, "khong_vay") for m in extension_curve(self.plans["SME0007"])))
 
     def test_plan_hash_is_stable_and_tracks_inputs(self):
         a, b = build(self.ds, "SME0144"), build(self.ds, "SME0144")
@@ -507,6 +543,12 @@ class AllCases(Shared):
             out = build_summary(p)
             if not out["hop_le"]:
                 bad.append((s, out["vi_pham"][0]))
+            k = p.data["khuyen_nghi"]
+            if k["hanh_dong"] == "gian_no" and not (k["dieu_kien"] and k["neu_khong"]):
+                bad.append((s, "gian_no thiếu dieu_kien hoặc neu_khong"))  # #32: luôn có cách làm khi bị từ chối
+            for blk in ("chuan_bi_ho_so", "canh_bao_no_goc"):
+                if not isinstance(p.data[blk], dict):
+                    bad.append((s, f"{blk} không phải object"))
         self.assertEqual(bad, [])
 
 
