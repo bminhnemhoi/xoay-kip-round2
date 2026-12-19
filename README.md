@@ -21,7 +21,13 @@ Chỉ dùng thư viện chuẩn của Python (3.11 trở lên), không cần cà
 | `drawdown.py` | F6 | Rút vốn đúng tuần số dư xuống dưới mức an toàn, so chi phí với cách tham chiếu |
 | `intake.py` | F7 | Nhận JSON của bộ đọc tin nhắn, kiểm trích dẫn và số, chuyển RM khi không chắc |
 | `guard.py` | F5 | Chặn cụm "đã duyệt / được vay / giải ngân ngay", chặn số không có mã phép tính, che thông tin định danh trước khi gọi AI |
-| `plan.py` | | Gói tất cả thành một kế hoạch JSON cho giao diện |
+| `overlay.py` | T031 | Một bản dataset đã dời hóa đơn (lời hứa giãn nợ, thu đúng hạn): mọi hàm khác tính lại trên đó |
+| `options.py` | T011, T012 | Bảng phương án: vay theo hạng (% phủ, phần còn thiếu, lời giữ được, lời ròng), ghép kênh, giãn rồi vay, giãn nợ, thu đúng hạn, vốn chủ; VPBank gần nhất |
+| `recommend.py` | T013 | Khuyến nghị có điều kiện: hành động, nguồn trả nợ có tên, lý do, rủi ro, lợi ích, việc thay thế, câu RM cần hỏi |
+| `dossier.py` | T061 | Chuẩn bị hồ sơ: ngân hàng tự lấy, khách đưa, còn thiếu; cảnh báo tiền gốc nợ cũ; cách đánh giá hộ kinh doanh |
+| `customer_summary.py` | T023 | Bản tóm tắt một trang cho khách, qua chốt chặn, không có giá trần |
+| `plan.py` | T010, T031 | Gói tất cả thành một kế hoạch JSON cho giao diện: `phan_tich`, các khối trên, lời hứa đã xác nhận, `plan_hash` |
+| `simulate.py` | #31 | `mo_phong_gian`: số dư từng tuần và kênh gợi ý khi xin giãn 0–30 ngày, cho màn Kế hoạch |
 
 ## Chuẩn bị dữ liệu
 
@@ -81,7 +87,7 @@ Lõi đọc lại được: số ngày (`7 ngày`, `2 tuần`, `nửa tháng`, `
 python -m unittest discover -s tests -v
 ```
 
-42 bài kiểm, chạy khoảng 15 giây. Kết quả hiện tại: **42/42 đạt**.
+69 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **69/69 đạt**.
 
 **Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
 
@@ -107,10 +113,37 @@ python -m unittest discover -s tests -v
 | F6 | Rút đúng ngày có lợi ở 945/1.155 hồ sơ, tổng khoảng 7,0 tỷ, không đổi sản phẩm | Khớp |
 | F5 | Cụm cấm, số không có mã phép tính, che và mở lại thông tin định danh, lõi không import thư viện gửi tin hay gọi mạng | Đạt |
 | F7 | Trích dẫn bịa, số không có trong trích dẫn, JSON hỏng, tin cài lệnh, tin không dấu và tiền lóng, chỉ RM xác nhận | Đạt |
+| T010 | SME0009: thiếu thực tế 4.960 triệu, đệm 346 triệu, cần 5.306 triệu; âm từ 24/12/2026, 17 tuần; nguyên nhân AP-SME0009-0037 (mức tin cậy 1) | Đạt |
+| T011 | SME0009 có ≥2 kênh vay và ≥2 cách không vay; hạng 1 trùng luật tham chiếu; lời ròng = lời giữ được − chi phí; SME0007 lời ròng âm ở mọi kênh | Đạt |
+| T011 | Ghép kênh: trên dataset không hồ sơ nào cần (hạng 1 luôn phủ đủ); bài kiểm giả lập hai kênh 60% + 50% → phủ 100% | Đạt |
+| T012 | SME0009: VPBank gần nhất P-VPB-REV hạng 2 so với P-MB-WC; SME1091 không có (chỉ VPBank); SME0144: P-VPB-REV bị chặn ở điều kiện 4 | Đạt |
+| T013 | SME1091 vay P-VPB-FACT, nguồn trả AR-SME1091-0061 ngày 11/02/2027; SME0007 không vay, có việc thay thế; SME0144 (CIC từ 3) giãn rồi vay, nguồn trả thiếu và có câu hỏi khách; mọi nhánh cùng bộ khóa | Đạt |
+| T013 | Giá trần chỉ ở `dieu_kien_noi_bo`; mọi câu trong khuyến nghị qua `check_text` và không có cụm cấm | Đạt |
+| T061 | Giấy thiếu: SME0009 tờ khai thuế + sao kê; SME0144 đăng ký kinh doanh + báo cáo tài chính; SME1091 đăng ký + tờ khai; sao kê do ngân hàng tự lấy khi tài khoản mở tại ngân hàng cho vay; cảnh báo tiền gốc ở cả 5 hồ sơ demo; SME1326 có cách đánh giá hộ kinh doanh | Đạt |
+| T023 | Bản cho khách của 4 hồ sơ qua chốt chặn, có "chưa phải phê duyệt khoản vay", không dùng mã `dam_phan.*`; chèn câu có giá trần thì bị chặn | Đạt |
+| T031 | SME0144 xác nhận 7 ngày +1%: hạn sang 12/12/2026, phụ thu 6,09 triệu, số dư tuần và `plan_hash` đổi; cùng đầu vào thì cùng hash; lời hứa của hồ sơ khác, số ngày âm, mã hóa đơn sai bị từ chối | Đạt |
+| T031 | Dời hóa đơn trên bản dataset (`overlay.py`) ra cùng số dư với `negotiation.extend` (3 hồ sơ, 30 ngày +2%) | Khớp |
+| Tất cả | Cả 1.350 hồ sơ dựng được kế hoạch, `loi_chot_chan` rỗng, bản cho khách hợp lệ; mọi khuyến nghị `gian_no` có `dieu_kien` và `neu_khong`; `chuan_bi_ho_so`, `canh_bao_no_goc` luôn là object | Đạt |
+| T015 | Cả 1.350 hồ sơ: mọi số và ngày trong `khuyen_nghi` và từng dòng `phuong_an` (kể cả `thanh_phan`, `cac_hoa_don`, `cac_kenh`) có mã trong `ma_phep_tinh`, mã có trong sổ, đúng giá trị. Đối chứng: bỏ mã của `hang` và `ngay_tra` thì bị bắt | Đạt |
+| #31 | `mo_phong_gian`: giãn 0 ngày ra đúng kênh của khuyến nghị (SME0009 P-MB-WC); SME0144 (CIC từ 3) chưa kịp ở 0 ngày, kịp P-NV-FAST từ 1 ngày, giãn 30 ngày thì hết thiếu; SME0007 không có gợi ý vay | Đạt |
+| F5 | Issue #27: "Chắc chắn ngân hàng sẽ cho anh vay", cả không dấu, và "đã được chấp thuận" bị chặn ở `check_text` lẫn `render`; câu "chưa rõ" vẫn qua | Đạt |
+| T014, FR-021 | Cả kế hoạch (kể cả bản nháp xin giãn) và bản cho khách không có tên doanh nghiệp, đối tác, mã số thuế; so cả dạng thường, không dấu; tên nhà cung cấp thành `supplier_id` | Đạt |
+| #26, #18 | `guard.mask` che tên viết thường hoặc không dấu, số điện thoại có dấu cách; mở lại đúng; số tiền `5.306 triệu` và ngày không bị che | Đạt |
+| #29 | Điều kiện rỗng, đổi số (30% → 50%), đổi đơn vị (30% → 30 triệu), đảo "trước" thành "sau": chuyển RM; điều kiện đúng vẫn chờ RM xác nhận | Đạt |
+| #24 | "mùng 10 tháng sau", "thứ Sáu tuần sau", "sau ngày 15", "từ ngày 10" không thành số ngày giãn; "sáu ngày", "chậm thêm 10 tháng", "nửa tháng" vẫn đọc đúng | Đạt |
+| #18 | `phu_phi_pct = null` mà tin có nhắc phụ thu (kể cả nhét vào điều kiện) thì chuyển RM; "trả trước 30%" không bị coi là phụ thu; đọc được `6.000.000đ`, `6.000.000 đồng` | Đạt |
 
 Chi phí giãn trước và sau cũng được đối chiếu với code của Hiếu ở 2.310 cặp (hồ sơ × 7/30 ngày): khớp 2.310/2.310.
 
 ## Quy ước đã chọn (cần đội xác nhận)
+
+- **Lời ròng** (góp ý mentor 19/12) = lời gộp giữ được − chi phí vay. Lời giữ được = min(phần phủ, thiếu thực tế) ÷ (1 − g) × (g − chi phí vận hành trên doanh thu): coi chi phí vận hành biến đổi theo doanh thu, giả định thận trọng của đội. `docs/business-context.md` của dataset chỉ ghi "Lợi ích ròng tham chiếu = biên gộp giữ được trừ chi phí vốn". Cách tính này trừ thêm chi phí vận hành, nên hồ sơ lỗ cơ cấu (như SME0007) ra lời ròng âm, khớp câu cùng file: "Hồ sơ lỗ vận hành có biên gộp bảo toàn âm. Đó là bằng chứng để không vay".
+- **Nguồn trả nợ có tên**: nguồn riêng của sản phẩm trước (phải thu đã xác nhận cho bao thanh toán, đơn hàng cho tài trợ đơn hàng), rồi hóa đơn khách và đơn hàng có ngày thu trong (ngày cần tiền, ngày trả], theo ngày, cộng dồn tới số tiền vay. Các khoản này đã nằm trong dự báo; lõi không cộng chúng thêm lần nữa.
+- **Giãn rồi vay**: chỉ xét khi không kênh phủ từ 70% nào về kịp; thử số ngày giãn từ số ngày trễ của đồng hồ hạn tới 30 ngày, không phụ thu.
+- **Ba mức tin cậy của hạn**: 1 hóa đơn hoặc hợp đồng, 2 suy ra từ sao kê và chi định kỳ, 3 khách hoặc nhà cung cấp báo (chỉ dùng khi RM đã xác nhận). `han_tu` là tên chữ của mức này.
+- **Mô phỏng giãn** (`simulate.py`, `mo_phong_gian`): dời hóa đơn gây thiếu 0–30 ngày, không phụ thu; khi vay thì cộng tiền vay từ tuần bắt đầu tính lãi tới trước tuần trả, từ tuần trả trừ lãi và phí. Đây là phép thử, không vào `plan_hash`.
+- **Thay tên bằng mã** (T014): so khớp tên sau khi gấp chữ thường, bỏ dấu, gộp khoảng trắng; dataset có 10 tên đối tác khác nhau, tên nào cũng từ 5 chữ trở lên, nên không lo thay nhầm câu thường.
+- **Chốt chặn**: cụm cấm "chắc chắn được" mở rộng thành "chắc chắn" (chặn cả câu phủ định, viết "chưa rõ" thay thế) và thêm "đã được chấp thuận", theo góp ý mentor. Số vô hạn trong sổ (ví dụ lãi năm tương đương khi giá trần ≥ 100% hóa đơn) không còn làm `check_text` lỗi.
 
 - **Mức an toàn** theo luật tham chiếu: `max(14/30 × chi phí vận hành tháng, 30 triệu)`. Thiếu thực tế và nhu cầu vốn có đệm được trả **riêng**, theo đề mục 6.2.
 - **Cách đếm ngày mặc định** là `lich_co_giay`: ngày lịch, cộng 2 ngày nếu hồ sơ còn thiếu giấy (giấy thiếu là dữ kiện có trong `credit_file_items`; số 2 ngày là giả định, RM sửa được cho từng giấy). Luật tham chiếu BTC dùng `tham_chieu`; `than_trong` thêm ngày làm việc và 1 ngày dự phòng. Mỗi kết luận kịp / không kịp đều ghi cách đếm đã dùng.
