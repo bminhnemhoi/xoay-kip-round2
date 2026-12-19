@@ -309,7 +309,7 @@ export function buildPlan(p, offer = null) {
       const k = ar.sort((a, b) => b.so_tien - a.so_tien)[0];
       lyDo = `Khoản ${trieu(k.so_tien)} của [KHACH_HANG_1] dự kiến về ngày ${fmtDMY(k.ngay)}, bên em dùng khoản này để thanh toán. `;
     }
-    let text = `Chào anh/chị ${bill.ma_ncc}, về hóa đơn ${bill.bill_id} trị giá ${dot(Math.round(bill.so_tien / M))} triệu, bên em xin dời ngày thanh toán sang ${fmtDMY(ext.newDue)} (30 ngày), không phụ thu.`;
+    let text = `Chào anh/chị ${bill.ma_ncc}, về hóa đơn ${bill.bill_id} trị giá ${dot(Math.round(bill.so_tien / M))} triệu, bên em xin dời ngày thanh toán sang ${fmtDMY(ext.newDue)} (30 ngày), không phụ thu. `;
     text += `${lyDo}Bên em trân trọng hợp tác lâu dài và sẽ báo ngay nếu tiền về sớm hơn.`;
     if (fb) text += ` Nếu chưa tiện, bên em xin phụ thu ${pctText(fb)} cho cùng thời hạn.`;
     const used = ["dam_phan.hoa_don", "dam_phan.ngay_gian"];
@@ -463,7 +463,7 @@ export function buildPlan(p, offer = null) {
     canh_bao_no_goc: { du_no: p.du_no, cau_hoi: p.cau_hoi_no_goc },
     canh_bao_lech: p.canh_bao_lech ?? [],
     so_phep_tinh: ledger,
-    _meta: { loi_khuyen_de_nghi: adviceForOffer, ten_phuong_an_khuyen_nghi: knTen ?? null, so_tien_hoa_don: bill.so_tien,
+    _meta: { khuyen: adviceOf, loi_khuyen_de_nghi: adviceForOffer, ten_phuong_an_khuyen_nghi: knTen ?? null, so_tien_hoa_don: bill.so_tien,
       gia_tran_7_ngay: isKhongNen ? null : ceilingOf(7, 0).vndCeil, khoa_ban_cho_khach: { hanh_dong: khuyenNghi.hanh_dong, phuong_an: knTen ?? null, so_tien: khuyenNghi.so_tien, ngay: khuyenNghi.ngay, nguon_tra: khuyenNghi.nguon_tra, nguon_tra_du: khuyenNghi.nguon_tra_du, ten_ncc: bill.ma_ncc, hoa_don: bill.so_tien, han_hoa_don: bill.han } },
   };
   return plan;

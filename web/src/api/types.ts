@@ -26,6 +26,7 @@ export interface ViecHomNayItem {
   han: string | null;
   so_tien_thieu: number;
   viec_can_lam: string;
+  ly_do_uu_tien?: string | null;
 }
 
 export interface ViecHomNay {
@@ -84,6 +85,7 @@ export interface NguyenNhanThieu {
   nha_cung_cap: string;
   so_tien: number;
   han: string;
+  han_tu?: "hoa_don_hop_dong" | "khach_tu_khai";
 }
 
 export interface PhanTich {
@@ -239,7 +241,7 @@ export interface DongSoVoiThamChieu {
   delta_vnd: number | null;
 }
 
-export type LoaiPhuongAn = "vay" | "khong_vay";
+export type LoaiPhuongAn = "vay" | "khong_vay" | "ket_hop";
 
 export interface PhuongAn {
   ma: string;
@@ -255,6 +257,12 @@ export interface PhuongAn {
   ngay_tien_ve: string | null;
   kip_han: boolean;
   ky_han_ngay: number;
+  ty_le_phu_pct?: number;
+  con_thieu?: number;
+  thanh_phan?: { ma: string; so_tien: number }[];
+  loi_nhuan_gop_giu_duoc?: number | null;
+  loi_rong?: number | null;
+  ly_do_khong_tinh_loi_rong?: string | null;
   tai_san: string;
   giay_to: string[];
   rui_ro: string[];
@@ -266,6 +274,7 @@ export interface VpbankGanNhat {
   chenh_chi_phi: number;
   tot_hon_khi: string;
   dieu_kien_chan: string | null;
+  chi_tham_khao?: boolean;
 }
 
 export type HanhDongKhuyenNghi = "vay" | "khong_vay" | "gian_no" | "khong_can_lam_gi";
@@ -281,6 +290,10 @@ export interface KhuyenNghi {
   phuong_an: string | null;
   so_tien: number;
   ngay: string | null;
+  dieu_kien?: string | null;
+  neu_khong?: string | null;
+  /** Đề xuất thêm vào hợp đồng: số ngày ít nhất cần xin để kịp khoản vay rẻ nhất. */
+  so_ngay_can_gian?: number;
   nguon_tra: NguonTraNo[];
   nguon_tra_du: boolean;
   ly_do: string[];
@@ -306,6 +319,18 @@ export interface CanhBaoLech {
   noi_dung: string;
   so_a: number;
   so_b: number;
+}
+
+/**
+ * Đề xuất thêm vào hợp đồng, chờ Luân chốt: kết quả khi giãn hạn trả 0 đến 30 ngày.
+ * Thiếu trường này thì web vẫn so kịp hay trễ, chỉ không vẽ được đường số dư sau kế hoạch.
+ */
+export interface MoPhongGian {
+  ngay: number;
+  /** Mã phương án nên chọn ở mức giãn này, "khong_vay", hoặc null khi chưa cách nào kịp. */
+  goi_y: string | null;
+  so_du: number[];
+  so_du_theo: Record<string, number[]>;
 }
 
 export interface KeHoach {
@@ -334,6 +359,7 @@ export interface KeHoach {
   chuan_bi_ho_so: ChuanBiHoSo;
   canh_bao_no_goc: CanhBaoNoGoc;
   canh_bao_lech: CanhBaoLech[];
+  mo_phong_gian?: MoPhongGian[];
 }
 
 export interface KeHoachQuery {
@@ -374,6 +400,8 @@ export interface KetQuaDocTin {
 export interface LoiKhuyenDocTin {
   hanh_dong: HanhDongDamPhan;
   ly_do: string;
+  /** Trần ứng với đúng số ngày nhà cung cấp cho, chỉ RM thấy. */
+  gia_tran_noi_bo?: Pick<GiaTranNoiBo, "vnd" | "pct" | "lai_nam_tuong_duong_pct">;
 }
 
 export interface DocTinResult {
@@ -433,6 +461,11 @@ export interface BanChoKhach {
   cac_buoc: string[];
   luu_y: string[];
   ngay: string;
+  so_tien_thieu?: number;
+  thieu_tu?: string | null;
+  thieu_den?: string | null;
+  khoan_tra?: NguyenNhanThieu | null;
+  so_du_tuan?: { tu: string; so_du: number }[];
 }
 
 // ---------- 10. Nhật ký ----------
@@ -441,7 +474,7 @@ export interface NhatKyItem {
   id: number;
   sme_id: string;
   hanh_dong: string;
-  chi_tiet: string;
+  chi_tiet: string | Record<string, unknown>;
   rm_id: string;
   luc: string;
 }

@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.gzip import GZipMiddleware
 
 from .deps import get_dataset, require_case
 from .errors import ApiError
@@ -55,6 +56,7 @@ def add_consent_guard(target: FastAPI) -> None:
 
 
 add_consent_guard(app)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 @app.exception_handler(ApiError)
@@ -106,7 +108,11 @@ async def _web(path: str):
         raise ApiError(404, "chua_co", "Không có đường dẫn này.")
     f = (DIST / path).resolve()
     if f.is_file() and f.is_relative_to(DIST.resolve()):
-        return FileResponse(f)
+        # Tên file trong assets có mã băm: đệm lâu được. index.html luôn hỏi lại để thấy bản mới.
+        dem = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+        return FileResponse(f, headers={"Cache-Control": dem})
+    if path.startswith("assets/"):
+        raise ApiError(404, "chua_co", "Không có file này.")
     if not (DIST / "index.html").exists():
         raise ApiError(503, "chua_build_web", "Chưa build web. Chạy: pnpm --dir web install && pnpm --dir web build")
-    return FileResponse(DIST / "index.html")
+    return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})

@@ -20,6 +20,7 @@ function mauApi(): Plugin {
     return nho.get(sme)!;
   };
   let seq = 100;
+  const nap = (ten: string): Promise<any> => import(/* @vite-ignore */ pathToFileURL(resolve(MAU, ten)).href);
 
   const gui = (res: any, status: number, body: unknown) => {
     res.statusCode = status;
@@ -58,7 +59,7 @@ function mauApi(): Plugin {
           return gui(res, 200, { so_ho_so: 10, da_noi: ["mau"] });
         }
         if (phan[0] === "viec-hom-nay" && method === "GET") {
-          return gui(res, 200, docJson("danh-sach.json"));
+          return gui(res, 200, (await nap("bo-sung.mjs")).danhSachMau(docJson("danh-sach.json")));
         }
         if (phan[0] !== "ho-so" || !phan[1]) {
           return loi(res, 404, "chua_co", "Phần này chưa được nối vào hệ thống.");
@@ -68,27 +69,16 @@ function mauApi(): Plugin {
         const coHoSo = /^SME\d+$/.test(sme) && existsSync(file);
         const nguon = phan[2];
         const st = state(sme);
-        const planMau = (): any => JSON.parse(readFileSync(file, "utf8"));
-        // Lời hứa đã xác nhận: dời hạn hóa đơn, cộng phụ thu; mã băm đổi theo.
+        // Lời hứa đã xác nhận, số ngày giấy và tình huống đều làm kế hoạch đổi, mã băm đổi theo.
         const keHoachHienTai = async (): Promise<{ plan: any; hash: string }> => {
-          const daXacNhan = st.loiHua.filter((x) => x.trang_thai === "da_xac_nhan");
-          if (!daXacNhan.length) {
-            const goc = planMau();
-            return { plan: goc, hash: goc.plan_hash };
-          }
-          const nap = (ten: string): Promise<any> => import(/* @vite-ignore */ pathToFileURL(resolve(MAU, ten)).href);
-          const { buildPlan } = await nap("tinh.mjs");
-          const { HO_SO } = await nap("du-lieu.mjs");
-          const { sha } = await nap("lib.mjs");
-          const last = daXacNhan[daXacNhan.length - 1];
-          const p = HO_SO[sme];
-          const ngayGian = Number(last.ket_qua?.ngay_gian_them ?? 0);
-          const pct = Number(last.ket_qua?.phu_phi_pct ?? 0);
-          const tinhLai = buildPlan(p, { days: ngayGian, pct });
-          delete tinhLai._meta;
-          delete tinhLai.so_phep_tinh;
-          const sort = (x: any): any => Array.isArray(x) ? x.map(sort) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sort(x[k])])) : x;
-          return { plan: tinhLai, hash: sha(JSON.stringify(sort(tinhLai))) };
+          const { keHoachMau } = await nap("bo-sung.mjs");
+          const cuoi = st.loiHua.filter((x) => x.trang_thai === "da_xac_nhan" && x.ket_qua?.ngay_gian_them).at(-1);
+          const giay = Object.fromEntries(url.searchParams.getAll("giay").flatMap((x) => x.split(",")).map((x) => x.split(":")).map(([m, n]) => [m, Number(n)]));
+          const { plan } = keHoachMau(sme, {
+            giay, tinh_huong: url.searchParams.get("tinh_huong") ?? "",
+            loiHua: cuoi ? { days: Number(cuoi.ket_qua.ngay_gian_them), pct: Number(cuoi.ket_qua.phu_phi_pct ?? 0) } : null,
+          });
+          return { plan, hash: plan.plan_hash };
         };
 
         // 2. Đồng ý
@@ -120,7 +110,12 @@ function mauApi(): Plugin {
           const so = docJson<Record<string, any>>("phep-tinh.json")[sme] ?? {};
           const c = so[phan.slice(3).join("/")];
           if (!c) return loi(res, 404, "khong_thay_ho_so", `Không có phép tính ${phan.slice(3).join("/")} trong hồ sơ ${sme}.`);
-          return gui(res, 200, c);
+          // Giá trị lấy từ kế hoạch hiện tại, để khớp với con số RM vừa bấm.
+          const { plan } = await keHoachHienTai();
+          const pa = plan.phuong_an.find((p: any) => c.ma === `pa.${p.ma}.tong_chi_phi`);
+          const t = plan.phan_tich;
+          const moi: Record<string, number> = { thieu_thuc_te: t.thieu_thuc_te, muc_dem_an_toan: t.muc_dem, nhu_cau_von: t.nhu_cau };
+          return gui(res, 200, { ...c, gia_tri: pa?.tong_chi_phi ?? moi[c.ma] ?? c.gia_tri });
         }
 
         // 5. Đọc tin
@@ -129,8 +124,7 @@ function mauApi(): Plugin {
           if (!body || typeof body.tin_nhan !== "string" || !body.tin_nhan.trim()) {
             return loi(res, 422, "du_lieu_sai", "Thiếu tin nhắn cần đọc.", { truong: ["tin_nhan"] });
           }
-          const mau = docJson<Record<string, any>>("doc-tin.json")[sme];
-          if (!mau) return loi(res, 404, "khong_thay_ho_so", `Không có mẫu đọc tin cho hồ sơ ${sme}.`);
+          const mau = (await nap("bo-sung.mjs")).docTinMau(sme, body.tin_nhan, body.ma_hoa_don);
           const id = ++seq;
           st.loiHua.push({ ...mau, id, sme_id: sme, nguon: "ai", trang_thai: "cho_rm_xac_nhan", luc: new Date().toISOString() });
           st.nhatKy.push({ id: ++seq, sme_id: sme, hanh_dong: "doc_tin", chi_tiet: `Đọc tin bằng bộ đọc ${mau.bo_doc}: ${mau.trang_thai}`, rm_id: "RM01", luc: new Date().toISOString() });
@@ -144,7 +138,10 @@ function mauApi(): Plugin {
             return loi(res, 422, "du_lieu_sai", "Dữ liệu nhập tay chưa đủ.", { truong: ["ma_hoa_don", "loai_tra_loi"] });
           }
           const id = ++seq;
-          const row = { id, sme_id: sme, bo_doc: "nhap_tay", nguon: "nhap_tay", trang_thai: "cho_rm_xac_nhan", ket_qua: body, loi_khuyen: null, cau_hoi_lai: null, loi: [], luc: new Date().toISOString() };
+          const { keHoachMau, loiKhuyenMau } = await nap("bo-sung.mjs");
+          const { plan, meta } = keHoachMau(sme);
+          const loi_khuyen = body.ngay_gian_them ? loiKhuyenMau(plan, meta, body.ngay_gian_them, body.phu_phi_pct ?? 0) : null;
+          const row = { id, sme_id: sme, bo_doc: "nhap_tay", nguon: "nhap_tay", trang_thai: "cho_rm_xac_nhan", ket_qua: body, loi_khuyen, cau_hoi_lai: null, loi: [], luc: new Date().toISOString() };
           st.loiHua.push(row);
           st.nhatKy.push({ id: ++seq, sme_id: sme, hanh_dong: "nhap_loi_hua", chi_tiet: "RM nhập tay kết quả đàm phán", rm_id: "RM01", luc: new Date().toISOString() });
           return gui(res, 200, row);
@@ -194,7 +191,12 @@ function mauApi(): Plugin {
           return gui(res, 200, {
             sme_id: sme, plan_hash: hashHienTai, cam_ket: "Đây là gợi ý, chưa phải phê duyệt khoản vay.", hanh_dong: kn.hanh_dong,
             tieu_de: kn.hanh_dong === "khong_vay" ? "Nên xử lý theo hướng không vay mới" : kn.hanh_dong === "gian_no" ? "Đề nghị nhà cung cấp giãn nợ" : "Phương án vay đề xuất",
-            cac_buoc: kn.ly_do, luu_y: kn.rui_ro, ngay: banHienTai.ngay_danh_gia,
+            cac_buoc: (kn.viec_thay_the.length ? kn.viec_thay_the : [
+              kn.dieu_kien, banHienTai.giay_thieu.length ? `Đưa cho ngân hàng: ${banHienTai.giay_thieu.map((g: any) => g.ten.toLowerCase()).join(", ")}.` : null, banHienTai.canh_bao_no_goc.cau_hoi,
+            ]).filter(Boolean).slice(0, 3),
+            luu_y: ["Dự báo chưa gồm tiền gốc của nợ cũ."], ngay: banHienTai.ngay_danh_gia,
+            so_tien_thieu: banHienTai.phan_tich.thieu_thuc_te, thieu_tu: banHienTai.phan_tich.thieu_tu, thieu_den: banHienTai.phan_tich.thieu_den,
+            khoan_tra: banHienTai.phan_tich.nguyen_nhan, so_du_tuan: banHienTai.phan_tich.tuan.slice(0, 10).map((w: any) => ({ tu: w.tu, so_du: w.so_du })),
           });
         }
 

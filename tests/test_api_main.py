@@ -11,6 +11,7 @@ except ImportError:  # lõi vẫn kiểm được khi chưa cài phần web
     raise unittest.SkipTest("Chưa cài requirements.txt")
 
 import api.deps as deps
+import api.main as main_mod
 import api.store as store_mod
 from api.main import API_METHODS, app
 from xoaykip_core.data import Dataset
@@ -94,13 +95,40 @@ class NoDatasetTest(unittest.TestCase):
         _err(self, r, 422, "du_lieu_sai")
         self.assertTrue(all(r.json()["truong"]), r.json())
 
+    def _dist(self, da_build: bool) -> Path:
+        """Thư mục web tạm, để bài kiểm không phụ thuộc máy đang có web/dist hay chưa."""
+        goc = tempfile.TemporaryDirectory()
+        self.addCleanup(goc.cleanup)
+        dist = Path(goc.name) / "web" / "dist"
+        (dist / "assets").mkdir(parents=True)
+        (Path(goc.name) / "bi-mat.txt").write_text("bi-mat", encoding="utf-8")
+        if da_build:
+            (dist / "index.html").write_text("<title>trang</title>", encoding="utf-8")
+            (dist / "assets" / "a-123.js").write_text("//" + "x" * 5000, encoding="utf-8")
+        p = mock.patch.object(main_mod, "DIST", dist)
+        p.start()
+        self.addCleanup(p.stop)
+        return dist
+
     def test_web_without_build_is_503_error_shape(self):
+        self._dist(False)
         _err(self, self.c.get("/"), 503, "chua_build_web")
 
     def test_web_does_not_serve_files_outside_dist(self):
-        r = self.c.get("/..%2f..%2frequirements.txt")
-        self.assertNotIn("uvicorn", r.text)
-        self.assertTrue({"ma", "thong_bao"} <= set(r.json()))
+        for da_build in (False, True):
+            self._dist(da_build)
+            with self.subTest(da_build=da_build):
+                self.assertNotIn("bi-mat", self.c.get("/..%2f..%2fbi-mat.txt").text)
+
+    def test_web_build_is_cached_and_compressed(self):
+        self._dist(True)
+        r = self.c.get("/ho-so/SME0144/ke-hoach")
+        self.assertEqual((r.status_code, r.headers["cache-control"]), (200, "no-cache"))
+        self.assertIn("trang", r.text)
+        r = self.c.get("/assets/a-123.js", headers={"accept-encoding": "gzip"})
+        self.assertIn("immutable", r.headers["cache-control"])
+        self.assertEqual(r.headers.get("content-encoding"), "gzip")
+        _err(self, self.c.get("/assets/cu-000.js"), 404, "chua_co")
 
     def test_api_docs_still_work(self):
         self.assertEqual(self.c.get("/api/docs").status_code, 200)

@@ -21,7 +21,7 @@ export class ApiError extends Error {
     this.ma = body.ma ?? "loi_khong_ro";
     this.thong_bao = thongBao;
     this.truong = body.truong ?? [];
-    this.cau_vi_pham = body.cau_vi_pham ?? [];
+    this.cau_vi_pham = body.cau_vi_pham ?? (body as { vi_pham?: string[] }).vi_pham ?? [];
   }
 }
 
@@ -51,6 +51,14 @@ async function goi<T>(duong: string, init?: RequestInit): Promise<T> {
 const post = <T>(duong: string, body: unknown, method = "POST") =>
   goi<T>(duong, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
+const thamSo = (query: KeHoachQuery) => {
+  const q = new URLSearchParams();
+  for (const [ma, ngay] of Object.entries(query.giay ?? {})) q.append("giay", `${ma}:${ngay}`);
+  if (query.tinh_huong) q.set("tinh_huong", query.tinh_huong);
+  const qs = q.toString();
+  return qs ? `?${qs}` : "";
+};
+
 const hoSo = (smeId: string) => `/ho-so/${encodeURIComponent(smeId)}`;
 
 export const api = {
@@ -66,11 +74,7 @@ export const api = {
 
   /** 3. Kế hoạch và plan_hash. */
   keHoach(smeId: string, query: KeHoachQuery = {}): Promise<KeHoach> {
-    const q = new URLSearchParams();
-    for (const [ma, ngay] of Object.entries(query.giay ?? {})) q.append("giay", `${ma}:${ngay}`);
-    if (query.tinh_huong) q.set("tinh_huong", query.tinh_huong);
-    const qs = q.toString();
-    return goi<KeHoach>(`${hoSo(smeId)}/ke-hoach${qs ? `?${qs}` : ""}`);
+    return goi<KeHoach>(`${hoSo(smeId)}/ke-hoach${thamSo(query)}`);
   },
 
   /** 4. Công thức và dữ liệu gốc của một con số. */
@@ -99,13 +103,13 @@ export const api = {
   },
 
   /** 8. Duyệt hoặc trả lại kế hoạch, gắn với plan_hash. */
-  duyet(smeId: string, body: DuyetBody): Promise<DuyetResult> {
-    return post<DuyetResult>(`${hoSo(smeId)}/duyet`, body);
+  duyet(smeId: string, body: DuyetBody, query: KeHoachQuery = {}): Promise<DuyetResult> {
+    return post<DuyetResult>(`${hoSo(smeId)}/duyet${thamSo(query)}`, body);
   },
 
   /** 9. Tóm tắt một trang cho khách, chỉ mở sau khi RM duyệt đúng bản hiện tại. */
-  banChoKhach(smeId: string): Promise<BanChoKhach> {
-    return goi<BanChoKhach>(`${hoSo(smeId)}/ban-cho-khach`);
+  banChoKhach(smeId: string, query: KeHoachQuery = {}): Promise<BanChoKhach> {
+    return goi<BanChoKhach>(`${hoSo(smeId)}/ban-cho-khach${thamSo(query)}`);
   },
 
   /** 10. Nhật ký hành động trên hồ sơ. */
