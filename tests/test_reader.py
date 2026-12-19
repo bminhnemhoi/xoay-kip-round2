@@ -16,9 +16,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "eval"))
 import baseline  # noqa: E402
-from xoaykip_ai import reader
+from xoaykip_ai import followup, reader
 from xoaykip_core import intake
 from xoaykip_core.data import Dataset
+from xoaykip_core.ledger import Ledger
 from xoaykip_core.negotiation import find_bill
 
 SME, BILL = "SME0144", "AP-SME0144-0035"
@@ -98,6 +99,26 @@ class ReaderTest(unittest.TestCase):
             self.assertEqual((r.status, p["phu_phi_pct"]), ("cho_rm_xac_nhan", pct), msg)
         p, _ = self.run_reader("Nếu chị trả trước 30% thì cho chậm 15 ngày")
         self.assertEqual((p["phu_phi_pct"], len(p["trich_nguyen_van"])), (None, 1))  # 30% không phải phụ thu
+
+    def test_followup_asks_only_what_is_missing(self):
+        days, fee, confirm = "bao nhiêu ngày", "phụ thu không", "đúng không"
+        # (tin, phải hỏi, không được hỏi)
+        for msg, want, skip in (("Chắc được á em, cuối tuần a báo lại", (days, fee), (confirm,)),
+                                ("Để mai anh trả lời, không tính phí đâu", (days,), (fee,)),
+                                ("Cho chậm 7 ngày, phụ phí 6.000.000đ nhé", (fee,), (days, confirm)),
+                                ("Chắc được 7 ngày, thêm 1%, để anh xem lại", (confirm,), (days, fee)),
+                                ("Chắc được chậm 7 ngày, để chị hỏi lại đã", (confirm,), (days, fee)),
+                                ("Cho chậm 7 ngày, thêm 1-2%", (fee,), (days, confirm))):
+            p = reader.read(self.ds, SME, msg, BILL, "luat")
+            q = followup.question(self.ds, SME, msg, p, Ledger(SME))
+            self.assertTrue(q.ok, (msg, q.violations))
+            for w in want:
+                self.assertIn(w, q.text, msg)
+            for w in skip:
+                self.assertNotIn(w, q.text, msg)
+        for msg in ("Cho chậm 7 ngày, thêm 1%", "Bên anh không thể giãn được"):  # đã rõ: không hỏi
+            p = reader.read(self.ds, SME, msg, BILL, "luat")
+            self.assertIsNone(followup.question(self.ds, SME, msg, p, Ledger(SME)), msg)
 
     def test_approximate_and_discount_go_to_rm(self):
         """Ước chừng, khoảng giá trị và chiết khấu trả sớm không được thành "nhận"."""
