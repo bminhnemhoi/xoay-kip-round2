@@ -31,6 +31,7 @@ from .negotiation import advise, draft_ask, key_bill, record as record_negotiati
 from .options import Ctx, table as option_table, vpbank_nearest
 from .overlay import shift_payable
 from .recommend import recommend
+from .reconcile import mismatches
 from .reference import STRUCTURAL_GAP, structural_gap
 
 # Ba mức tin cậy của ngày đến hạn một khoản chi (góp ý mentor 19/12, phục vụ tình huống 4).
@@ -95,6 +96,7 @@ def build(ds: Dataset, sme_id: str, clock: Clock = DEFAULT_CLOCK, *, cic_from: i
     ctx = Ctx.of(ds, sme_id, clock, led, say)
     data["phan_tich"]["ho_kinh_doanh"] = household(ctx)
     data["canh_bao_no_goc"] = principal_warning(ctx)
+    data["canh_bao_lech"] = mismatches(ds, sme_id, led, say)
     if pos.need == 0:
         data["ket_luan"] = "khong_can_von"
         data["phuong_an"], data["vpbank_gan_nhat"], data["chuan_bi_ho_so"], data["co_nen_vay"] = [], None, None, None
@@ -188,7 +190,6 @@ def _contract_view(data: dict) -> None:
         h["con_thieu"] = [f"{x['ten']} ({x['ma']})" for x in h["chi_tiet"]["con_thieu"]]
     if data.get("canh_bao_no_goc") is None:
         data["canh_bao_no_goc"] = {"du_no": 0, "lai_trong_du_bao_thang": 0, "cau_hoi": None, "ma_phep_tinh": {}}
-    data.setdefault("canh_bao_lech", [])  # T042 (Hiếu) điền; chưa có thì rỗng
 
 
 def plan_hash(data: dict) -> str:
