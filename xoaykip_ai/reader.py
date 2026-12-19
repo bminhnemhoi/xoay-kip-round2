@@ -180,9 +180,22 @@ def fee_is_range(message: str) -> bool:
     return bool(re.search(RANGE_PCT, fold(message)))
 
 
+FREE = ZERO_SURCHARGE + ("khong phu thu", "khong tinh lai", "khong lai")  # lõi thiếu ba cụm sau
+
+
+def _spelled_out(message: str) -> str:
+    """Chữ đã bỏ dấu, "ko", "k", "hok" trước chữ chỉ phí viết thành "khong"."""
+    return re.sub(r"\b(?:ko|k|kg|hok|hong)(?= (?:phu |tinh |lay |thu |lai\b))", "khong", fold(message))
+
+
+def says_free(message: str) -> bool:
+    f = _spelled_out(message)
+    return any(z in f for z in FREE)
+
+
 def mentions_fee(message: str) -> bool:
-    f = re.sub(r"\b(?:ko|k|kg|hok|hong)(?= (?:phu |tinh |lay |thu |lai\b))", "khong", fold(message))  # "ko tính phí"
-    for z in ZERO_SURCHARGE + ("khong phu thu", "khong tinh lai", "khong lai"):  # lõi thiếu "không phụ thu"
+    f = _spelled_out(message)
+    for z in FREE:
         f = f.replace(z, " ")
     return bool(re.search(FEE, f)) or "lãi" in re.sub(r"\b(?:không|ko|k|kg|hok|hong) (?:tính )?lãi", "", message.lower())
 

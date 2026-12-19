@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from xoaykip_ai.reader import DEPOSIT, fee_is_range, mentions_fee
+from xoaykip_ai.reader import DEPOSIT, fee_is_range, mentions_fee, says_free
 from xoaykip_core import guard
 from xoaykip_core.data import Dataset
 from xoaykip_core.intake import fold, pct_values
@@ -22,7 +22,8 @@ def question(ds: Dataset, sme_id: str, message: str, payload: dict, ledger: Ledg
         return None
     days, pct = payload["ngay_gian_them"], payload["phu_phi_pct"]
     seen = pct_values(re.sub(DEPOSIT, " ", fold(message)), bill.amount)  # "không tính phí" đọc ra {0}
-    fee_clear = not fee_is_range(message) and (pct is not None or len(seen) == 1)
+    fee_clear = not fee_is_range(message) and (pct is not None or len(seen) == 1
+                                               or says_free(message) and not mentions_fee(message))
     fee_said = bool(seen) or fee_is_range(message) or mentions_fee(message)
 
     src = Source("accounts_payable", bill.bill_id, "ten_nha_cung_cap, con_lai_vnd")

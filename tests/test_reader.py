@@ -108,6 +108,8 @@ class ReaderTest(unittest.TestCase):
         # (tin, phải hỏi, không được hỏi)
         for msg, want, skip in (("Chắc được á em, cuối tuần a báo lại", (days, fee), (confirm,)),
                                 ("Để mai anh trả lời, không tính phí đâu", (days,), (fee,)),
+                                ("Để mai anh trả lời, ko tính phí đâu", (days,), (fee,)),
+                                ("Để mai anh trả lời, không phụ thu đâu", (days,), (fee,)),
                                 ("Chắc được 7 ngày, thêm 1%, để anh xem lại", (confirm,), (days, fee)),
                                 ("Chắc được chậm 7 ngày, để chị hỏi lại đã", (confirm,), (days, fee)),
                                 ("Cho chậm 7 ngày, thêm 1-2%", (fee,), (days, confirm))):
