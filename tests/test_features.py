@@ -8,6 +8,9 @@ Chạy: python -m unittest discover -s tests -v
 """
 import ast
 import json
+import datetime as dt
+from types import SimpleNamespace
+from unittest import mock
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -149,6 +152,20 @@ class F4Negotiation(Shared):
         a = negotiation.advise(self.ds, "SME0144", 7, 1.0)
         self.assertEqual(a.action, "tra_gia")
         self.assertIn("1 ngày", a.reason)
+
+    def test_ceiling_against_fast_channel(self):
+        """Ví dụ của mentor (#22): có kênh nhanh kịp hạn thì trần = chi phí kênh nhanh − chi phí giãn rồi vay kênh
+        rẻ. 5 tỷ, 110 ngày, 22% phí 2% so với 9,8% phí 0,8% ra khoảng 4,9%."""
+        amount = 5_000_000_000
+        cost = lambda rate, fee: round(amount * (rate * 110 / 365 + fee))  # noqa: E731
+        fast, slow = (SimpleNamespace(need=1, capital_cost=c, choice=SimpleNamespace(timely=True))
+                      for c in (cost(0.22, 0.02), cost(0.098, 0.008)))
+        bill = negotiation.Bill("AP-VD", "NCC", dt.date(2026, 12, 10), amount)
+        with mock.patch.object(negotiation, "_jit", side_effect=[fast, slow]), \
+                mock.patch.object(negotiation, "lot_margin", return_value=amount):
+            c = negotiation.ceiling(self.ds, "SME0144", 10, bill=bill)
+        self.assertEqual(c.bridge_days, 0)
+        self.assertAlmostEqual(c.pct, 4.9, delta=0.05)
 
     def test_reference_clock_flips_sme0144(self):
         a = negotiation.advise(self.ds, "SME0144", 7, 1.0, clock=THAM_CHIEU)
