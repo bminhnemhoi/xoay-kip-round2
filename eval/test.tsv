@@ -103,3 +103,9 @@ m155	bien_the		hoi_lai				can_hoi_lai	script bỏ dấu từ tin AI soạn	de ch
 m158	bien_the		hoi_lai				can_hoi_lai	script bỏ dấu từ tin AI soạn	don nao vay em?
 m159	bien_the		hoi_lai				can_hoi_lai	script bỏ dấu từ tin AI soạn	sao tu nhien lai xin gian vay?
 m160	bien_the		dong_y	->15/12			chac	script bỏ dấu từ tin AI soạn	cho em toi giua thang nay
+m168	chiet_khau		hoi_lai				can_hoi_lai	AI soạn, chưa duyệt	Bên chị có chính sách trả sớm giảm 3%, em cân nhắc không?
+m169	chiet_khau		hoi_lai				can_hoi_lai	AI soạn, chưa duyệt	Chuyển khoản trong tuần này thì được giảm giá 1,5% đó em
+m170	chiet_khau		tu_choi				chac	AI soạn, chưa duyệt	Chị không cho nợ thêm, muốn lợi thì trả sớm đi chị chiết khấu cho
+m171	uoc_chung		dong_y	14			khong_chac	AI soạn, chưa duyệt	Khoảng hai tuần nữa em chuyển cũng được, anh ước vậy
+m172	uoc_chung		dong_y	10			khong_chac	AI soạn, chưa duyệt	Cho lùi 10 ngày, còn phí thì cỡ 2 tới 3 phần trăm
+m173	uoc_chung		dong_y	20	1		khong_chac	AI soạn, chưa duyệt	Tầm 20 ngày, phí 1%, mà để chị xác nhận lại với kho

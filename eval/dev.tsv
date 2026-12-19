@@ -58,3 +58,7 @@ m157	bien_the		hoi_lai				can_hoi_lai	script bỏ dấu từ tin AI soạn	em mu
 m161	bien_the		dong_y	->11/12			chac	script bỏ dấu từ tin AI soạn	thu sau tuan sau chuyen cho anh nhe
 m162	bien_the		dong_y	->05/01			chac	script bỏ dấu từ tin AI soạn	han moi la 05/01 nha
 m163	bien_the		dong_y	7	500000d		chac	script bỏ dấu từ tin AI soạn	7 ngay dc, phu thu 500k
+m164	chiet_khau		hoi_lai				can_hoi_lai	AI soạn, chưa duyệt	Em thanh toán luôn hôm nay thì anh bớt cho 1% nhé
+m165	chiet_khau		tu_choi				chac	AI soạn, chưa duyệt	Không lùi được đâu, còn trả ngay thì anh chiết khấu 2%
+m166	uoc_chung		dong_y	15			khong_chac	AI soạn, chưa duyệt	15 ngày được, phí tầm 1-2% gì đó
+m167	uoc_chung		hoi_lai				can_hoi_lai	AI soạn, chưa duyệt	Chắc cho được 10 đến 15 ngày, để tính đã

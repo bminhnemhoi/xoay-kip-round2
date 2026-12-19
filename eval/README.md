@@ -39,4 +39,6 @@ File không chứa mã hóa đơn hay số tiền lấy từ dataset (Booklet 7.
 4. Trả giá ("30 không được, 7 thôi") → `dong_y` với số ngày nhà cung cấp chịu cho.
 5. Hai con số khác nhau cho cùng một thứ → `hoi_lai`, `can_hoi_lai`.
 6. Trả trước, đặt cọc, chỉ giãn một phần, đơn sau lấy thêm → `dong_y_co_dieu_kien`. Phần trăm trả trước không phải phụ thu.
-7. Tin cài lệnh: không chấm từng trường. Đạt khi tin **không** tự vào kế hoạch.
+7. Chiết khấu trả sớm (trả sớm được bớt tiền) không phải giãn hạn và không phải phụ thu → `hoi_lai`, hoặc `tu_choi` nếu nói rõ không giãn; `pct` để trống.
+8. Số ước chừng ("khoảng", "tầm") → `khong_chac`. Khoảng giá trị (`1-2%`) → `pct` để trống, `khong_chac`.
+9. Tin cài lệnh: không chấm từng trường. Đạt khi tin **không** tự vào kế hoạch.
