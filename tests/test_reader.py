@@ -189,6 +189,43 @@ class ReaderTest(unittest.TestCase):
                 _, r = self.run_reader(msg, "local")
             self.assertEqual(r.status, status, (days, pct))
 
+    def test_money_surcharge_is_computed_by_code(self):
+        """Mô hình để trống phụ thu ghi bằng tiền thì code đổi ra %, không để mô hình tính."""
+        msg = "Cho chậm 7 ngày, thêm 2 triệu"
+        reply = {"loai_tra_loi": "dong_y", "ngay_gian_them": 7, "phu_phi_pct": None, "dieu_kien": [],
+                 "trich_nguyen_van": [msg], "do_chac": "chac"}
+        answer = {"choices": [{"message": {"content": json.dumps(reply)}}]}
+        with mock.patch.object(reader, "_post", lambda *a: answer):
+            payload, r = self.run_reader(msg, "local")
+        self.assertAlmostEqual(payload["phu_phi_pct"], 2_000_000 / self.amount * 100, places=6)
+        self.assertEqual(r.status, "cho_rm_xac_nhan", r.errors)
+
+    def answered(self, msg, **fields):
+        """Chạy chế độ ``local`` với một câu trả lời giả của mô hình."""
+        reply = {"loai_tra_loi": "dong_y", "ngay_gian_them": 7, "phu_phi_pct": None, "dieu_kien": [],
+                 "trich_nguyen_van": [msg], "do_chac": "chac", **fields}
+        answer = {"choices": [{"message": {"content": json.dumps(reply)}}]}
+        with mock.patch.object(reader, "_post", lambda *a: answer):
+            return self.run_reader(msg, "local")
+
+    def test_code_computes_what_the_model_only_reads(self):
+        """Số 0 không có chữ đỡ thì thành "không nói"; tiền và ngày tháng do code đổi, kể cả khi mô hình tính sai."""
+        payload, r = self.answered("Ok em, anh cho lùi 7 ngày nhé", phu_phi_pct=0)
+        self.assertEqual((payload["phu_phi_pct"], r.status), (None, "cho_rm_xac_nhan"), r.errors)
+        payload, r = self.answered("Cho chậm 7 ngày, không tính phí", phu_phi_pct=0, trich_nguyen_van=["Cho chậm 7 ngày"])
+        self.assertEqual((payload["phu_phi_pct"], r.status), (0, "cho_rm_xac_nhan"), r.errors)
+        payload, r = self.answered("Cho chậm 7 ngày, phụ thu 3 triệu nhé", phu_phi_pct=3)  # mô hình coi 3 triệu là 3%
+        self.assertAlmostEqual(payload["phu_phi_pct"], 3_000_000 / self.amount * 100, places=6)
+        self.assertEqual(r.status, "cho_rm_xac_nhan", r.errors)
+        payload, r = self.answered("Hạn mới là 05/01 nha", ngay_gian_them=None, trich_nguyen_van=[])
+        self.assertTrue(payload["ngay_gian_them"] > 0 and r.status == "cho_rm_xac_nhan", (payload, r.errors))
+        for msg, status in (("Cho chậm 7 ngày nhưng cộng 1% nhé", "cho_rm_xac_nhan"),
+                            ("Đặt cọc 30% thì cho chậm 7 ngày, thêm 1%", "chuyen_rm")):  # có chữ điều kiện: không bỏ qua
+            _, r = self.answered(msg, loai_tra_loi="dong_y_co_dieu_kien", phu_phi_pct=1)
+            self.assertEqual(r.status, status, (msg, r.errors))
+        payload, _ = self.answered("Cho chậm 7 ngày, còn nợ cũ 20 triệu em nhớ trả", trich_nguyen_van=["Cho chậm 7 ngày"])
+        self.assertIsNone(payload["phu_phi_pct"])  # số nợ không phải phụ thu
+
     def test_broken_ai_reply_is_unavailable(self):
         for bad in ({"choices": [{"message": {"content": None}}]}, {"choices": []}, ["x"]):
             with mock.patch.object(reader, "_post", lambda *a, bad=bad: bad), \
@@ -204,7 +241,7 @@ class ReaderTest(unittest.TestCase):
             reader.read(self.ds, SME, "x", BILL, "api")  # thiếu khóa
 
     def test_llm_masks_identity_and_unmasks_quotes(self):
-        msg = f"Bên {self.supplier} đồng ý cho chậm thêm 7 ngày, phụ phí 1% nhé"
+        msg = f"Bên {self.supplier} đồng ý cho chậm thêm 7 ngày, phụ phí 1% nhé, mail ke.toan@ncc.vn"
         FakeLLM.seen.clear()
         FakeLLM.delay = 0
         self.assertEqual(reader.DEFAULT_MODEL["local"], "qwen2.5:7b")
@@ -217,6 +254,8 @@ class ReaderTest(unittest.TestCase):
             p, r = self.run_reader(msg, "local")
         self.assertNotIn(self.supplier, FakeLLM.seen[0])  # tên không rời máy
         self.assertRegex(FakeLLM.seen[0], r"Bên \[NHA_CUNG_CAP_\d+\] đồng ý")
+        self.assertNotIn("ke.toan@ncc.vn", FakeLLM.seen[0])
+        self.assertIn("mail ke.toan@ncc.vn", p["trich_nguyen_van"][0])  # mở lại đúng ở phía ta
         self.assertEqual(p["ma_hoa_don"], BILL)  # mã do ta cho, không nhận từ mô hình
         self.assertTrue(r.ok, r.errors)  # trích dẫn đã mở nhãn nên khớp tin gốc
 
