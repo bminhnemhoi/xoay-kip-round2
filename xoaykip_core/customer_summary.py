@@ -71,6 +71,7 @@ def build_summary(plan) -> dict:
     if missing:
         lines.append("Giấy tờ cần bổ sung: " + "; ".join(say(f"{{chuan_bi_ho_so.con_thieu.{m['ma']}.ten}}")
                                                        for m in missing) + ".")
+    steps = list(lines)
     risks = [r for r in kn["rui_ro"] if "dataset" not in r and "nội bộ" not in r]
     if risks:
         lines.append("Cần lưu ý:")
@@ -87,4 +88,4 @@ def build_summary(plan) -> dict:
                 used.append(u)
     violations += [f"dùng số nội bộ: {u}" for u in used if u.startswith(INTERNAL) or "gia_tran" in u]
     return {"tieu_de": title, "dong": lines, "van_ban": text, "hop_le": not violations, "vi_pham": violations,
-            "ma_phep_tinh": used}
+            "ma_phep_tinh": used, "cac_buoc": steps, "luu_y": risks[:4], "cam_ket": DISCLAIMER}

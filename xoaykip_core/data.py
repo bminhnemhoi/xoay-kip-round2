@@ -41,7 +41,8 @@ class Dataset:
     def __init__(self, path: Path | None = None):
         self.path = path or dataset_dir()
         db = self.path / "data" / "working_capital.sqlite"
-        self.con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+        # Chỉ đọc (mode=ro), nên dùng chung được giữa các luồng: TestClient của FastAPI chạy mỗi request ở một luồng.
+        self.con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True, check_same_thread=False)
         self.con.row_factory = sqlite3.Row
 
     def _rows(self, sql: str, args: tuple = ()) -> list[dict]:
