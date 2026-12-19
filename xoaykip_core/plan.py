@@ -161,6 +161,10 @@ def _contract_view(data: dict) -> None:
         r.setdefault("thanh_phan", [])
         r["con_thieu"] = r.get("phan_con_thieu")
         r["loi_nhuan_gop_giu_duoc"] = r.get("loi_giu_duoc")
+        mp = r.setdefault("ma_phep_tinh", {})
+        for alias, field in (("con_thieu", "phan_con_thieu"), ("loi_nhuan_gop_giu_duoc", "loi_giu_duoc")):
+            if field in mp:
+                mp[alias] = mp[field]  # T015: tên mới của hợp đồng mở cùng phép tính
         r["ly_do_khong_tinh_loi_rong"] = None if r.get("loi_rong") is not None else r.get("ly_do_khong_ap_dung")
     v = data.get("vpbank_gan_nhat")
     if v:

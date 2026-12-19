@@ -9,6 +9,7 @@ Chạy: python -m unittest discover -s tests -v
 import ast
 import datetime as dt
 import json
+import re
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -20,6 +21,30 @@ from xoaykip_core.ledger import Ledger
 from xoaykip_core.plan import build
 
 DEMO = ("SME0144", "SME0009", "SME1091", "SME0007", "SME1326")
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def untraced(obj, led, mp=None, path=""):
+    """T015: mỗi số và ngày trong khối có mã ở ``ma_phep_tinh`` của chính khối (khóa = tên trường) hoặc của
+    khối cha (khóa = đường dẫn); mã có trong sổ và đúng giá trị. Trả về các trường không truy được."""
+    bad = []
+    own = obj.get("ma_phep_tinh") if isinstance(obj, dict) else None
+    for k, v in (obj.items() if isinstance(obj, dict) else enumerate(obj)):
+        if k == "ma_phep_tinh":
+            continue
+        rel = f"{path}{k}"
+        if isinstance(v, (dict, list)):
+            bad += untraced(v, led, own or mp, f"{k}." if own else f"{rel}.")
+            continue
+        if isinstance(v, bool) or v is None or (isinstance(v, str) and not ISO_DATE.fullmatch(v)):
+            continue
+        ref = (own or {}).get(k)
+        ref = ref if ref is not None else (mp or {}).get(rel)
+        if ref is None or ref not in led.entries:
+            bad.append(rel)
+        elif led.entries[ref].value != v and not (isinstance(v, float) and abs(led.entries[ref].value - v) < 0.01):
+            bad.append(f"{rel} ≠ {ref}")
+    return bad
 GROUP_CODES = {reference.KHONG_CAN_VON, reference.KHONG_DU_DK, reference.CO_CAU_LO, reference.MOT_PHAN}
 
 
@@ -584,7 +609,20 @@ class AllCases(Shared):
             for blk in ("chuan_bi_ho_so", "canh_bao_no_goc"):
                 if not isinstance(p.data[blk], dict):
                     bad.append((s, f"{blk} không phải object"))
+            for row in [k] + p.data["phuong_an"]:  # T015: mọi số trong khuyến nghị và bảng phương án truy được
+                miss = untraced(row, p.ledger)
+                if miss:
+                    bad.append((s, f"T015 {row.get('ma', 'khuyen_nghi')}: {miss[:3]}"))
         self.assertEqual(bad, [])
+
+    def test_untraced_catches_a_missing_id(self):
+        """Đối chứng cho kiểm T015: bỏ mã của một số và một ngày thì phải bị bắt."""
+        p = build(self.ds, "SME0009")
+        row = p.data["phuong_an"][0]
+        self.assertEqual(untraced(row, p.ledger), [])
+        del row["ma_phep_tinh"]["hang"], row["ma_phep_tinh"]["ngay_tra"]
+        self.assertEqual(sorted(untraced(row, p.ledger)), ["hang", "ngay_tra"])
+        self.assertIn("phuong_an.p_mb_wc.diem_tham_chieu", p.ledger.entries)
 
 
 class T031Promises(Shared):

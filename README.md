@@ -87,7 +87,7 @@ Lõi đọc lại được: số ngày (`7 ngày`, `2 tuần`, `nửa tháng`, `
 python -m unittest discover -s tests -v
 ```
 
-68 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **68/68 đạt**.
+69 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **69/69 đạt**.
 
 Có cài `requirements.txt` thì chạy thêm bài kiểm API: 55 bài của khung API (Tiến) và 10 bài của endpoint kế hoạch (`tests/test_api_plan.py`). Cả hai cùng chạy: **133/133 đạt**, khoảng 75 giây.
 
@@ -126,6 +126,7 @@ Có cài `requirements.txt` thì chạy thêm bài kiểm API: 55 bài của khu
 | T031 | SME0144 xác nhận 7 ngày +1%: hạn sang 12/12/2026, phụ thu 6,09 triệu, số dư tuần và `plan_hash` đổi; cùng đầu vào thì cùng hash; lời hứa của hồ sơ khác, số ngày âm, mã hóa đơn sai bị từ chối | Đạt |
 | T031 | Dời hóa đơn trên bản dataset (`overlay.py`) ra cùng số dư với `negotiation.extend` (3 hồ sơ, 30 ngày +2%) | Khớp |
 | Tất cả | Cả 1.350 hồ sơ dựng được kế hoạch, `loi_chot_chan` rỗng, bản cho khách hợp lệ; mọi khuyến nghị `gian_no` có `dieu_kien` và `neu_khong`; `chuan_bi_ho_so`, `canh_bao_no_goc` luôn là object | Đạt |
+| T015 | Cả 1.350 hồ sơ: mọi số và ngày trong `khuyen_nghi` và từng dòng `phuong_an` (kể cả `thanh_phan`, `cac_hoa_don`, `cac_kenh`) có mã trong `ma_phep_tinh`, mã có trong sổ, đúng giá trị. Đối chứng: bỏ mã của `hang` và `ngay_tra` thì bị bắt | Đạt |
 | #31 | `mo_phong_gian`: giãn 0 ngày ra đúng kênh của khuyến nghị (SME0009 P-MB-WC); SME0144 (CIC từ 3) chưa kịp ở 0 ngày, kịp P-NV-FAST từ 1 ngày, giãn 30 ngày thì hết thiếu; SME0007 không có gợi ý vay | Đạt |
 | F5 | Issue #27: "Chắc chắn ngân hàng sẽ cho anh vay", cả không dấu, và "đã được chấp thuận" bị chặn ở `check_text` lẫn `render`; câu "chưa rõ" vẫn qua | Đạt |
 | T014, FR-021 | Cả kế hoạch (kể cả bản nháp xin giãn) và bản cho khách không có tên doanh nghiệp, đối tác, mã số thuế; so cả dạng thường, không dấu; tên nhà cung cấp thành `supplier_id` | Đạt |

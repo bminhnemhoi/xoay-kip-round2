@@ -34,7 +34,8 @@ from .guard import Writer
 from .ledger import Ledger, Source
 from .negotiation import DEFAULT_ASK_DAYS, Bill, key_bill
 from .overlay import collect_on_due, shift_payable
-from .reference import (FULL_COVER, MIN_AMOUNT, PART_COVER, SOURCE_VALUE_FIELD, Option, amount_cap, decide,
+from .reference import (FULL_COVER, MIN_AMOUNT, PART_COVER, SOURCE_VALUE_FIELD, WEIGHTS_NORMAL, WEIGHTS_URGENT,
+                        Option, amount_cap, decide,
                         source_value)
 
 MAX_BRIDGE_DAYS = 30
@@ -188,6 +189,19 @@ def _loan_row(ctx: Ctx, o: Option, rank: int) -> dict:
                                     sources=(ctx.src("ngay_chi_trong_yeu, so_ngay_co_the_tu_xoay"),))
     ids["ky_han_ngay"] = L.put(f"{k}.ky_han_ngay", o.tenor, "ngày", "kỳ hạn tối đa của sản phẩm", sources=(psrc,))
     ids["loi_giu_duoc"], ids["loi_rong"], kept, net = _profit(ctx, k, ids["so_tien"], o.amount, ids["tong_chi_phi"], o.cost)
+    ids["diem_tham_chieu"] = L.put(
+        f"{k}.diem_tham_chieu", round(o.score, 2), "điểm",
+        "100 × (w₁ × min(tỷ lệ phủ, 1) + w₂ × điểm chi phí + w₃ × (1 nếu kịp hạn, 0,15 nếu trễ) + w₄ × điểm kỳ hạn), "
+        "trừ 25 nếu số ngày dùng vốn > 1,25 × kỳ hạn. Điểm chi phí = min(1, max(0, (10% − chi phí ÷ số tiền) ÷ 10%)); "
+        "điểm kỳ hạn = 1 nếu số ngày dùng vốn ≤ kỳ hạn, không thì max(0, 1 − (số ngày − kỳ hạn) ÷ (0,5 × kỳ hạn)). "
+        f"Trọng số (phủ, chi phí, kịp hạn, kỳ hạn) = {WEIGHTS_URGENT} khi hạn gấp, {WEIGHTS_NORMAL} khi không "
+        "(luật tham chiếu, reference.py)",
+        inputs=tuple(x for x in (ids["ty_le_phu_pct"], ids["tong_chi_phi"], ids["so_tien"], ids["ngay_tien_ve"],
+                                 ids.get("han_can_tien"), ids["so_ngay_dung_von"], ids["ky_han_ngay"]) if x))
+    ids["hang"] = L.put(f"{k}.hang", rank, "hạng",
+                        "thứ tự trong bảng: nhóm phủ từ 70%, rồi từ 45%, rồi còn lại; trong nhóm theo điểm tham chiếu "
+                        "giảm dần, rồi chi phí thấp hơn, rồi giải ngân nhanh hơn",
+                        inputs=(ids["ty_le_phu_pct"], ids["diem_tham_chieu"], ids["tong_chi_phi"]))
 
     risks = []
     if not o.timely:
@@ -307,6 +321,8 @@ def combo_row(ctx: Ctx, ranked: list[Option]) -> dict | None:
     ids["tong_chi_phi"] = L.put(f"{k}.tong_chi_phi", cost, "VND", "chi phí kênh 1 + chi phí kênh 2",
                                 inputs=(f"{ka}.tong_chi_phi", ids["chi_phi_kenh_2"]))
     ids["loi_giu_duoc"], ids["loi_rong"], kept, net = _profit(ctx, k, ids["so_tien"], total, ids["tong_chi_phi"], cost)
+    ids["ky_han_ngay"] = L.put(f"{k}.ky_han_ngay", min(a.tenor, b.tenor), "ngày", "kỳ hạn ngắn hơn của hai kênh",
+                               inputs=(f"{ka}.ky_han_ngay", f"{kb}.ky_han_ngay"))
     risks = ["Hai hồ sơ vay song song, hai lịch trả nợ; mỗi kênh thẩm định riêng"]
     if gap:
         risks.append(say(f"Vẫn thiếu {{{k}.phan_con_thieu:trieu}}: phần này cần vốn chủ hoặc giãn nợ"))
@@ -315,9 +331,12 @@ def combo_row(ctx: Ctx, ranked: list[Option]) -> dict | None:
     return {
         "ma": f"{a.product}+{b.product}", "loai": "vay_ghep", "ten": f"{pa['ten_san_pham']} + {pb['ten_san_pham']}",
         "hang": None, "la_vpbank": VPBANK in (a.provider, b.provider), "ap_dung_duoc": True, "ly_do_khong_ap_dung": None,
-        "cac_kenh": [{"ma": a.product, "so_tien": a.amount, "tong_chi_phi": a.cost},
-                     {"ma": b.product, "so_tien": take, "tong_chi_phi": cost_b}],
-        "thanh_phan": [{"ma": a.product, "so_tien": a.amount}, {"ma": b.product, "so_tien": take}],
+        "cac_kenh": [{"ma": a.product, "so_tien": a.amount, "tong_chi_phi": a.cost,
+                      "ma_phep_tinh": {"so_tien": f"{ka}.so_tien", "tong_chi_phi": f"{ka}.tong_chi_phi"}},
+                     {"ma": b.product, "so_tien": take, "tong_chi_phi": cost_b,
+                      "ma_phep_tinh": {"so_tien": ids["so_tien_kenh_2"], "tong_chi_phi": ids["chi_phi_kenh_2"]}}],
+        "thanh_phan": [{"ma": a.product, "so_tien": a.amount, "ma_phep_tinh": {"so_tien": f"{ka}.so_tien"}},
+                       {"ma": b.product, "so_tien": take, "ma_phep_tinh": {"so_tien": ids["so_tien_kenh_2"]}}],
         "so_tien": total, "ty_le_phu_pct": round(100 * total / ctx.need, 1), "phan_con_thieu": gap,
         "tong_chi_phi": cost, "ngay_tien_ve": max(a.arrival, b.arrival), "kip_han": True,
         "ky_han_ngay": min(a.tenor, b.tenor), "tai_san": "; ".join(sorted({COLLATERAL.get(x["yeu_cau_tsbd"], "")
@@ -364,6 +383,8 @@ def supplier_row(ctx: Ctx, bill: Bill | None, structural_loss: bool) -> dict:
                                  "phần nhu cầu giảm được ÷ nhu cầu vốn", inputs=(ids["so_tien"], "nhu_cau_von"))
     ids["tong_chi_phi"] = L.put(f"{k}.tong_chi_phi", 0, "VND", "câu xin mặc định không phụ thu")
     ids["loi_giu_duoc"], ids["loi_rong"], kept, net = _profit(ctx, k, ids["so_tien"], covered, ids["tong_chi_phi"], 0)
+    ids["so_ngay_gian"] = ids["ky_han_ngay"] = ids["so_ngay"]
+    ids["phan_con_thieu"] = ids["nhu_cau_con_lai"]
     risks = ["Nhà cung cấp có thể từ chối hoặc đòi phụ thu; lời hứa chỉ vào kế hoạch khi RM xác nhận",
              "Giá trần phụ thu nội bộ ở phần đàm phán, không gửi nhà cung cấp"]
     if after:
@@ -409,12 +430,22 @@ def collect_row(ctx: Ctx) -> dict:
                                  "phần nhu cầu giảm được ÷ nhu cầu vốn", inputs=(ids["so_tien"], "nhu_cau_von"))
     ids["tong_chi_phi"] = L.put(f"{k}.tong_chi_phi", 0, "VND", "đòi đúng hạn hợp đồng, không chiết khấu")
     ids["loi_giu_duoc"], ids["loi_rong"], kept, net = _profit(ctx, k, ids["so_tien"], covered, ids["tong_chi_phi"], 0)
+    ids["phan_con_thieu"] = ids["nhu_cau_con_lai"]
     top = sorted(moved or shifts, key=lambda s: -s.amount)[:5]
+    bills = []
+    for i, s in enumerate(top, 1):
+        bsrc = Source("accounts_receivable", s.ref, "con_lai_vnd, ngay_thu_du_kien, han_thanh_toan")
+        bills.append({"ma": s.ref, "khach": s.party, "so_tien": s.amount, "ngay_du_kien": s.old_date,
+                      "han_hop_dong": s.new_date, "nguon": f"accounts_receivable[{s.ref}]", "ma_phep_tinh": {
+                          "so_tien": L.put(f"{k}.hoa_don.{i}.so_tien", s.amount, "VND", "số còn phải thu", sources=(bsrc,)),
+                          "ngay_du_kien": L.put(f"{k}.hoa_don.{i}.ngay_du_kien", s.old_date.isoformat(), "",
+                                                "ngày thu dự kiến", sources=(bsrc,)),
+                          "han_hop_dong": L.put(f"{k}.hoa_don.{i}.han_hop_dong", s.new_date.isoformat(), "",
+                                                "hạn thanh toán theo hợp đồng", sources=(bsrc,))}})
     return {
         "ma": "thu_dung_han", "loai": "khong_vay", "ten": ten, "hang": None, "la_vpbank": False, "ap_dung_duoc": True,
         "ly_do_khong_ap_dung": None,
-        "cac_hoa_don": [{"ma": s.ref, "khach": s.party, "so_tien": s.amount, "ngay_du_kien": s.old_date,
-                         "han_hop_dong": s.new_date, "nguon": f"accounts_receivable[{s.ref}]"} for s in top],
+        "cac_hoa_don": bills,
         "so_tien": covered, "ty_le_phu_pct": round(100 * covered / ctx.need, 1), "phan_con_thieu": after,
         "tong_chi_phi": 0, "ngay_tien_ve": None, "kip_han": True, "ky_han_ngay": None,
         "tai_san": COLLATERAL["khong"], "giay_to": [], "loi_giu_duoc": kept, "loi_rong": net,
@@ -472,13 +503,24 @@ def bridge_row(ctx: Ctx, ranked: list[Option], bill: Bill | None) -> dict | None
                                          f"hạn mới − số ngày giải ngân − ngày bổ sung giấy ({ctx.clock.label})",
                                          inputs=(ids["han_moi"], "ho_so.ngay_bo_sung_giay"))
     ids["loi_giu_duoc"], ids["loi_rong"], kept, net = _profit(ctx, k, ids["so_tien"], covered, ids["tong_chi_phi"], o.cost)
+    ids["phan_con_thieu"] = L.put(f"{k}.phan_con_thieu", max(0, ctx.need - covered), "VND",
+                                  "max(0, nhu cầu vốn − phần nhu cầu giảm nhờ giãn − số tiền vay)",
+                                  inputs=("nhu_cau_von", ids["ty_le_phu_pct"]))
+    ids["ky_han_ngay"] = L.put(f"{k}.ky_han_ngay", o.tenor, "ngày", "kỳ hạn tối đa của kênh vay sau khi giãn",
+                               sources=(Source("financing_products", o.product, "ky_han_toi_da_ngay"),))
+    if o.deadline is not None:
+        ids["han_can_tien"] = L.put(f"{k}.han_can_tien", o.deadline.isoformat(), "",
+                                    "ngày chi bắt buộc sau khi dời hóa đơn + số ngày chủ doanh nghiệp tự xoay",
+                                    inputs=(ids["han_moi"],), sources=(ctx.src("ngay_chi_trong_yeu, so_ngay_co_the_tu_xoay"),))
+    bill_id = L.put(f"{k}.hoa_don", bill.amount, "VND", "số còn nợ của hóa đơn", sources=(src,))
     p = ds.products[o.product]
     return {
         "ma": "gian_va_vay", "loai": "gian_va_vay", "ten": f"Giãn {days} ngày rồi vay {p['ten_san_pham']}",
         "hang": None, "la_vpbank": o.provider == VPBANK, "ap_dung_duoc": True, "ly_do_khong_ap_dung": None,
         "kenh": o.product, "so_ngay_gian": days, "ma_hoa_don": bill.bill_id, "han_moi": sh.new_date,
-        "thanh_phan": [{"ma": bill.bill_id, "so_tien": bill.amount, "so_ngay_gian": days},
-                       {"ma": o.product, "so_tien": o.amount}],
+        "thanh_phan": [{"ma": bill.bill_id, "so_tien": bill.amount, "so_ngay_gian": days,
+                        "ma_phep_tinh": {"so_tien": bill_id, "so_ngay_gian": ids["so_ngay_gian"]}},
+                       {"ma": o.product, "so_tien": o.amount, "ma_phep_tinh": {"so_tien": ids["so_tien"]}}],
         "so_tien": o.amount, "ty_le_phu_pct": round(100 * covered / ctx.need, 1),
         "phan_con_thieu": max(0, ctx.need - covered), "tong_chi_phi": o.cost, "ngay_tien_ve": o.arrival,
         "han_can_tien": o.deadline, "kip_han": True, "ky_han_ngay": o.tenor, "bat_dau_cham_nhat": latest,
