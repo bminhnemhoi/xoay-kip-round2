@@ -75,6 +75,16 @@ Bộ đọc trả một đối tượng JSON cho mỗi tin của nhà cung cấp
 
 Lõi đọc lại được: số ngày (`7 ngày`, `2 tuần`, `nửa tháng`, `bảy ngày`, `đến 15/12`), phụ thu (`1%`, `0,5 phần trăm`, `nửa phần trăm`, `6 triệu`, `6tr`, `6 củ`, `miễn phí`), tin có dấu và không dấu. Kết quả hợp lệ vẫn ở trạng thái `cho_rm_xac_nhan`: lời hứa chưa phải là tiền, chỉ `confirm(...)` của RM mới đưa nó vào kế hoạch.
 
+### Chạy bộ đọc (`xoaykip_ai/reader.py`, Hiếu)
+
+```bash
+XOAYKIP_READER=luat    # mặc định: bộ luật từ khóa, không cần mạng
+XOAYKIP_READER=local   # mô hình tại máy qua cổng kiểu OpenAI (Ollama), XOAYKIP_LOCAL_URL, XOAYKIP_MODEL
+XOAYKIP_READER=api     # Claude qua Messages API, cần XOAYKIP_API_KEY (không commit)
+```
+
+`reader.read(ds, sme_id, tin, ma_hoa_don)` trả 7 trường để đưa thẳng vào `intake.read_reply`. Bản AI che tên, mã số thuế, số tài khoản trước khi gửi (`guard.mask`), mở nhãn lại trong đoạn trích, giới hạn `XOAYKIP_AI_TIMEOUT` giây (mặc định 20). Mạng lỗi, hết giờ hoặc trả lời không phải JSON thì ném `ReaderUnavailable`, không âm thầm đổi sang bộ luật: API trả 503 để RM nhập tay.
+
 ## Testing
 
 ```bash
