@@ -94,6 +94,14 @@ class ReaderTest(unittest.TestCase):
         p, _ = self.run_reader("Nếu chị trả trước 30% thì cho chậm 15 ngày")
         self.assertEqual((p["phu_phi_pct"], len(p["trich_nguyen_van"])), (None, 1))  # 30% không phải phụ thu
 
+    def test_approximate_and_discount_go_to_rm(self):
+        """Ước chừng, khoảng giá trị và chiết khấu trả sớm không được thành "nhận"."""
+        for msg in ("Cho chậm 10 ngày, phí khoảng 1–2% nhé", "Cho chậm 7 ngày, thêm 1-2%",
+                    "Cho chậm khoảng 10 ngày", "Trả trong 5 ngày thì anh giảm 2%"):
+            p, r = self.run_reader(msg)
+            self.assertEqual(r.status, "chuyen_rm", msg)
+        self.assertIsNone(self.run_reader("Cho chậm 7 ngày, thêm 1-2%")[0]["phu_phi_pct"])
+
     def test_broken_ai_reply_is_unavailable(self):
         for bad in ({"choices": [{"message": {"content": None}}]}, {"choices": []}, ["x"]):
             with mock.patch.object(reader, "_post", lambda *a, bad=bad: bad), \
