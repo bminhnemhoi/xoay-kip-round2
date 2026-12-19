@@ -11,7 +11,7 @@
 
 ## Ai viết
 
-Cột `nguon` ghi từng tin. Hiện tại toàn bộ là **AI soạn (Claude), chưa duyệt**, cộng các biến thể bỏ dấu do script sinh.
+Cột `nguon` ghi từng tin. Hiện tại là **AI soạn (Claude), chưa duyệt**, cộng các biến thể bỏ dấu do script sinh, trừ nhóm `ngoai` ghi dưới đây.
 Nhóm `ngoai` (10 tin, Khánh gửi 19/12) viết lại từ mẫu trả lời và chính sách công nợ công khai; tin do AI chuyển thể, ngày, phí và tình tiết là giả lập. Các tin này nằm ở tập chỉnh và đã dùng để sửa bộ đọc, không dùng làm tập thử.
 Người duyệt đổi thành `AI soạn, <tên> duyệt`; tin tự viết ghi `<tên> viết`. Nên có ít nhất 40 tin người viết,
 vì bộ luật từ khóa và các tin này do cùng một AI viết ra, nên số đo trên tin AI soạn có thể đẹp hơn thực tế.

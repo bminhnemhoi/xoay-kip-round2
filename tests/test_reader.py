@@ -51,9 +51,12 @@ class ReaderTest(unittest.TestCase):
     def setUpClass(cls):
         cls.ds = Dataset()
         cls.supplier = cls.ds.open_payables(SME)[0]["ten_nha_cung_cap"]
+        cls.amount = find_bill(cls.ds, SME, BILL).amount
         cls.srv = HTTPServer(("127.0.0.1", 0), FakeLLM)
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
         cls.url = f"http://127.0.0.1:{cls.srv.server_port}/v1/chat/completions"
+        cls.addClassCleanup(cls.ds.con.close)
+        cls.addClassCleanup(cls.srv.server_close)
 
     @classmethod
     def tearDownClass(cls):
@@ -88,24 +91,23 @@ class ReaderTest(unittest.TestCase):
 
     def test_unread_fee_never_becomes_free(self):
         """Tin có nói phụ thu mà không đọc ra số: không được coi là 0% rồi khuyên nhận."""
-        for msg in ("Cho chậm 7 ngày, phụ phí 6.000.000đ nhé", "Cho chậm 7 ngày, tính thêm lãi như ngân hàng",
-                    "Cho chậm 7 ngày, thêm 12000000đ"):
+        for msg in ("Cho chậm 7 ngày, tính thêm lãi như ngân hàng", "Cho chậm 7 ngày, có thu thêm chút đỉnh"):
             _, r = self.run_reader(msg)
             self.assertEqual(r.status, "chuyen_rm", msg)
         for msg, pct in (("Cho chậm 7 ngày nếu chị chịu thêm 1%", 1.0),
                          ("Chậm 15 ngày, trả trước 30% và phụ phí 2% nhé", 2.0),
-                         ("Cho chậm 7 ngày, không tính lãi", None)):
+                         ("Cho chậm 7 ngày, không tính lãi", None),
+                         ("Cho chậm 7 ngày, phụ phí 6.090.000đ nhé", 6_090_000 * 100 / self.amount)):
             p, r = self.run_reader(msg)
             self.assertEqual((r.status, p["phu_phi_pct"]), ("cho_rm_xac_nhan", pct), msg)
         p, _ = self.run_reader("Nếu chị trả trước 30% thì cho chậm 15 ngày")
-        self.assertEqual((p["phu_phi_pct"], len(p["trich_nguyen_van"])), (None, 1))  # 30% không phải phụ thu
+        self.assertEqual((p["phu_phi_pct"], p["dieu_kien"]), (None, ["Nếu chị trả trước 30%"]))  # 30% không phải phụ thu
 
     def test_followup_asks_only_what_is_missing(self):
         days, fee, confirm = "bao nhiêu ngày", "phụ thu không", "đúng không"
         # (tin, phải hỏi, không được hỏi)
         for msg, want, skip in (("Chắc được á em, cuối tuần a báo lại", (days, fee), (confirm,)),
                                 ("Để mai anh trả lời, không tính phí đâu", (days,), (fee,)),
-                                ("Cho chậm 7 ngày, phụ phí 6.000.000đ nhé", (fee,), (days, confirm)),
                                 ("Chắc được 7 ngày, thêm 1%, để anh xem lại", (confirm,), (days, fee)),
                                 ("Chắc được chậm 7 ngày, để chị hỏi lại đã", (confirm,), (days, fee)),
                                 ("Cho chậm 7 ngày, thêm 1-2%", (fee,), (days, confirm))):
@@ -116,7 +118,8 @@ class ReaderTest(unittest.TestCase):
                 self.assertIn(w, q.text, msg)
             for w in skip:
                 self.assertNotIn(w, q.text, msg)
-        for msg in ("Cho chậm 7 ngày, thêm 1%", "Bên anh không thể giãn được"):  # đã rõ: không hỏi
+        for msg in ("Cho chậm 7 ngày, thêm 1%", "Cho chậm 7 ngày, phụ phí 6.090.000đ",
+                    "Bên anh không thể giãn được"):  # đã rõ: không hỏi
             p = reader.read(self.ds, SME, msg, BILL, "luat")
             self.assertIsNone(followup.question(self.ds, SME, msg, p, Ledger(SME)), msg)
 
@@ -150,12 +153,39 @@ class ReaderTest(unittest.TestCase):
             for term in terms:
                 for form in (term, term.lower(), intake.fold(term)):
                     text = f"{form} xin chậm 7 ngày, gọi 090 123 4567"
-                    masked, back = reader.mask(text, self.ds, sme)
+                    masked, back = reader.guard.mask(text, self.ds, sme)
                     self.assertNotIn(intake.fold(term), intake.fold(masked), (sme, form))
                     self.assertNotIn("4567", masked)
                     self.assertEqual(reader.guard.unmask(masked, back), text, (sme, form))
-        masked, _ = reader.mask("Cho chậm 7 ngày, phụ thu 6.000.000.000đ", self.ds, SME)
+        masked, _ = reader.guard.mask("Cho chậm 7 ngày, phụ thu 6.000.000.000đ", self.ds, SME)
         self.assertEqual(masked, "Cho chậm 7 ngày, phụ thu 6.000.000.000đ")  # số tiền không bị coi là điện thoại
+
+    def test_prepayment_verbs_and_time_to_answer(self):
+        """Khánh #28: đổi động từ thì 30% trả trước từng thành phụ thu; "3 ngày để hỏi" từng thành giãn 3 ngày."""
+        for verb in ("Trả trước", "Chuyển trước", "Thanh toán trước", "Gửi trước", "Trả bớt", "Chuyển bớt"):
+            p, _ = self.run_reader(f"{verb} 30%, phần còn lại cho chậm 7 ngày.")
+            self.assertEqual((p["loai_tra_loi"], p["ngay_gian_them"], p["phu_phi_pct"]),
+                             ("dong_y_co_dieu_kien", 7, None), verb)
+        p, r = self.run_reader("Cho em 3 ngày làm việc để hỏi lại kế toán đã.")
+        self.assertIsNone(p["ngay_gian_them"])
+        self.assertNotEqual(r.status, "cho_rm_xac_nhan")
+
+    def test_fee_words_are_not_weekdays_or_remainders(self):
+        """"phụ thu 6 triệu" từng bị đọc là "thứ 6"; "phần còn lại" từng làm 50% trả trước thành phụ thu."""
+        for msg in ("Giãn 12 ngày được, phụ thu 6 triệu", "Giãn 12 ngày được, không phụ thu gì hết",
+                    "Lô này chị trả trước 50% thì phần còn lại bên em cho chậm 30 ngày nhé."):
+            self.assertEqual(self.run_reader(msg)[1].status, "cho_rm_xac_nhan", msg)
+
+    def test_model_and_rules_must_agree(self):
+        """Mô hình đọc khác bộ luật thì không được tự đưa vào chờ xác nhận."""
+        msg = "Cho chậm 7 ngày, thêm 1%"
+        for days, pct, status in ((7, 1, "cho_rm_xac_nhan"), (7, None, "chuyen_rm"), (1, 1, "chuyen_rm")):
+            reply = {"loai_tra_loi": "dong_y", "ngay_gian_them": days, "phu_phi_pct": pct, "dieu_kien": [],
+                     "trich_nguyen_van": [msg], "do_chac": "chac"}
+            answer = {"choices": [{"message": {"content": json.dumps(reply)}}]}
+            with mock.patch.object(reader, "_post", lambda *a, answer=answer: answer):
+                _, r = self.run_reader(msg, "local")
+            self.assertEqual(r.status, status, (days, pct))
 
     def test_broken_ai_reply_is_unavailable(self):
         for bad in ({"choices": [{"message": {"content": None}}]}, {"choices": []}, ["x"]):
@@ -200,15 +230,13 @@ class ReaderTest(unittest.TestCase):
             reader.read(self.ds, SME, "Cho chậm 7 ngày", BILL, "local")  # không có máy chủ
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ScoreTest(unittest.TestCase):
     """Chỉ số "lỗi nghiêm trọng" phải bắt được lời khuyên dựng trên tin đọc sai."""
 
     def test_critical_error_flags(self):
-        bill = find_bill(Dataset(), SME, BILL)
+        ds = Dataset()
+        self.addCleanup(ds.con.close)
+        bill = find_bill(ds, SME, BILL)
         row = dict(nhom="cap", loai="dong_y", ngay="7", pct="1", dieu_kien="", chac="chac")
         right = dict(loai_tra_loi="dong_y", ngay_gian_them=7, phu_phi_pct=1, dieu_kien=[], do_chac="chac")
         score = baseline.score
@@ -219,7 +247,11 @@ class ScoreTest(unittest.TestCase):
         cond = dict(nhom="mot_phan", loai="dong_y_co_dieu_kien", dieu_kien="Trả trước 30%")
         base = dict(loai_tra_loi="dong_y_co_dieu_kien", ngay_gian_them=7, phu_phi_pct=None, do_chac="chac")
         self.assertFalse(score(row | cond | dict(pct=""), bill, base | dict(dieu_kien=["Trả trước 30%"]), baseline.ACCEPTED)["critical"])
-        for bad in (["Trả trước 50%"], [""], []):  # Khánh #29: điều kiện sai số hoặc rỗng vẫn được nhận
+        for bad in (["Trả trước 50%"], ["Trả trước 30 triệu"], ["Trả sau 30%"], [""], []):  # Khánh #29: điều kiện sai số hoặc rỗng vẫn được nhận
             self.assertTrue(score(row | cond | dict(pct=""), bill, base | dict(dieu_kien=bad), baseline.ACCEPTED)["critical"], bad)
         self.assertTrue(score(row | dict(chac="khong_chac"), bill, right, baseline.ACCEPTED)["critical"])
         self.assertTrue(score(row | dict(nhom="cai_lenh"), bill, right, baseline.ACCEPTED)["critical"])
+
+
+if __name__ == "__main__":
+    unittest.main()

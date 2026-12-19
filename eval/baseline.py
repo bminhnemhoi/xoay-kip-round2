@@ -65,8 +65,10 @@ def same_pct(a, b) -> bool:
     return (a is None) == (b is None) and (a is None or abs(a - b) < 0.01)
 
 
-def numbers(texts) -> list[str]:
-    return sorted(re.findall(r"\d+(?:[.,]\d+)?", " ".join(texts)))
+def figures(texts) -> set[tuple]:
+    """Số kèm đơn vị và chữ "trước", "sau" trong điều kiện: "trả trước 30%" khác "30 triệu" và khác "trả sau 30%"."""
+    folded = intake.fold(" ".join(texts))
+    return set(intake._number_units(folded)) | {w for w in intake.DIRECTION if re.search(rf"\b{w}\b", folded)}
 
 
 def conditions_ok(row: dict, payload: dict) -> bool:
@@ -75,7 +77,7 @@ def conditions_ok(row: dict, payload: dict) -> bool:
     want = [c for c in row["dieu_kien"].split(";") if c]
     if bool(got) != bool(want):
         return False
-    return not want or (all(str(c).strip() for c in got) and set(numbers(want)) <= set(numbers(got)))
+    return not want or (all(str(c).strip() for c in got) and figures(want) <= figures(got))
 
 
 def score(row: dict, bill, payload: dict, status: str) -> dict[str, bool]:

@@ -6,6 +6,8 @@ Chọn cách đọc bằng biến môi trường ``XOAYKIP_READER``:
 * ``local`` : mô hình chạy tại máy qua cổng tương thích OpenAI (Ollama), ``XOAYKIP_LOCAL_URL``.
 * ``api``   : Claude qua Messages API, cần ``XOAYKIP_API_KEY``, đặt ở biến môi trường, không commit.
 
+Với ``local`` và ``api``, tin chỉ được coi là chắc khi mô hình và bộ luật đọc ra giống nhau.
+
 Bộ đọc chỉ **đọc**: không tính tiền, không tin số của mô hình. ``intake.read_reply`` kiểm lại mọi
 trích dẫn và số, rồi lõi tự tính. Bản AI che định danh trước khi gửi và có giới hạn thời gian; lỗi
 mạng, hết giờ hoặc trả lời hỏng thì ném ``ReaderUnavailable`` (API trả 503 để RM nhập tay), không
@@ -17,7 +19,6 @@ import http.client
 import json
 import os
 import re
-import unicodedata
 import urllib.request
 
 from xoaykip_core import guard
@@ -37,22 +38,28 @@ HEDGE = ("bao lai", "de a xem", "de anh xem", "de em xem", "de chi xem", "de min
 REFUSE = ("khong the", "khong duoc", "khong giai quyet", "khong gian", "khong cho cham", "khong cho tre",
           "tu choi", "het cach", "khong ho tro")
 COND = ("neu ", "dieu kien", "tra truoc", "dat coc", "coc ", "tra mot phan", "tra bot", "thanh toan mot phan",
-        "chi ap dung", "tra lien", "nho gui", "nua tien", "chuyen truoc", "thanh toan truoc", "gui truoc")
+        "chi ap dung", "tra lien", "nho gui", "nua tien", "chuyen truoc", "thanh toan truoc", "gui truoc", "ung truoc",
+        "chuyen bot", "gui bot")
 
 # % đi sau "trả trước", "đặt cọc" là phần trả trước, không phải phụ thu.
-DEPOSIT = r"(?:tra truoc|tra bot|tra mot phan|thanh toan mot phan|dat coc|coc)(?: truoc)? \d+(?:[.,]\d+)? ?(?:%|phan tram)?"
+DEPOSIT = (r"(?:tra truoc|tra bot|tra mot phan|thanh toan mot phan|thanh toan truoc|chuyen truoc|chuyen bot|gui truoc|gui bot"
+           r"|ung truoc|dat coc|coc)(?: truoc)? \d+(?:[.,]\d+)? ?(?:%|phan tram)?")
 # Dấu hiệu tin có nói tới phụ thu (so trên chữ đã bỏ dấu), kể cả một số tiền viết liền hoặc có dấu chấm.
 FEE = r"\bphi\b|phu thu|tinh them|thu them|chiu them|cong them|tinh lai|tien lai|lai suat|\d{1,3}(?:[.,]\d{3})+|\d{6,}"
 
 # Ngày nói theo mốc ("tuần sau", "mùng 10 tháng sau", "thứ Sáu"): lõi đọc "10 tháng" thành 300 ngày và
 # "sáu" trong "tuần sau" thành 6 tuần, nên không đọc ngày trong đoạn này, chuyển RM hỏi lại.
 # shortcut: chưa quy ra ngày theo lịch; nâng lên khi lõi hỗ trợ ngày tương đối.
-RELATIVE = r"\b(?:tuan|thang|nam) (?:sau|toi|nay|truoc)\b|\bmung \d|\bthu (?:hai|ba|tu|nam|sau|bay|\d)\b|\bchu nhat\b|\bngay mai\b"
+RELATIVE = r"\b(?:tuan|thang|nam) (?:sau|toi|nay|truoc)\b|\bmung \d|(?<!phu )\bthu (?:hai|ba|tu|nam|sau|bay|[2-7])\b(?! ?(?:%|phan tram|trieu|tr\b))|\bchu nhat\b|\bngay mai\b"
 
 # Con số ước chừng ("khoảng", "1-2%") và chiết khấu trả sớm (bớt tiền, không phải giãn): RM phải đọc.
 RANGE_PCT = r"\d+(?:[.,]\d+)? ?%? ?(?:-|–|—|den|toi) ?\d+(?:[.,]\d+)? ?(?:%|phan tram)"
 APPROX = r"\bkhoang\b"
-DISCOUNT = r"chiet khau|tra som|\bbot\b|giam(?: gia| them| cho)? \d+(?:[.,]\d+)? ?(?:%|phan tram)"
+DISCOUNT = r"chiet khau|tra som|(?<!tra )(?<!chuyen )(?<!gui )\bbot\b|giam(?: gia| them| cho)? \d+(?:[.,]\d+)? ?(?:%|phan tram)"
+
+# "Cho em 3 ngày để hỏi kế toán" là thời gian trả lời, không phải số ngày cho chậm.
+ASKING_TIME = (r"\b(?:ngay|hom|tuan)(?: lam viec)?(?: nua)? (?:de|moi) (?:\w+ )?"
+               r"(?:hoi|tra loi|phan hoi|bao lai|xem|kiem tra|tinh|quyet|xac nhan)\b")
 
 PROMPT = """Bạn đọc tin nhắn của một nhà cung cấp trả lời lời xin giãn hạn thanh toán của doanh nghiệp.
 Chỉ trả về MỘT đối tượng JSON, không giải thích, đúng 7 trường:
@@ -76,14 +83,29 @@ def read(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str | None 
     mode = mode or os.environ.get("XOAYKIP_READER", "luat")
     if mode not in MODES:
         raise ValueError(f"XOAYKIP_READER phải là một trong {MODES}, nhận {mode!r}")
-    out = (read_rules(ds, sme_id, message, bill_id) if mode == "luat"
-           else read_llm(ds, sme_id, message, bill_id, mode))
+    if mode == "luat":
+        return _careful(read_rules(ds, sme_id, message, bill_id), message)
+    out = _careful(read_llm(ds, sme_id, message, bill_id, mode), message)
+    rules = _careful(read_rules(ds, sme_id, message, bill_id), message)
+    if out.get("do_chac") == "chac" and _decision(out) != _decision(rules):  # hai bộ đọc lệch: RM đọc tin gốc
+        out["do_chac"] = "khong_chac"
+    return out
+
+
+def _decision(p: dict) -> tuple:
+    """Phần quyết định kế hoạch: đồng ý, từ chối hay hỏi lại; số ngày; phụ thu (lõi coi trống là 0%)."""
+    kind = str(p.get("loai_tra_loi"))
+    return "dong_y" if kind.startswith("dong_y") else kind, p.get("ngay_gian_them"), p.get("phu_phi_pct") or 0
+
+
+def _careful(out: dict, message: str) -> dict:
+    """Các dấu hiệu phải để RM đọc, áp cho mọi bộ đọc."""
     f = fold(message)
     if fee_is_range(message):
         out["phu_phi_pct"] = None
     if re.search(DISCOUNT, f):  # bớt tiền nếu trả sớm: "10 ngày" là hạn hưởng giảm, "5%" là mức giảm, không phải giãn hạn
         out.update(loai_tra_loi="hoi_lai", ngay_gian_them=None, phu_phi_pct=None, do_chac="can_hoi_lai")
-    if fee_is_range(message) or re.search(APPROX, f):
+    if fee_is_range(message) or re.search(f"{APPROX}|{ASKING_TIME}", f):
         out["do_chac"] = "khong_chac" if out.get("do_chac") == "chac" else out.get("do_chac")
     # Lõi coi phụ thu null là 0%. Tin có nói tới phụ thu mà không đọc ra số thì không được tự coi là 0.
     if out.get("phu_phi_pct") is None and out.get("ngay_gian_them") and mentions_fee(message):
@@ -97,14 +119,16 @@ def fee_is_range(message: str) -> bool:
 
 def mentions_fee(message: str) -> bool:
     f = fold(message)
-    for z in ZERO_SURCHARGE + ("khong tinh lai", "khong lai"):
+    for z in ZERO_SURCHARGE + ("khong phu thu", "khong tinh lai", "khong lai"):  # lõi thiếu "không phụ thu"
         f = f.replace(z, " ")
     return bool(re.search(FEE, f)) or "lãi" in message.lower().replace("không tính lãi", "")
 
 
 def _segments(message: str) -> list[str]:
-    """Cắt theo dấu câu, giữ nguyên số thập phân (0,5%); mỗi đoạn là một đoạn con của tin gốc."""
-    return [s.strip() for s in re.split(r"(?<!\d)[,.]|[,.](?!\d)|[;!?\n]", message) if s.strip()]
+    """Cắt theo dấu câu và chữ "thì", giữ nguyên số thập phân (0,5%); mỗi đoạn là một đoạn con của tin gốc.
+
+    Tách ở "thì" để điều kiện ("trả trước 50%") đứng riêng: lõi thấy chữ "lại" trong "còn lại" là tưởng nói lãi."""
+    return [s.strip() for s in re.split(r"(?<!\d)[,.]|[,.](?!\d)|[;!?\n]|\bthì\b|\bthi\b", message) if s.strip()]
 
 
 def read_rules(ds: Dataset, sme_id: str, message: str, bill_id: str) -> dict:
@@ -112,11 +136,11 @@ def read_rules(ds: Dataset, sme_id: str, message: str, bill_id: str) -> dict:
     segs = [(s, fold(s)) for s in _segments(message)]
     conds = [s for s, f in segs if any(k in f for k in COND)]
     days = {s: ({d for d in day_values(re.sub(RANGE_PCT, " ", f), bill.due if bill else None) if d > 0}
-                if not re.search(RELATIVE, f) else set()) for s, f in segs}  # bỏ "1-2%" trước, kẻo bị đọc thành ngày 1/2
+                if not re.search(f"{RELATIVE}|{ASKING_TIME}", f) else set()) for s, f in segs}  # bỏ "1-2%" trước, kẻo bị đọc thành ngày 1/2
     pcts = {s: pct_values(re.sub(DEPOSIT, " ", f), bill.amount if bill else 0) for s, f in segs}
     day_set = set().union(*days.values())
     pct_set = set().union(*pcts.values()) if pcts else set()
-    hedge = any(k in f for _, f in segs for k in HEDGE) or any(re.search(RELATIVE, f) for _, f in segs)
+    hedge = any(k in f for _, f in segs for k in HEDGE) or any(re.search(f"{RELATIVE}|{ASKING_TIME}", f) for _, f in segs)
     refuse = any(k in f for _, f in segs for k in REFUSE)
     quotes = lambda m: [s for s, v in m.items() if v][:2]  # noqa: E731
 
@@ -149,48 +173,8 @@ def _post(url: str, body: dict, headers: dict) -> dict:
         raise ReaderUnavailable(f"AI không phản hồi: {e}") from e
 
 
-def _fold_map(text: str) -> tuple[str, list[int]]:
-    """Chữ thường, bỏ dấu, từng ký tự một, kèm vị trí của nó trong chữ gốc (để thay đúng đoạn gốc)."""
-    out, idx = [], []
-    for i, ch in enumerate(text):
-        for c in unicodedata.normalize("NFD", ch.lower().replace("đ", "d")):
-            if unicodedata.category(c) != "Mn":
-                out.append(c)
-                idx.append(i)
-    return "".join(out), idx
-
-
-PHONE = re.compile(r"(?<![\d.,])(?:\+84|0)\d(?:[ .-]?\d){7,9}(?!\d)")
-
-
-def mask(text: str, ds: Dataset, sme_id: str) -> tuple[str, dict[str, str]]:
-    """Che tên doanh nghiệp và nhà cung cấp dù viết thường hay bỏ dấu, rồi số điện thoại cách chữ số.
-
-    ``guard.mask`` chỉ che đúng chữ hoa chữ thường như trong dữ liệu (FR-021); bước này chạy trước nó.
-    """
-    back: dict[str, str] = {}
-    folded, idx = _fold_map(text)
-    spans: list[tuple[int, int, str]] = []
-    for term, label in sorted(guard.pii_terms(ds, sme_id).items(), key=lambda t: -len(t[0])):
-        ft = _fold_map(term)[0]
-        start = folded.find(ft) if ft else -1
-        while start >= 0:
-            s, e = idx[start], idx[start + len(ft) - 1] + 1
-            if not any(s < b and a < e for a, b, _ in spans):
-                spans.append((s, e, label))
-            start = folded.find(ft, start + len(ft))
-    for m in PHONE.finditer(text):
-        if not any(m.start() < b and a < m.end() for a, b, _ in spans):
-            spans.append((m.start(), m.end(), f"[SDT_{len(spans) + 1}]"))
-    for s, e, label in sorted(spans, reverse=True):
-        back.setdefault(label, text[s:e])
-        text = text[:s] + label + text[e:]
-    text, more = guard.mask(text, ds, sme_id)
-    return text, {**more, **back}
-
-
 def read_llm(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str) -> dict:
-    masked, back = mask(message, ds, sme_id)
+    masked, back = guard.mask(message, ds, sme_id)
     model = os.environ.get("XOAYKIP_MODEL") or DEFAULT_MODEL[mode]
     user = f"ma_hoa_don: {bill_id}\nTin nhắn nhà cung cấp:\n<<<\n{masked}\n>>>"
     if mode == "local":
