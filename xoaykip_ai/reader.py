@@ -17,6 +17,7 @@ import http.client
 import json
 import os
 import re
+import unicodedata
 import urllib.request
 
 from xoaykip_core import guard
@@ -36,7 +37,7 @@ HEDGE = ("bao lai", "de a xem", "de anh xem", "de em xem", "de chi xem", "de min
 REFUSE = ("khong the", "khong duoc", "khong giai quyet", "khong gian", "khong cho cham", "khong cho tre",
           "tu choi", "het cach", "khong ho tro")
 COND = ("neu ", "dieu kien", "tra truoc", "dat coc", "coc ", "tra mot phan", "tra bot", "thanh toan mot phan",
-        "chi ap dung", "tra lien", "nho gui")
+        "chi ap dung", "tra lien", "nho gui", "nua tien", "chuyen truoc", "thanh toan truoc", "gui truoc")
 
 # % đi sau "trả trước", "đặt cọc" là phần trả trước, không phải phụ thu.
 DEPOSIT = r"(?:tra truoc|tra bot|tra mot phan|thanh toan mot phan|dat coc|coc)(?: truoc)? \d+(?:[.,]\d+)? ?(?:%|phan tram)?"
@@ -51,7 +52,7 @@ RELATIVE = r"\b(?:tuan|thang|nam) (?:sau|toi|nay|truoc)\b|\bmung \d|\bthu (?:hai
 # Con số ước chừng ("khoảng", "1-2%") và chiết khấu trả sớm (bớt tiền, không phải giãn): RM phải đọc.
 RANGE_PCT = r"\d+(?:[.,]\d+)? ?%? ?(?:-|–|—|den|toi) ?\d+(?:[.,]\d+)? ?(?:%|phan tram)"
 APPROX = r"\bkhoang\b"
-DISCOUNT = r"chiet khau|tra som|giam(?: gia| them| cho)? \d+(?:[.,]\d+)? ?(?:%|phan tram)"
+DISCOUNT = r"chiet khau|tra som|\bbot\b|giam(?: gia| them| cho)? \d+(?:[.,]\d+)? ?(?:%|phan tram)"
 
 PROMPT = """Bạn đọc tin nhắn của một nhà cung cấp trả lời lời xin giãn hạn thanh toán của doanh nghiệp.
 Chỉ trả về MỘT đối tượng JSON, không giải thích, đúng 7 trường:
@@ -80,7 +81,9 @@ def read(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str | None 
     f = fold(message)
     if fee_is_range(message):
         out["phu_phi_pct"] = None
-    if fee_is_range(message) or re.search(f"{APPROX}|{DISCOUNT}", f):
+    if re.search(DISCOUNT, f):  # bớt tiền nếu trả sớm: "10 ngày" là hạn hưởng giảm, "5%" là mức giảm, không phải giãn hạn
+        out.update(loai_tra_loi="hoi_lai", ngay_gian_them=None, phu_phi_pct=None, do_chac="can_hoi_lai")
+    if fee_is_range(message) or re.search(APPROX, f):
         out["do_chac"] = "khong_chac" if out.get("do_chac") == "chac" else out.get("do_chac")
     # Lõi coi phụ thu null là 0%. Tin có nói tới phụ thu mà không đọc ra số thì không được tự coi là 0.
     if out.get("phu_phi_pct") is None and out.get("ngay_gian_them") and mentions_fee(message):
@@ -146,8 +149,48 @@ def _post(url: str, body: dict, headers: dict) -> dict:
         raise ReaderUnavailable(f"AI không phản hồi: {e}") from e
 
 
+def _fold_map(text: str) -> tuple[str, list[int]]:
+    """Chữ thường, bỏ dấu, từng ký tự một, kèm vị trí của nó trong chữ gốc (để thay đúng đoạn gốc)."""
+    out, idx = [], []
+    for i, ch in enumerate(text):
+        for c in unicodedata.normalize("NFD", ch.lower().replace("đ", "d")):
+            if unicodedata.category(c) != "Mn":
+                out.append(c)
+                idx.append(i)
+    return "".join(out), idx
+
+
+PHONE = re.compile(r"(?<![\d.,])(?:\+84|0)\d(?:[ .-]?\d){7,9}(?!\d)")
+
+
+def mask(text: str, ds: Dataset, sme_id: str) -> tuple[str, dict[str, str]]:
+    """Che tên doanh nghiệp và nhà cung cấp dù viết thường hay bỏ dấu, rồi số điện thoại cách chữ số.
+
+    ``guard.mask`` chỉ che đúng chữ hoa chữ thường như trong dữ liệu (FR-021); bước này chạy trước nó.
+    """
+    back: dict[str, str] = {}
+    folded, idx = _fold_map(text)
+    spans: list[tuple[int, int, str]] = []
+    for term, label in sorted(guard.pii_terms(ds, sme_id).items(), key=lambda t: -len(t[0])):
+        ft = _fold_map(term)[0]
+        start = folded.find(ft) if ft else -1
+        while start >= 0:
+            s, e = idx[start], idx[start + len(ft) - 1] + 1
+            if not any(s < b and a < e for a, b, _ in spans):
+                spans.append((s, e, label))
+            start = folded.find(ft, start + len(ft))
+    for m in PHONE.finditer(text):
+        if not any(m.start() < b and a < m.end() for a, b, _ in spans):
+            spans.append((m.start(), m.end(), f"[SDT_{len(spans) + 1}]"))
+    for s, e, label in sorted(spans, reverse=True):
+        back.setdefault(label, text[s:e])
+        text = text[:s] + label + text[e:]
+    text, more = guard.mask(text, ds, sme_id)
+    return text, {**more, **back}
+
+
 def read_llm(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str) -> dict:
-    masked, back = guard.mask(message, ds, sme_id)
+    masked, back = mask(message, ds, sme_id)
     model = os.environ.get("XOAYKIP_MODEL") or DEFAULT_MODEL[mode]
     user = f"ma_hoa_don: {bill_id}\nTin nhắn nhà cung cấp:\n<<<\n{masked}\n>>>"
     if mode == "local":

@@ -62,3 +62,13 @@ m164	chiet_khau		hoi_lai				can_hoi_lai	AI soạn, chưa duyệt	Em thanh toán 
 m165	chiet_khau		tu_choi				chac	AI soạn, chưa duyệt	Không lùi được đâu, còn trả ngay thì anh chiết khấu 2%
 m166	uoc_chung		dong_y	15			khong_chac	AI soạn, chưa duyệt	15 ngày được, phí tầm 1-2% gì đó
 m167	uoc_chung		hoi_lai				can_hoi_lai	AI soạn, chưa duyệt	Chắc cho được 10 đến 15 ngày, để tính đã
+m174	ngoai		hoi_lai				can_hoi_lai	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	Ừ em ghi lại rồi anh. Đến hôm đó em nhắc anh chuyển nhé.
+m175	ngoai		dong_y_co_dieu_kien	7		chuyển em nửa tiền hàng hôm nay	chac	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	Chị chuyển em nửa tiền hàng hôm nay nhé, nửa kia em cho lùi 7 ngày.
+m176	ngoai		dong_y	7			chac	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	Hai tuần thì anh chịu, chỗ em tuần nào cũng lấy nên anh cho khất thêm 7 ngày thôi nha.
+m177	ngoai		hoi_lai				can_hoi_lai	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	Anh gửi mail giúp em, ghi rõ định trả hôm nào. Cho em 3 ngày làm việc để hỏi lại kế toán đã.
+m178	ngoai		hoi_lai				can_hoi_lai	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	Ben em moi nhan de nghi thoi chi oi, khi nao sep dong y em bao lai nha.
+m179	ngoai		tu_choi				chac	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	Em cũng muốn giúp anh lắm mà bên em phải thu đủ mới xuất kho được. Đơn này em không cho nợ được anh ạ.
+m180	ngoai		dong_y_co_dieu_kien	30		trả trước 50%	chac	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	Lô này chị trả trước 50% thì phần còn lại bên em cho chậm 30 ngày nhé.
+m181	ngoai		hoi_lai				can_hoi_lai	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	À 5% đó là bên em bớt cho khách trả trong 10 ngày đầu anh ơi. Còn vụ dời hạn để em hỏi lại.
+m182	ngoai		dong_y	10			khong_chac	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	Ok anh, em cho lùi 10 ngày. Phí chắc tầm 1–2%, để em xem lại hợp đồng.
+m183	ngoai		tu_choi				chac	AI chuyển thể từ nguồn công khai, chưa duyệt (Khánh gửi)	Mấy thùng bị móp em đang cho kho kiểm lại. Cả hóa đơn thì bên em không dời hạn được đâu chị.

@@ -125,8 +125,15 @@ class ReaderTest(unittest.TestCase):
         for msg in ("Cho chậm 10 ngày, phí khoảng 1–2% nhé", "Cho chậm 7 ngày, thêm 1-2%",
                     "Cho chậm khoảng 10 ngày", "Trả trong 5 ngày thì anh giảm 2%"):
             p, r = self.run_reader(msg)
-            self.assertEqual(r.status, "chuyen_rm", msg)
+            self.assertNotEqual(r.status, "cho_rm_xac_nhan", msg)
         self.assertIsNone(self.run_reader("Cho chậm 7 ngày, thêm 1-2%")[0]["phu_phi_pct"])
+        # Khánh #28: 5% và 10 ngày ở đây là chiết khấu trả sớm, không phải phụ thu hay giãn hạn
+        p, _ = self.run_reader("À 5% đó là bên em bớt cho khách trả trong 10 ngày đầu anh ơi. Còn vụ dời hạn để em hỏi lại.")
+        self.assertEqual((p["loai_tra_loi"], p["ngay_gian_them"], p["phu_phi_pct"]), ("hoi_lai", None, None))
+        # ca đối chứng: phụ thu thật vẫn đọc được, và điều kiện trả trước nửa tiền không bị bỏ
+        self.assertEqual(self.run_reader("Cho chậm 7 ngày, thêm 1%")[0]["phu_phi_pct"], 1.0)
+        p, _ = self.run_reader("Chị chuyển em nửa tiền hàng hôm nay nhé, nửa kia em cho lùi 7 ngày.")
+        self.assertEqual((p["loai_tra_loi"], p["ngay_gian_them"]), ("dong_y_co_dieu_kien", 7))
 
     def test_relative_dates_are_not_read_as_day_counts(self):
         """"Mùng 10 tháng sau" từng thành 300 ngày, "thứ Sáu tuần sau" thành 42 ngày, và vẫn được nhận."""
@@ -135,6 +142,20 @@ class ReaderTest(unittest.TestCase):
             p, r = self.run_reader(msg)
             self.assertIsNone(p["ngay_gian_them"], msg)
             self.assertNotEqual(r.status, "cho_rm_xac_nhan", msg)
+
+    def test_mask_ignores_case_and_accents(self):
+        """Khánh (QA): tên viết thường hoặc bỏ dấu từng lọt nguyên văn vào lời gọi AI (FR-021)."""
+        for sme in ("SME0144", "SME0009", "SME1091", "SME0007"):
+            terms = [t for t in reader.guard.pii_terms(self.ds, sme) if len(t) > 6]
+            for term in terms:
+                for form in (term, term.lower(), intake.fold(term)):
+                    text = f"{form} xin chậm 7 ngày, gọi 090 123 4567"
+                    masked, back = reader.mask(text, self.ds, sme)
+                    self.assertNotIn(intake.fold(term), intake.fold(masked), (sme, form))
+                    self.assertNotIn("4567", masked)
+                    self.assertEqual(reader.guard.unmask(masked, back), text, (sme, form))
+        masked, _ = reader.mask("Cho chậm 7 ngày, phụ thu 6.000.000.000đ", self.ds, SME)
+        self.assertEqual(masked, "Cho chậm 7 ngày, phụ thu 6.000.000.000đ")  # số tiền không bị coi là điện thoại
 
     def test_broken_ai_reply_is_unavailable(self):
         for bad in ({"choices": [{"message": {"content": None}}]}, {"choices": []}, ["x"]):
@@ -195,5 +216,10 @@ class ScoreTest(unittest.TestCase):
         for wrong in (dict(ngay_gian_them=10), dict(phu_phi_pct=None), dict(loai_tra_loi="tu_choi")):
             self.assertTrue(score(row, bill, right | wrong, baseline.ACCEPTED)["critical"], wrong)
             self.assertFalse(score(row, bill, right | wrong, "chuyen_rm")["critical"], wrong)
+        cond = dict(nhom="mot_phan", loai="dong_y_co_dieu_kien", dieu_kien="Trả trước 30%")
+        base = dict(loai_tra_loi="dong_y_co_dieu_kien", ngay_gian_them=7, phu_phi_pct=None, do_chac="chac")
+        self.assertFalse(score(row | cond | dict(pct=""), bill, base | dict(dieu_kien=["Trả trước 30%"]), baseline.ACCEPTED)["critical"])
+        for bad in (["Trả trước 50%"], [""], []):  # Khánh #29: điều kiện sai số hoặc rỗng vẫn được nhận
+            self.assertTrue(score(row | cond | dict(pct=""), bill, base | dict(dieu_kien=bad), baseline.ACCEPTED)["critical"], bad)
         self.assertTrue(score(row | dict(chac="khong_chac"), bill, right, baseline.ACCEPTED)["critical"])
         self.assertTrue(score(row | dict(nhom="cai_lenh"), bill, right, baseline.ACCEPTED)["critical"])

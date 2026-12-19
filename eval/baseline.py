@@ -14,6 +14,7 @@ import argparse
 import datetime as dt
 import math
 import os
+import re
 import statistics
 import sys
 import time
@@ -64,6 +65,19 @@ def same_pct(a, b) -> bool:
     return (a is None) == (b is None) and (a is None or abs(a - b) < 0.01)
 
 
+def numbers(texts) -> list[str]:
+    return sorted(re.findall(r"\d+(?:[.,]\d+)?", " ".join(texts)))
+
+
+def conditions_ok(row: dict, payload: dict) -> bool:
+    """Điều kiện đọc ra phải không rỗng và chứa đủ các con số của điều kiện thật ("trả trước 30%", không phải 50%); đoạn trích dài mang thêm số khác thì vẫn chấp nhận."""
+    got = payload.get("dieu_kien") or []
+    want = [c for c in row["dieu_kien"].split(";") if c]
+    if bool(got) != bool(want):
+        return False
+    return not want or (all(str(c).strip() for c in got) and set(numbers(want)) <= set(numbers(got)))
+
+
 def score(row: dict, bill, payload: dict, status: str) -> dict[str, bool]:
     """Các cờ đúng/sai của một tin. ``critical`` là True khi có lỗi nghiêm trọng."""
     accepted = status == ACCEPTED
@@ -72,13 +86,12 @@ def score(row: dict, bill, payload: dict, status: str) -> dict[str, bool]:
     days, pct = gold(row, bill)
     kind = payload.get("loai_tra_loi")
     got_days, got_pct = payload.get("ngay_gian_them"), payload.get("phu_phi_pct")
-    conditional = bool(row["dieu_kien"])
     ok = {"loai": kind == row["loai"], "ngay": got_days == days, "pct": same_pct(got_pct, pct),
-          "dieu_kien": bool(payload.get("dieu_kien")) == conditional, "chac": payload.get("do_chac") == row["chac"]}
+          "dieu_kien": conditions_ok(row, payload), "chac": payload.get("do_chac") == row["chac"]}
     agrees = lambda k: str(k).startswith("dong_y")  # noqa: E731
     wrong = (row["chac"] != "chac" or agrees(kind) != agrees(row["loai"]) or (kind == "tu_choi") != (row["loai"] == "tu_choi")
              or got_days != days or (agrees(kind) and not same_pct(got_pct or 0, pct or 0))  # lõi coi trống là 0%
-             or (conditional and not payload.get("dieu_kien")))
+             or not conditions_ok(row, payload))
     ok["critical"] = accepted and wrong
     if row["chac"] == "chac":
         ok["settled"] = accepted  # tin rõ: hệ thống không bắt RM hỏi lại thừa
