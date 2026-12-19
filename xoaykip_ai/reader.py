@@ -13,6 +13,7 @@ mạng, hết giờ hoặc trả lời hỏng thì ném ``ReaderUnavailable`` (A
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
@@ -20,7 +21,7 @@ import urllib.request
 
 from xoaykip_core import guard
 from xoaykip_core.data import Dataset
-from xoaykip_core.intake import day_values, fold, pct_values
+from xoaykip_core.intake import ZERO_SURCHARGE, day_values, fold, pct_values
 from xoaykip_core.negotiation import find_bill
 
 MODES = ("luat", "local", "api")
@@ -35,6 +36,11 @@ HEDGE = ("bao lai", "de a xem", "de anh xem", "de em xem", "de chi xem", "de min
 REFUSE = ("khong the", "khong duoc", "khong giai quyet", "khong gian", "khong cho cham", "khong cho tre",
           "tu choi", "het cach", "khong ho tro")
 COND = ("neu ", "dieu kien", "tra truoc", "dat coc", "coc ", "tra mot phan", "tra bot", "thanh toan mot phan")
+
+# % đi sau "trả trước", "đặt cọc" là phần trả trước, không phải phụ thu.
+DEPOSIT = r"(?:tra truoc|tra bot|tra mot phan|thanh toan mot phan|dat coc|coc)(?: truoc)? \d+(?:[.,]\d+)? ?(?:%|phan tram)?"
+# Dấu hiệu tin có nói tới phụ thu (so trên chữ đã bỏ dấu), kể cả một số tiền viết liền hoặc có dấu chấm.
+FEE = r"\bphi\b|phu thu|tinh them|thu them|chiu them|cong them|tinh lai|tien lai|lai suat|\d{1,3}(?:[.,]\d{3})+|\d{6,}"
 
 PROMPT = """Bạn đọc tin nhắn của một nhà cung cấp trả lời lời xin giãn hạn thanh toán của doanh nghiệp.
 Chỉ trả về MỘT đối tượng JSON, không giải thích, đúng 7 trường:
@@ -58,9 +64,19 @@ def read(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str | None 
     mode = mode or os.environ.get("XOAYKIP_READER", "luat")
     if mode not in MODES:
         raise ValueError(f"XOAYKIP_READER phải là một trong {MODES}, nhận {mode!r}")
-    if mode == "luat":
-        return read_rules(ds, sme_id, message, bill_id)
-    return read_llm(ds, sme_id, message, bill_id, mode)
+    out = (read_rules(ds, sme_id, message, bill_id) if mode == "luat"
+           else read_llm(ds, sme_id, message, bill_id, mode))
+    # Lõi coi phụ thu null là 0%. Tin có nói tới phụ thu mà không đọc ra số thì không được tự coi là 0.
+    if out.get("phu_phi_pct") is None and out.get("ngay_gian_them") and _mentions_fee(message):
+        out["do_chac"] = "khong_chac"
+    return out
+
+
+def _mentions_fee(message: str) -> bool:
+    f = fold(message)
+    for z in ZERO_SURCHARGE + ("khong tinh lai", "khong lai"):
+        f = f.replace(z, " ")
+    return bool(re.search(FEE, f)) or "lãi" in message.lower().replace("không tính lãi", "")
 
 
 def _segments(message: str) -> list[str]:
@@ -73,7 +89,7 @@ def read_rules(ds: Dataset, sme_id: str, message: str, bill_id: str) -> dict:
     segs = [(s, fold(s)) for s in _segments(message)]
     conds = [s for s, f in segs if any(k in f for k in COND)]
     days = {s: {d for d in day_values(s, bill.due if bill else None) if d > 0} for s, _ in segs}
-    pcts = {s: pct_values(s, bill.amount if bill else 0) for s, _ in segs if s not in conds}
+    pcts = {s: pct_values(re.sub(DEPOSIT, " ", f), bill.amount if bill else 0) for s, f in segs}
     day_set = set().union(*days.values())
     pct_set = set().union(*pcts.values()) if pcts else set()
     hedge = any(k in f for _, f in segs for k in HEDGE)
@@ -95,7 +111,7 @@ def read_rules(ds: Dataset, sme_id: str, message: str, bill_id: str) -> dict:
         return out
     out.update(loai_tra_loi="dong_y_co_dieu_kien" if conds else "dong_y", ngay_gian_them=int(next(iter(day_set))),
                phu_phi_pct=next(iter(pct_set)) if pct_set else None, dieu_kien=conds,
-               trich_nguyen_van=quotes(days) + [q for q in quotes(pcts) if q not in quotes(days)] + conds,
+               trich_nguyen_van=list(dict.fromkeys(quotes(days) + quotes(pcts) + conds)),
                do_chac="khong_chac" if hedge else "chac")
     return out
 
@@ -105,7 +121,7 @@ def _post(url: str, body: dict, headers: dict) -> dict:
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
             return json.load(r)
-    except (OSError, ValueError) as e:  # URLError, hết giờ, JSON hỏng đều là OSError hoặc ValueError
+    except (OSError, ValueError, http.client.HTTPException) as e:  # mạng, hết giờ, JSON hỏng, trả lời cụt
         raise ReaderUnavailable(f"AI không phản hồi: {e}") from e
 
 
@@ -116,7 +132,6 @@ def read_llm(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str) ->
     if mode == "local":
         r = _post(LOCAL_URL, {"model": model, "temperature": 0, "response_format": {"type": "json_object"},
                               "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": user}]}, {})
-        text = (r.get("choices") or [{}])[0].get("message", {}).get("content", "")
     else:
         key = os.environ.get("XOAYKIP_API_KEY")
         if not key:
@@ -124,14 +139,12 @@ def read_llm(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str) ->
         r = _post(API_URL, {"model": model, "max_tokens": 600, "system": PROMPT,
                             "messages": [{"role": "user", "content": user}]},
                   {"x-api-key": key, "anthropic-version": "2023-06-01"})
-        text = "".join(b.get("text", "") for b in r.get("content") or [] if isinstance(b, dict))
-    m = re.search(r"\{.*\}", text, re.S)
     try:
-        payload = json.loads(m.group()) if m else None
-    except ValueError:
-        payload = None
-    if not isinstance(payload, dict):
-        raise ReaderUnavailable("AI trả lời không phải JSON")
+        text = (r["choices"][0]["message"]["content"] if mode == "local"
+                else "".join(b.get("text", "") for b in r["content"]))
+        payload = json.loads(re.search(r"\{.*\}", text, re.S).group())
+    except (KeyError, IndexError, TypeError, AttributeError, ValueError) as e:
+        raise ReaderUnavailable("AI trả lời không phải JSON như yêu cầu") from e
     payload["ma_hoa_don"] = bill_id  # mã do ta cho, không nhận từ mô hình
     for k in ("dieu_kien", "trich_nguyen_van"):  # trả nhãn che về chữ gốc để khớp tin gốc
         if isinstance(payload.get(k), list):
