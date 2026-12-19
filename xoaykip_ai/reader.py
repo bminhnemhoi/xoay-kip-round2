@@ -65,6 +65,14 @@ DISCOUNT = r"chiet khau|tra som|(?<!tra )(?<!chuyen )(?<!gui )\bbot\b|giam(?: gi
 ASKING_TIME = (r"\b(?:ngay|hom|tuan)(?: lam viec)?(?: nua)? (?:de|moi) (?:\w+ )?"
                r"(?:hoi|tra loi|phan hoi|bao lai|xem|kiem tra|tinh|quyet|xac nhan)\b")
 
+# Có số ngày chưa phải là cho chậm ("quá hạn 7 ngày rồi"). Chỉ coi là chắc khi có chữ cho phép và không đòi nợ.
+GRANT = r"\b(?:cho|lui|gian|gia han|duoc|dc|ok|oke|okie|dong y|khat|hoan|doi|them|han moi|u|uh|um)\b|\bcham \d"
+DEMAND = (r"qua han|\bphai (?:chuyen|tra|thanh toan)|\bgap\b|\bcan tien\b|\broi (?:do|day|em|chi|anh|ma)\b|\bqua roi\b"
+          r"|\bda (?:qua|tre|cham)\b|\btre roi\b|\b(?:ngay|hom|tuan|thang) roi\b|\bcham nhat\b|\bhang (?:ve|giao|den)\b|\bgiao hang\b")
+
+# "a/b" chỉ là ngày khi đứng sau chữ chỉ ngày; "trả trước 1/2" là một nửa, lõi lại đọc thành ngày 1/2.
+DATE_BEFORE = r"\b(?:den|toi|han|ngay|sang|qua|hen|vao|moi la)\b\D{0,12}$"
+
 PROMPT = """Bạn đọc tin nhắn của một nhà cung cấp trả lời lời xin giãn hạn thanh toán của doanh nghiệp.
 Chỉ trả về MỘT đối tượng JSON, không giải thích, đúng 7 trường:
 - ma_hoa_don: giữ nguyên giá trị cho sẵn.
@@ -129,8 +137,8 @@ def _compute(out: dict, message: str, bill: Bill) -> None:
     f = re.sub(DEPOSIT, " ", fold(message))
 
     if str(out.get("loai_tra_loi")).startswith("dong_y") and out.get("ngay_gian_them") is None:  # "hạn mới 05/01"
-        dated = {d: s for s, g in segs if re.search(r"\b\d{1,2}/\d{1,2}\b", g) and not re.search(RELATIVE, g)
-                 for d in day_values(g, bill.due) if d > 0}
+        dated = {d: s for s, g in segs if re.search(r"\b\d{1,2}/\d{1,2}\b", _without_fractions(g))
+                 and not re.search(RELATIVE, g) for d in day_values(_without_fractions(g), bill.due) if d > 0}
         if len(dated) == 1:
             (out["ngay_gian_them"], quote), = dated.items()
             quotes.append(quote)
@@ -155,6 +163,10 @@ def _compute(out: dict, message: str, bill: Bill) -> None:
         out["loai_tra_loi"] = "dong_y"
 
 
+def _without_fractions(f: str) -> str:
+    return re.sub(r"\b\d{1,2}/\d{1,2}\b", lambda m: m.group() if re.search(DATE_BEFORE, f[:m.start()]) else " ", f)
+
+
 def _decision(p: dict) -> tuple:
     """Phần quyết định kế hoạch: đồng ý, từ chối hay hỏi lại; số ngày; phụ thu (lõi coi trống là 0%)."""
     kind = str(p.get("loai_tra_loi"))
@@ -170,6 +182,8 @@ def _careful(out: dict, message: str) -> dict:
         out.update(loai_tra_loi="hoi_lai", ngay_gian_them=None, phu_phi_pct=None, do_chac="can_hoi_lai")
     if fee_is_range(message) or re.search(f"{APPROX}|{ASKING_TIME}", f):
         out["do_chac"] = "khong_chac" if out.get("do_chac") == "chac" else out.get("do_chac")
+    if out.get("ngay_gian_them") and out.get("do_chac") == "chac" and (re.search(DEMAND, f) or not re.search(GRANT, f)):
+        out["do_chac"] = "khong_chac"
     # Lõi coi phụ thu null là 0%. Tin có nói tới phụ thu mà không đọc ra số thì không được tự coi là 0.
     if out.get("phu_phi_pct") is None and out.get("ngay_gian_them") and mentions_fee(message):
         out["do_chac"] = "khong_chac"
@@ -211,7 +225,7 @@ def read_rules(ds: Dataset, sme_id: str, message: str, bill_id: str) -> dict:
     bill = find_bill(ds, sme_id, bill_id)
     segs = [(s, fold(s)) for s in _segments(message)]
     conds = [s for s, f in segs if any(k in f for k in COND)]
-    days = {s: ({d for d in day_values(re.sub(RANGE_PCT, " ", f), bill.due if bill else None) if d > 0}
+    days = {s: ({d for d in day_values(_without_fractions(re.sub(RANGE_PCT, " ", f)), bill.due if bill else None) if d > 0}
                 if not re.search(f"{RELATIVE}|{ASKING_TIME}", f) else set()) for s, f in segs}  # bỏ "1-2%" trước, kẻo bị đọc thành ngày 1/2
     pcts = {s: pct_values(re.sub(DEPOSIT, " ", f), bill.amount if bill else 0) for s, f in segs}
     day_set = set().union(*days.values())
