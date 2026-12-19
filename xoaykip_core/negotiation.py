@@ -6,10 +6,13 @@ nghị "giãn E ngày, phụ thu s%", doanh nghiệp nên nhận, trả giá hay
 * Hóa đơn được giãn: hóa đơn nhà cung cấp còn nợ có hạn trùng ``ngay_chi_trong_yeu`` (lớn nhất);
   không có thì lấy hóa đơn còn nợ lớn nhất.
 * Chi phí so sánh luôn là khoản vay **rút đúng ngày** (F6), không phải cách tham chiếu.
-* Giá trần (VND) là mức phụ thu tối đa mà giãn vẫn không đắt hơn cách khác:
-  - còn kênh vay kịp hạn: min(chi phí vay hiện tại − chi phí vay sau khi giãn,
-    biên gộp lô hàng − chi phí vay sau khi giãn);
-  - không còn kênh vay kịp: biên gộp lô hàng − chi phí vay sau khi giãn, vì không giãn thì mất lô.
+* Giá trần (VND) là mức phụ thu tối đa mà giãn vẫn không đắt hơn cách khác (căn cứ "cầu nối", T009):
+  - cầu nối k = số ngày giãn ít nhất để có kênh vay về kịp (k = 0 nếu bây giờ đã kịp);
+  - lời đề nghị đúng bằng k ngày (k > 0), hoặc giãn hết vẫn chưa kịp: biên gộp lô hàng − chi phí vay
+    sau khi giãn, vì không giãn thì mất lô;
+  - lời đề nghị dài hơn k: min(chi phí vay sau k ngày − chi phí vay sau khi giãn, biên gộp lô hàng −
+    chi phí vay sau khi giãn). Ngày dư chỉ đáng bằng chi phí vay tiết kiệm được, vì xin k ngày không
+    phụ thu là đủ để tiền vay về. Không dùng biên gộp lô cho ngày dư (tránh trần 153%/năm của SME0144).
   Biên gộp lô hàng = giá trị hóa đơn × g / (1 − g), với g là biên lợi nhuận gộp (README dataset:
   lợi ích = biên gộp của doanh thu sẽ mất).
 * Giá trần là mức đi tối đa nội bộ, không bao giờ đưa vào tin gửi nhà cung cấp.
@@ -63,6 +66,7 @@ class Ceiling:
     still_short_after: bool  # giãn rồi vẫn không có kênh kịp: số ngày chưa đủ
     lot_margin: int
     vnd: int
+    bridge_days: int | None  # số ngày giãn ít nhất để khoản vay về kịp; None: giãn hết vẫn chưa kịp
 
     @property
     def pct(self) -> float:
@@ -152,19 +156,25 @@ def ceiling(ds: Dataset, sme_id: str, days: int, *, bill: Bill | None = None,
     bill = bill or key_bill(ds, sme_id)
     if bill is None:
         return None
+    def after(d: int) -> tuple[int, bool]:
+        """Chi phí vay rút đúng ngày sau khi giãn d ngày, và giãn rồi có còn thiếu kênh kịp không."""
+        ext = extend(ds, sme_id, bill, d)
+        dec = _jit(ds, sme_id, ext.balances, clock, ext.critical)
+        return dec.capital_cost, dec.need > 0 and not (dec.choice is not None and dec.choice.timely)
+
     now = _jit(ds, sme_id, cash_position(ds, sme_id).balances, clock)
     timely_now = now.choice is not None and now.choice.timely
-    ext = extend(ds, sme_id, bill, days)
-    after = _jit(ds, sme_id, ext.balances, clock, ext.critical)
-    still_short = after.need > 0 and not (after.choice is not None and after.choice.timely)
-    cost_after = after.capital_cost
+    cost_after, still_short = after(days)
     lm = lot_margin(ds, sme_id, bill)
-    if timely_now:
-        vnd = min(now.capital_cost - cost_after, lm - cost_after)
+    # Cầu nối: số ngày giãn ít nhất để khoản vay về kịp. Chỉ những ngày này mới đáng giá bằng lô hàng.
+    bridge = 0 if timely_now else next((d for d in range(1, days + 1) if not after(d)[1]), None)
+    if bridge is None or days == bridge and bridge > 0:
+        vnd = lm - cost_after  # không giãn thì mất lô: biên gộp lô là mức tối đa
     else:
-        vnd = lm - cost_after
+        base = now.capital_cost if bridge == 0 else after(bridge)[0]
+        vnd = min(base - cost_after, lm - cost_after)  # ngày dư chỉ đáng bằng chi phí vay tiết kiệm được
     return Ceiling(sme_id, bill, days, clock.name, now.capital_cost, timely_now, cost_after, still_short, lm,
-                   max(0, vnd))
+                   max(0, vnd), bridge)
 
 
 def advise(ds: Dataset, sme_id: str, days: int, surcharge_pct: float, *, bill: Bill | None = None,
@@ -198,7 +208,8 @@ def advise(ds: Dataset, sme_id: str, days: int, surcharge_pct: float, *, bill: B
     if c.vnd <= 0 and days >= DEFAULT_ASK_DAYS:
         return OfferAdvice("tu_choi_va_vay", "Khoản vay rút đúng ngày rẻ hơn mọi mức phụ thu; cảm ơn và từ chối.",
                            days, surcharge_pct, sur, c)
-    return OfferAdvice("tra_gia", "Phụ thu vượt giá trần nội bộ; trả giá bằng câu xin mặc định.",
+    bridge = f" Chỉ cần giãn {c.bridge_days} ngày là khoản vay về kịp." if c.bridge_days else ""
+    return OfferAdvice("tra_gia", "Phụ thu vượt giá trần nội bộ; trả giá bằng câu xin mặc định." + bridge,
                        days, surcharge_pct, sur, c, *_counter(ds, sme_id, bill, clock))
 
 
@@ -225,11 +236,12 @@ def record(ledger: Ledger, sme_id: str, advice: OfferAdvice, prefix: str = "dam_
     ledger.record(f"{prefix}.bien_gop_lo_hang", c.lot_margin, "VND", "giá trị hóa đơn × g / (1 − g)",
                   inputs=(f"{prefix}.hoa_don",),
                   sources=(Source("working_capital_cases", sme_id, "loi_nhuan_gop_pct"),))
+    ledger.record(f"{prefix}.ngay_cau_noi", c.bridge_days, "ngày", "số ngày giãn ít nhất để khoản vay về kịp")
     ledger.record(f"{prefix}.gia_tran", c.vnd, "VND",
-                  "min(chi phí vay không giãn − sau giãn, biên gộp lô − sau giãn) nếu còn kênh kịp; "
-                  "không còn kênh kịp thì biên gộp lô − sau giãn; tối thiểu 0. Chỉ dùng nội bộ",
+                  "giãn đúng số ngày cầu nối hoặc vẫn chưa kịp: biên gộp lô − sau giãn; dài hơn cầu nối: "
+                  "min(chi phí vay sau cầu nối − sau giãn, biên gộp lô − sau giãn); tối thiểu 0. Chỉ dùng nội bộ",
                   inputs=(f"{prefix}.chi_phi_vay_khong_gian", f"{prefix}.chi_phi_vay_sau_gian",
-                          f"{prefix}.bien_gop_lo_hang"))
+                          f"{prefix}.bien_gop_lo_hang", f"{prefix}.ngay_cau_noi"))
     ledger.record(f"{prefix}.gia_tran_lai_nam", round(c.annual_pct, 2), "%/năm", "s/(1−s) × 365/d",
                   inputs=(f"{prefix}.gia_tran", f"{prefix}.ngay_gian"))
 

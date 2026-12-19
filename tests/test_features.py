@@ -134,11 +134,21 @@ class F3Gate(Shared):
 
 class F4Negotiation(Shared):
     def test_one_message_two_advices(self):
-        """Cùng lời đề nghị 7 ngày +1%: SME0144 nhận, SME0009 trả giá về 30 ngày 0%, lùi 0,5%."""
-        a = negotiation.advise(self.ds, "SME0144", 7, 1.0)
-        b = negotiation.advise(self.ds, "SME0009", 7, 1.0)
+        """Cùng lời đề nghị 30 ngày +2%: SME0144 nhận, SME0009 trả giá về 30 ngày 0%, lùi 0,5%."""
+        a = negotiation.advise(self.ds, "SME0144", 30, 2.0)
+        b = negotiation.advise(self.ds, "SME0009", 30, 2.0)
         self.assertEqual(a.action, "nhan")
         self.assertEqual((b.action, b.counter_days, b.counter_pct, b.fallback_pct), ("tra_gia", 30, 0.0, 0.5))
+
+    def test_bridge_ceiling(self):
+        """T009: SME0144 chỉ cần giãn 1 ngày là vay kịp, nên ngày dư không được định giá bằng biên gộp lô."""
+        c30 = negotiation.ceiling(self.ds, "SME0144", 30)
+        self.assertEqual(c30.bridge_days, 1)
+        self.assertLess(c30.annual_pct, 50)  # trước T009: 11,173% cho 30 ngày, khoảng 153%/năm
+        self.assertEqual(c30.vnd, c30.cost_now)  # bằng đúng chi phí khoản vay tránh được
+        a = negotiation.advise(self.ds, "SME0144", 7, 1.0)
+        self.assertEqual(a.action, "tra_gia")
+        self.assertIn("1 ngày", a.reason)
 
     def test_reference_clock_flips_sme0144(self):
         a = negotiation.advise(self.ds, "SME0144", 7, 1.0, clock=THAM_CHIEU)
@@ -201,7 +211,7 @@ class F7Intake(Shared):
     def test_valid_reply_waits_for_rm(self):
         r = self.read()
         self.assertEqual(r.status, "cho_rm_xac_nhan")
-        self.assertEqual(r.advice.action, "nhan")
+        self.assertEqual(r.advice.action, "tra_gia")  # T009: SME0144 chỉ cần giãn 1 ngày, 1% cho 7 ngày là đắt
 
     def test_number_not_in_quote_is_rejected(self):
         self.assertEqual(self.read(ngay_gian_them=15).status, "chuyen_rm")
