@@ -71,12 +71,12 @@ export function Review({ kh, id, query, taiLai, dang }: BoHoSo) {
           {mo ? <div ref={dau} className={`condau td${xong === "duyet" ? " dong" : ""}`}>Được gửi khách</div>
             : <div className="khoa2" role="status"><Icon n="khoa" /><b className="td">{loiBan ? "Chưa mở được tờ này" : "Tờ cho khách đang khóa"}</b><p>{loiBan?.thong_bao ?? "Bạn cho gửi thì tờ này mới mở."}</p></div>}
         </section>
-        <aside className="ben">
+        <section aria-label="In và nhật ký" className="ben">
           {mo && <Link className="nut chinh vao" to={`/ho-so/${id}/ban-cho-khach${search}`}><Icon n="in" />In hoặc lưu PDF</Link>}
           <h2 className="td">Nhật ký</h2>
           <Cuon nhan="Nhật ký hồ sơ">{nk.data?.length ? <ol className="nhatky">{[...nk.data].reverse().map((x) => <li key={x.id}><b>{VIEC[x.hanh_dong] ?? hoa(x.hanh_dong.replaceAll("_", " "))}</b><time dateTime={x.luc}>{luc(x.luc)}, {x.rm_id}</time></li>)}</ol>
             : <p>{nk.loi ? <>{nk.loi.thong_bao} <button type="button" className="lk" onClick={() => void nk.taiLai()}>Thử lại</button></> : nk.dang ? "Đang tải nhật ký" : "Chưa có việc nào."}</p>}</Cuon>
-        </aside>
+        </section>
       </div>
     </Canh>
   );

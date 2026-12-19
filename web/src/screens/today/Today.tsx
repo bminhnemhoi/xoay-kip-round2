@@ -105,7 +105,7 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
       const dat: { x: number; y: number; c: number }[] = [];
       let cao = 0;
       for (const k of [...K].sort((a, b) => b.so_tien_thieu - a.so_tien_thieu)) {
-        const c = Math.max(nho ? 20 : 28, Math.sqrt(k.so_tien_thieu / 1e6) * he), x = (Math.max(0, Math.min(D, k.con)) / D) * w;
+        const c = Math.max(nho ? 24 : 28, Math.sqrt(k.so_tien_thieu / 1e6) * he), x = (Math.max(0, Math.min(D, k.con)) / D) * w;
         let y = c / 2;
         while (dat.some((p) => Math.hypot(p.x - x, p.y - y) < (p.c + c) / 2 + 2)) y += 2;
         dat.push({ x, y, c });

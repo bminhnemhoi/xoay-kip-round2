@@ -68,7 +68,7 @@ export function Plan({ kh, id, query, doi, dang }: BoHoSo) {
       <Canh className="m-ke" phai={<KhachTiep />}>
         <div className="san" aria-busy={dang}>
           <section className="no o vao">
-            <div className="ai"><div><h1 className="td">{id}</h1><p title={kh.ho_so.nganh}>{kh.ho_so.nganh}</p></div>{thieu && <span className={`the ${han <= HOM_NAY ? "do" : "xanh"}`}>Còn {han} ngày</span>}</div>
+            <div className="ai"><div><h1 className="td">{id}</h1><p>{kh.ho_so.nganh}</p></div>{thieu && <span className={`the ${han <= HOM_NAY ? "do" : "xanh"}`}>Còn {han} ngày</span>}</div>
             {thieu ? <>
               <div className="thieu td">Thiếu <b><TraceValue ma="thieu_thuc_te" nhan="số tiền thiếu">{so(t.thieu_thuc_te)}</TraceValue></b> triệu</div>
               <ThuChi kh={kh} />
@@ -95,14 +95,14 @@ export function Plan({ kh, id, query, doi, dang }: BoHoSo) {
                 <button type="button" className="lk" onClick={() => datMo("tatca")}><Icon n="bang" />So tất cả {kh.phuong_an.filter((p) => p.ap_dung_duoc).length} cách{khongNen ? "" : ", và gói bị loại"}</button>
               </Truc>
             </Cuon>
-            <aside ref={khuyen} className={`khuyen${khongNen ? " ko" : ""}`} aria-live="polite">
+            <section aria-label="Nên làm gì" ref={khuyen} className={`khuyen${khongNen ? " ko" : ""}`} aria-live="polite">
               <DongMuc />
               <h2 className="td">{L.t}</h2><p>{L.p}</p>
               {hang.length > 1 && <div className="sop" aria-hidden="true">{hang.map((h) => <div key={h.id} className={h.id === goiY ? "nay" : ""}><span>{h.ten.replace(/^Vay (?=[A-Z])/, "")}</span><span className="ray"><i style={{ transform: `scaleX(${h.p.tong_chi_phi / phiMax})` }} /></span><b>{so(h.p.tong_chi_phi)} tr</b></div>)}</div>}
               {L.so.length > 0 && <dl className="so3">{L.so.map(([a, b]) => <div key={a}><dt>{a}</dt><dd className="td">{b}</dd></div>)}</dl>}
               <div className="nhomnut"><button type="button" className="nut toi" onClick={() => datMo("visao")}>Vì sao?</button>
                 <Link className="nut chinh" viewTransition to={`/ho-so/${id}/${L.di}${search}`}>{L.di === "duyet" ? <><Icon n="duyet" />Sang duyệt</> : <><Icon n="dam" />Xin giãn</>}</Link></div>
-            </aside>
+            </section>
           </div>
         )}
       </section>

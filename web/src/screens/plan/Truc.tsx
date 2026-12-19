@@ -116,7 +116,7 @@ export function Truc({ ncc, bat, han, g, datG, hang, goiY, xem, datXem, onHan, m
             <div className="duong">
               <div className="thanh" style={{ width: `${rong}%` }}>
                 {h.giay > 0 && h.giay < h.ve && <span className="chang giay" style={{ flex: h.giay }}><Icon n="giay" /><span className="sr-only">Gom giấy {h.giay} ngày</span></span>}
-                <span className="chang" style={{ flex: Math.max(1, h.ve - h.giay) }}>{h.giay > 0 && <span title={`Ngân hàng xét ${h.ve - h.giay} ngày`}>Chờ xét</span>}</span>
+                <span className="chang" style={{ flex: Math.max(1, h.ve - h.giay) }}>{h.giay > 0 && <span>Chờ xét</span>}</span>
                 <u style={{ opacity: kip ? 0 : 1 }} />
                 {trong && <span className={`the trg kq ${kip ? "xanh" : "do"}`}>{kq}</span>}
               </div>

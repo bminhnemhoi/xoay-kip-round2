@@ -103,7 +103,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
           </form>}
           {loi && <p className="loi" role="alert">{loi.thong_bao}</p>}
         </div>
-        <aside ref={khuyen} className="khuyen" aria-live="polite"><DongMuc />
+        <section aria-label="Nên làm gì" ref={khuyen} className="khuyen" aria-live="polite"><DongMuc />
           {truoc ? <><h2 className="td">Đã ghi lời hứa</h2><p>Kế hoạch đã tính lại theo hạn {ngay(nn.han)}.</p><div className="nhomnut"><Link className="nut toi" viewTransition to={`/ho-so/${id}/ke-hoach${search}`}>Xem kế hoạch</Link><Link className="nut chinh" viewTransition to={`/ho-so/${id}/duyet${search}`}><Icon n="duyet" />Sang duyệt</Link></div></>
             : kq?.trang_thai === "hoi_lai" ? <><h2 className="td">Cần hỏi lại</h2><p>{kq.cau_hoi_lai}</p>{kq.cau_hoi_lai && <div className="nhomnut"><Chep chu={kq.cau_hoi_lai}>Chép câu hỏi</Chep></div>}</>
             : kq?.trang_thai === "chuyen_rm" ? <><h2 className="td">RM tự đọc tin này</h2><p>{kq.loi.join(" ") || "Bộ đọc không chắc về nội dung."}</p><div className="nhomnut"><button type="button" className="nut chinh" onClick={() => datMo(true)}><Icon n="sua" />Nhập tay</button></div></>
@@ -111,7 +111,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
               <div className="nhomnut"><button type="button" className={`nut ${!l || l.hanh_dong === "nhan" ? "chinh" : "toi"}`} disabled={!!dang} onClick={(e) => void chot("nhan", e.currentTarget)}>{dang === "nhan" ? <><i className="quay" />Đang lưu</> : <><Icon n="duyet" />{!dongY ? "Ghi nhận" : l && l.hanh_dong !== "nhan" ? `Vẫn nhận ${r!.ngay_gian_them} ngày` : `Nhận ${r!.ngay_gian_them} ngày`}</>}</button></div></>
             : <><h2 className="td">{kh.khuyen_nghi.so_ngay_can_gian ? `Cần ít nhất ${kh.khuyen_nghi.so_ngay_can_gian} ngày` : "Xin càng lâu càng tốt"}</h2><p>{kh.khuyen_nghi.dieu_kien ?? (goc30.gia_tran_noi_bo ? "Có giãn thì đỡ lãi vay. Dán câu trả lời để so với giá trần." : thayMa(goc30.reason, kh))}</p>
               <ol className="ba"><li>Chép tin, gửi đi</li><li>Dán câu trả lời</li><li>Nhận hoặc trả giá</li></ol></>}
-        </aside>
+        </section>
       </div></section>
       <NhapTay key={`${mo}${kq?.id ?? ""}`} mo={mo} dong={() => datMo(false)} id={id} dau={r} maHD={nn.ma_hoa_don} xong={(k) => { datMo(false); nhan(k, ""); }} />
     </>

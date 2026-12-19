@@ -38,6 +38,7 @@ h1,h2,h3,p,ul,ol,dl,dd,figure,blockquote{margin:0;padding:0}ul,ol{list-style:non
 .nhomnut{display:flex;gap:10px}.nhomnut .chinh{flex:1}
 .lk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;font-weight:700;text-decoration:underline;text-decoration-color:#8a988f;text-underline-offset:4px;white-space:nowrap}
 .nguon{border:0;padding:0;background:none;font:inherit;letter-spacing:inherit;color:inherit;position:relative;text-decoration:underline dotted 1.5px;text-underline-offset:.2em;text-decoration-color:color-mix(in srgb,currentColor 55%,transparent)}.nguon::after{content:'';position:absolute;inset:-10px -6px}
+.nguon{min-height:24px}.nguon::after{content:"";position:absolute;inset:-9px -4px}
 @media(hover:hover){.nguon:hover{text-decoration-style:solid}}
 .mat{position:relative;z-index:6;margin:-28px 32px 0;background:var(--mat);border-radius:28px;box-shadow:0 -12px 40px -20px rgb(0 0 0/.45)}
 .khuyen{background:var(--rung);color:var(--san);border-radius:20px;padding:clamp(12px,2vh,20px);display:flex;flex-direction:column;gap:clamp(8px,1.4vh,14px);position:relative;overflow:hidden}.khuyen>*{position:relative}.khuyen>.dongmuc{position:absolute;stroke-opacity:.1}
