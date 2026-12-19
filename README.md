@@ -89,7 +89,7 @@ python -m unittest discover -s tests -v
 
 69 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **69/69 đạt**.
 
-Có cài `requirements.txt` thì chạy thêm bài kiểm API: 55 bài của khung API (Tiến) và 10 bài của endpoint kế hoạch (`tests/test_api_plan.py`). Cả hai cùng chạy: **133/133 đạt**, khoảng 75 giây.
+Có cài `requirements.txt` thì chạy thêm bài kiểm API: 55 bài của khung API (Tiến) và 10 bài của endpoint kế hoạch (`tests/test_api_plan.py`). Cả hai cùng chạy: **134/134 đạt**, khoảng 75 giây.
 
 **Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
 
