@@ -46,3 +46,14 @@ Vì vậy 0 lỗi nghiêm trọng trên 73 tin **không có nghĩa là không c�
 Nguyên nhân chính của lần trước: mô hình ghi phụ thu `0` cho tin không nhắc phụ thu, và lõi không nhận số không có chữ trong tin đỡ. Nay code bỏ số `0` không có căn cứ, tự đổi tiền ra %, tự tính số ngày từ hạn mới.
 
 Số của câu lệnh đầu tiên (63 tin, trước khi tập chỉnh có thêm 10 tin) không so trực tiếp được: đúng loại 70,7%, đúng số ngày 79,3%, 4 lỗi nghiêm trọng khi chưa đối chiếu.
+
+## Ca quay video: AI không chắc thì hỏi lại (T037)
+
+Đã chạy thật qua API ngày 20/12/2026, `XOAYKIP_READER=local`, hồ sơ SME0009.
+
+1. RM dán tin: `Chắc được á em, cuối tuần a báo lại`
+2. Kết quả: trạng thái **hỏi lại**, không có số ngày, không có lời khuyên, không có nút xác nhận.
+3. Câu hỏi soạn sẵn (mẫu cố định, mọi số có mã phép tính): "Chào anh/chị, về hóa đơn AP-SME0009-0037 trị giá 5.780 triệu: anh/chị cho bên em chậm thêm được bao nhiêu ngày, và có phụ thu không, nếu có thì mức bao nhiêu ạ?"
+4. Nhà cung cấp trả lời, RM dán tiếp: `Cho chậm 7 ngày, thêm 1%` → chờ xác nhận, lời khuyên **trả giá** (SME0009). RM xác nhận thì hạn hóa đơn đổi từ 25/12/2026 sang 01/01/2027 và kế hoạch tính lại.
+
+Chuẩn bị trước khi quay: chạy Ollama, đặt biến môi trường, gọi thử một tin (lần đầu mất khoảng 12 giây để nạp mô hình, các lần sau 6 đến 7 giây).
