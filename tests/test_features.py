@@ -7,6 +7,7 @@ phải ra đúng các số đó.
 Chạy: python -m unittest discover -s tests -v
 """
 import ast
+import datetime as dt
 import json
 import unittest
 from collections import Counter
@@ -238,6 +239,40 @@ class F7Intake(Shared):
         bad = dict(GOOD)
         del bad["do_chac"]
         self.assertEqual(intake.read_reply(self.ds, "SME0144", MSG, bad).status, "chuyen_rm")
+
+    def test_conditions_must_match_the_message(self):
+        """#29: điều kiện rỗng, đổi số, đổi đơn vị, đảo trước/sau thì không được chờ RM xác nhận như tin đúng."""
+        msg = "Trả trước 30%, phần còn lại cho chậm 7 ngày."
+        base = dict(loai_tra_loi="dong_y_co_dieu_kien", ngay_gian_them=7, phu_phi_pct=None,
+                    trich_nguyen_van=["phần còn lại cho chậm 7 ngày"])
+        self.assertEqual(self.read(msg, dieu_kien=["Trả trước 30%"], **base).status, "cho_rm_xac_nhan")
+        for bad in (["Trả trước 50%"], [""], ["Trả trước 30 triệu"], ["Trả sau 30%"]):
+            r = self.read(msg, dieu_kien=bad, **base)
+            self.assertEqual(r.status, "chuyen_rm", bad)
+
+    def test_day_words_that_are_not_durations(self):
+        """#24: 'mùng 10 tháng sau', 'thứ Sáu tuần sau', 'sau ngày 15' không thành số ngày giãn."""
+        due = dt.date(2026, 12, 5)
+        for q in ("mùng 10 tháng sau", "thứ Sáu tuần sau", "trả sau ngày 15", "sau ngay 15", "từ ngày 10"):
+            self.assertEqual(intake.day_values(q, due), set(), q)
+        self.assertEqual(intake.day_values("sáu ngày", due), {6})
+        self.assertEqual(intake.day_values("chậm thêm 10 tháng", due), {300})
+        self.assertEqual(intake.day_values("nửa tháng", due), {15})
+
+    def test_null_surcharge_is_not_free_and_money_amounts(self):
+        """#18: phu_phi_pct null khi tin có nhắc phụ thu thì chuyển RM; đọc được '6.000.000đ'."""
+        msg = "Cho chậm 7 ngày nếu chịu thêm 1%."
+        r = self.read(msg, loai_tra_loi="dong_y", dieu_kien=[], ngay_gian_them=7, phu_phi_pct=None,
+                      trich_nguyen_van=["Cho chậm 7 ngày"])
+        self.assertEqual(r.status, "chuyen_rm")
+        r = self.read(msg, loai_tra_loi="dong_y_co_dieu_kien", dieu_kien=["chịu thêm 1%"], ngay_gian_them=7,
+                      phu_phi_pct=None, trich_nguyen_van=["Cho chậm 7 ngày"])
+        self.assertEqual(r.status, "chuyen_rm")  # phụ thu nhét vào điều kiện vẫn bị bắt
+        r = self.read("Cho chậm 7 ngày nhé.", loai_tra_loi="dong_y", dieu_kien=[], ngay_gian_them=7, phu_phi_pct=None,
+                      trich_nguyen_van=["Cho chậm 7 ngày"])
+        self.assertEqual(r.status, "cho_rm_xac_nhan", r.errors)  # không nhắc phụ thu: null vẫn là không phụ thu
+        self.assertEqual(intake.pct_values("thêm 6.000.000đ", 600_000_000), {1.0})
+        self.assertEqual(intake.pct_values("phí 6.000.000 đồng", 600_000_000), {1.0})
 
     def test_only_rm_turns_promise_into_plan(self):
         ok = self.read()
