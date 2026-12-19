@@ -56,6 +56,20 @@ NUMBER_WORDS = {
 DAY_UNITS = {"ngay": 1, "hom": 1, "tuan": 7, "thang": 30}
 MONEY_UNITS = {"k": 1e3, "nghin": 1e3, "ngan": 1e3, "lit": 1e5, "tr": 1e6, "trieu": 1e6, "cu": 1e6, "chai": 1e6,
                "ty": 1e9, "ti": 1e9}
+# Chữ số đọc bằng chữ mà bỏ dấu thì trùng chữ khác: "sau" (sau đó), "tu" (từ), "lam" (làm), "tam" (tạm).
+# Chỉ nhận khi tin viết có dấu đúng chữ số (#24: "thứ Sáu tuần sau" không phải 6 tuần).
+AMBIGUOUS_WORDS = {"sau": "sáu", "tu": "tư", "lam": "lăm", "tam": "tám"}
+WEEKDAY_PREFIX = ("thu ",)  # "thứ hai", "thứ sáu"...: tên ngày trong tuần, không phải số
+MONTH_DATE_PREFIX = ("mung ", "ngay ")  # "mùng 10 tháng sau": ngày trong tháng, không phải 10 tháng
+RELATIVE_AFTER = ("sau", "toi", "nay", "truoc")
+UNIT_CLASS = {"%": "pct", "phan tram": "pct", "ngay": "ngay", "hom": "ngay", "tuan": "ngay", "thang": "ngay",
+              "k": "tien", "nghin": "tien", "ngan": "tien", "lit": "tien", "tr": "tien", "trieu": "tien", "cu": "tien",
+              "chai": "tien", "ty": "tien", "ti": "tien", "d": "tien", "dong": "tien", "vnd": "tien"}
+NUMBER_UNIT = re.compile(r"(\d+(?:[.,]\d+)*)\s*(%|phan tram|ngay|hom|tuan|thang|k|nghin|ngan|lit|tr|trieu|cu|chai|ty|ti|"
+                         r"dong|vnd|d)?(?![a-z])")
+DIRECTION = ("truoc", "sau")
+SURCHARGE_WORDS = ("phu phi", "phu thu", "phi", "them", "lai", "chiu")
+
 ZERO_SURCHARGE = ("khong phu phi", "khong tinh phi", "khong tinh them", "mien phi", "khong lay phi",
                   "khong thu them", "khong thu phi", "free")
 
@@ -119,15 +133,41 @@ def _word_number(words: list[str]) -> float | None:
     return None
 
 
+def _before(q: str, start: int, prefixes: tuple[str, ...]) -> bool:
+    return any(q[:start].endswith(p) for p in prefixes)
+
+
+def _after_word(q: str, end: int) -> str:
+    rest = q[end:].lstrip().split(" ", 1)
+    return rest[0] if rest else ""
+
+
 def day_values(quote: str, due: dt.date | None) -> set[float]:
-    """Mọi số ngày đọc được từ đoạn trích: '7 ngày', '2 tuần', 'nửa tháng', 'bảy ngày', 'đến 20/12'."""
+    """Mọi số ngày đọc được từ đoạn trích: '7 ngày', '2 tuần', 'nửa tháng', 'bảy ngày', 'đến 20/12'.
+
+    Không đọc thành số ngày: 'mùng 10 tháng sau' (một ngày trong tháng), 'thứ Sáu tuần sau' (tên ngày),
+    'sau ngày 15' (chữ 'sau' không dấu). Các cách nói này không kiểm lại được, nên lời đọc của AI sẽ chuyển RM."""
     q = fold(quote)
+    from .guard import fold_map
+    folded, pos = fold_map(quote)
+    shift = len(folded) - len(folded.lstrip())  # fold() bỏ khoảng trắng đầu, fold_map giữ lại
     out: set[float] = set()
     for m in re.finditer(r"(\d+(?:[.,]\d+)?)\s*(ngay|hom|tuan|thang)\b", q):
+        if m.group(2) == "thang" and (_before(q, m.start(), MONTH_DATE_PREFIX) or
+                                      _after_word(q, m.end()) in RELATIVE_AFTER):
+            continue  # mùng 10 tháng sau
         out.add(_num(m.group(1)) * DAY_UNITS[m.group(2)])
     for m in re.finditer(r"((?:(?:mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|muoi|nua|ruoi)\s+){1,3})"
                          r"(ngay|hom|tuan|thang)\b", q):
-        v = _word_number(m.group(1).split())
+        if _before(q, m.start(), WEEKDAY_PREFIX):
+            continue  # thứ sáu tuần sau
+        words = m.group(1).split()
+        a = pos[m.start() + shift]
+        original = unicodedata.normalize("NFC", quote[a:].lower()).split()
+        if any(w in AMBIGUOUS_WORDS and (i >= len(original) or original[i] != AMBIGUOUS_WORDS[w])
+               for i, w in enumerate(words)):
+            continue  # "sau ngày 15", "từ ngày", "làm ngay"
+        v = _word_number(words)
         if v is not None:
             out.add(v * DAY_UNITS[m.group(2)])
     if due:
@@ -154,7 +194,11 @@ def pct_values(quote: str, bill_amount: int) -> set[float]:
             out.add(v)
     if bill_amount > 0:
         for m in re.finditer(r"(\d+(?:[.,]\d+)?)\s*(k|nghin|ngan|lit|tr|trieu|cu|chai|ty|ti)\b", q):
-            out.add(100 * _num(m.group(1)) * MONEY_UNITS[m.group(2)] / bill_amount)
+            v = _num(m.group(1))
+            if v is not None:
+                out.add(100 * v * MONEY_UNITS[m.group(2)] / bill_amount)
+        for m in re.finditer(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(d|dong|vnd)(?![a-z])", q):
+            out.add(100 * int(re.sub(r"[.,]", "", m.group(1))) / bill_amount)  # 6.000.000đ (#18)
     if any(z in q for z in ZERO_SURCHARGE):
         out.add(0.0)
     return out
@@ -162,6 +206,35 @@ def pct_values(quote: str, bill_amount: int) -> set[float]:
 
 def _supported(value: float, candidates: set[float], tol: float) -> bool:
     return any(abs(value - c) <= tol for c in candidates)
+
+
+def _number_units(text: str) -> list[tuple[str, str | None]]:
+    """(số, nhóm đơn vị) trong một câu đã gấp: '30%' → ('30', 'pct'), '7 ngày' → ('7', 'ngay')."""
+    return [(re.sub(r"[.,]0+$", "", m.group(1)), UNIT_CLASS.get(m.group(2)) if m.group(2) else None)
+            for m in NUMBER_UNIT.finditer(text)]
+
+
+def condition_errors(conditions: list[str], message: str) -> list[str]:
+    """#29: điều kiện phải có nội dung và khớp tin gốc. Số trong điều kiện phải có trong tin, cùng đơn vị;
+    'trước' hay 'sau' trong điều kiện phải có trong tin. Không khớp thì chuyển RM, không đoán."""
+    errors = []
+    msg = fold(message)
+    in_msg = _number_units(msg)
+    for c in conditions:
+        fc = fold(c)
+        if not fc:
+            errors.append("điều kiện rỗng")
+            continue
+        for n, unit in _number_units(fc):
+            units = {u for m, u in in_msg if m == n}
+            if not units:
+                errors.append(f"điều kiện {c!r} có số {n} không có trong tin gốc")
+            elif unit and unit not in units:
+                errors.append(f"điều kiện {c!r}: số {n} khác đơn vị với tin gốc")
+        for w in DIRECTION:
+            if re.search(rf"\b{w}\b", fc) and not re.search(rf"\b{w}\b", msg):
+                errors.append(f"điều kiện {c!r} nói '{w}' nhưng tin gốc không có")
+    return errors
 
 
 def read_reply(ds: Dataset, sme_id: str, message: str, payload: dict | str, *,
@@ -221,18 +294,28 @@ def read_reply(ds: Dataset, sme_id: str, message: str, payload: dict | str, *,
         cands = set().union(*(pct_values(q, bill.amount) for q in quotes)) if quotes else set()
         if not _supported(pct, cands, PCT_TOLERANCE):
             errors.append(f"phu_phi_pct = {pct} không đọc lại được từ đoạn trích nào")
+    elif days:
+        # #18: null không phải 0%; tin có nhắc phụ thu mà bộ đọc bỏ trống thì không được coi là miễn phí.
+        # Số % của điều kiện trả trước ("trả trước 30%") không phải phụ thu; điều kiện nói phí, thêm, chịu thì vẫn tính.
+        upfront = set().union(*(pct_values(c, bill.amount) for c in p["dieu_kien"]
+                                if c.strip() and not any(w in fold(c) for w in SURCHARGE_WORDS))) \
+            if p["dieu_kien"] else set()
+        if any(v > 0 and not _supported(v, upfront, 1e-9) for v in pct_values(message, bill.amount)):
+            errors.append("phu_phi_pct = null nhưng tin gốc có nhắc phụ thu")
+    errors += condition_errors(p["dieu_kien"], message)
 
     kind = p["loai_tra_loi"]
     if kind == "tu_choi" and days:
         errors.append("tu_choi nhưng lại có ngay_gian_them")
     if kind in ("dong_y", "dong_y_co_dieu_kien") and not days:
         errors.append(f"{kind} nhưng thiếu ngay_gian_them")
-    if kind == "dong_y_co_dieu_kien" and not p["dieu_kien"]:
+    if kind == "dong_y_co_dieu_kien" and not [c for c in p["dieu_kien"] if c.strip()]:
         errors.append("dong_y_co_dieu_kien nhưng dieu_kien rỗng")
     if errors:
         return IntakeResult("chuyen_rm", errors)
 
-    offer = Offer(sme_id, bill, kind, days or 0, float(pct or 0), tuple(p["dieu_kien"]), tuple(quotes))
+    offer = Offer(sme_id, bill, kind, days or 0, float(pct or 0), tuple(c for c in p["dieu_kien"] if c.strip()),
+                  tuple(quotes))
     if kind == "hoi_lai" or p["do_chac"] == "can_hoi_lai":
         return IntakeResult("hoi_lai", ["nhà cung cấp chưa trả lời rõ; soạn câu hỏi lại"], offer)
     if p["do_chac"] == "khong_chac":
