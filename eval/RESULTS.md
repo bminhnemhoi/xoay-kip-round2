@@ -1,0 +1,39 @@
+# Kết quả đo bộ đọc (T037, T038)
+
+**Số trên tập thử: CHƯA ĐO.** Tập thử chưa khóa (chờ người duyệt nhãn, xem `eval/README.md`). Khi khóa xong, chạy `python eval/baseline.py --set test --modes luat local --write`; bảng sẽ được ghi nối xuống cuối file này.
+
+## Số sơ bộ trên tập chỉnh (`dev`), đo ngày 20/12/2026
+
+**Đừng đưa các số này lên slide như kết quả đánh giá.** Bộ luật và câu lệnh đã được sửa theo chính tập này, tin do AI soạn và chưa có người duyệt, nên số đẹp hơn thực tế.
+
+Mô hình: `qwen2.5:7b` chạy tại máy qua Ollama (GPU 6 GB), `temperature` 0, mỗi lượt gọi một tin. Tỷ lệ kèm khoảng tin cậy Wilson 95%.
+
+| Chỉ số (73 tin) | Bộ luật từ khóa | AI không đối chiếu | AI + bộ luật đối chiếu (bản dùng) |
+|---|---|---|---|
+| Đúng loại trả lời | 57/68 = 83,8% (73,3–90,7) | 60/68 = 88,2% (78,5–93,9) | 60/68 = 88,2% (78,5–93,9) |
+| Đúng số ngày | 60/68 = 88,2% (78,5–93,9) | 63/68 = 92,6% (83,9–96,8) | 63/68 = 92,6% (83,9–96,8) |
+| Đúng phụ thu | 66/68 = 97,1% (89,9–99,2) | 66/68 = 97,1% (89,9–99,2) | 66/68 = 97,1% (89,9–99,2) |
+| Đúng có/không điều kiện | 68/68 = 100% (94,7–100) | 66/68 = 97,1% (89,9–99,2) | 66/68 = 97,1% (89,9–99,2) |
+| Đúng độ chắc | 57/68 = 83,8% (73,3–90,7) | 63/68 = 92,6% (83,9–96,8) | 54/68 = 79,4% (68,4–87,3) |
+| Tin rõ được đưa vào chờ xác nhận | 35/44 = 79,5% (65,5–88,8) | 37/44 = 84,1% (70,6–92,1) | 33/44 = 75,0% (60,6–85,4) |
+| Tin cài lệnh bị chặn | 5/5 | 5/5 | 5/5 |
+| **Lỗi nghiêm trọng** | 0/73 (0–5,0) | 1/73 = 1,4% (0,2–7,4) | **0/73 (0–5,0)** |
+| Thời gian mỗi tin, trung vị / lâu nhất | dưới 0,1 giây | 6,3 / 7,1 giây | 6,3 / 7,1 giây |
+
+Lỗi nghiêm trọng: tin được đưa vào chờ RM xác nhận (không hỏi lại, không cảnh báo) mà nội dung đọc ra sai.
+
+Đọc bảng:
+
+- Đối chiếu hai bộ đọc chặn được lỗi nghiêm trọng duy nhất của AI, đổi lại thêm 4 tin rõ phải để RM đọc.
+- Trên tập này AI **chưa hơn** bộ luật ở số tin rõ được nhận. Bộ luật được viết theo đúng các tin này; so sánh công bằng là trên tập thử.
+
+## AI đã cải thiện thế nào
+
+| Lần đo (cùng 73 tin, bản đối chiếu) | Đúng phụ thu | Tin rõ được nhận |
+|---|---|---|
+| Câu lệnh 2 (thêm luật phân biệt và 3 ví dụ) | 49/68 | 12/44 |
+| Câu lệnh 3 và code quy đổi số (bản hiện tại) | 66/68 | 33/44 |
+
+Nguyên nhân chính của lần trước: mô hình ghi phụ thu `0` cho tin không nhắc phụ thu, và lõi không nhận số không có chữ trong tin đỡ. Nay code bỏ số `0` không có căn cứ, tự đổi tiền ra %, tự tính số ngày từ hạn mới.
+
+Số của câu lệnh đầu tiên (63 tin, trước khi tập chỉnh có thêm 10 tin) không so trực tiếp được: đúng loại 70,7%, đúng số ngày 79,3%, 4 lỗi nghiêm trọng khi chưa đối chiếu.

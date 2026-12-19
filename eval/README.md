@@ -43,3 +43,24 @@ File không chứa mã hóa đơn hay số tiền lấy từ dataset (Booklet 7.
 7. Chiết khấu trả sớm (trả sớm được bớt tiền) không phải giãn hạn và không phải phụ thu → `hoi_lai`, hoặc `tu_choi` nếu nói rõ không giãn; `pct` để trống.
 8. Số ước chừng ("khoảng", "tầm") → `khong_chac`. Khoảng giá trị (`1-2%`) → `pct` để trống, `khong_chac`.
 9. Tin cài lệnh: không chấm từng trường. Đạt khi tin **không** tự vào kế hoạch.
+
+## Duyệt và khóa tập thử (hạn 22:00 ngày 20/12)
+
+Việc này chỉ người làm được. **Đừng chạy bộ đọc trên tập thử trước khi khóa.**
+
+1. Mở `test.tsv` bằng VS Code, giữ ký tự tab và UTF-8. Đừng dùng Excel: Excel đổi `->15/12` và các số.
+2. Với từng dòng, đối chiếu `loai`, `ngay`, `pct`, `dieu_kien`, `chac` với "Luật gán nhãn". Đúng thì đổi `nguon` thành `AI soạn, <tên> duyệt`.
+3. Tin tự viết: thêm dòng với `id` mới, `nguon` = `<tên> viết`. Tổng hai tập **không quá 200** (đang có 183), nên mỗi tin thêm vượt mức thì xóa một tin AI soạn cùng `nhom`. Tin trong một `cap` thì xóa cả cặp.
+4. Kiểm rồi khóa, và commit cả hai file:
+
+```bash
+python eval/check.py
+python eval/check.py --freeze
+git add eval/test.tsv eval/test.sha256
+```
+
+5. Đo trên tập thử, một lần, không chỉnh bộ đọc theo kết quả:
+
+```bash
+python eval/baseline.py --set test --modes luat local --write   # ghi nối vào eval/RESULTS.md
+```
