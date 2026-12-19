@@ -87,7 +87,7 @@ Lõi đọc lại được: số ngày (`7 ngày`, `2 tuần`, `nửa tháng`, `
 python -m unittest discover -s tests -v
 ```
 
-65 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **65/65 đạt**.
+68 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **68/68 đạt**.
 
 **Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
 
@@ -128,6 +128,9 @@ python -m unittest discover -s tests -v
 | F5 | Issue #27: "Chắc chắn ngân hàng sẽ cho anh vay", cả không dấu, và "đã được chấp thuận" bị chặn ở `check_text` lẫn `render`; câu "chưa rõ" vẫn qua | Đạt |
 | T014, FR-021 | Cả kế hoạch (kể cả bản nháp xin giãn) và bản cho khách không có tên doanh nghiệp, đối tác, mã số thuế; so cả dạng thường, không dấu; tên nhà cung cấp thành `supplier_id` | Đạt |
 | #26, #18 | `guard.mask` che tên viết thường hoặc không dấu, số điện thoại có dấu cách; mở lại đúng; số tiền `5.306 triệu` và ngày không bị che | Đạt |
+| #29 | Điều kiện rỗng, đổi số (30% → 50%), đổi đơn vị (30% → 30 triệu), đảo "trước" thành "sau": chuyển RM; điều kiện đúng vẫn chờ RM xác nhận | Đạt |
+| #24 | "mùng 10 tháng sau", "thứ Sáu tuần sau", "sau ngày 15", "từ ngày 10" không thành số ngày giãn; "sáu ngày", "chậm thêm 10 tháng", "nửa tháng" vẫn đọc đúng | Đạt |
+| #18 | `phu_phi_pct = null` mà tin có nhắc phụ thu (kể cả nhét vào điều kiện) thì chuyển RM; "trả trước 30%" không bị coi là phụ thu; đọc được `6.000.000đ`, `6.000.000 đồng` | Đạt |
 
 Chi phí giãn trước và sau cũng được đối chiếu với code của Hiếu ở 2.310 cặp (hồ sơ × 7/30 ngày): khớp 2.310/2.310.
 
