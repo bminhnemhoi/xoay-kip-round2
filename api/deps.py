@@ -5,6 +5,8 @@ phải là ``async def`` (chạy trên một luồng), không dùng ``def`` thư
 """
 from __future__ import annotations
 
+import sqlite3
+
 from xoaykip_core.data import Dataset
 
 from .errors import ApiError
@@ -12,12 +14,18 @@ from .errors import ApiError
 _ds: Dataset | None = None
 
 
+def reset_dataset() -> None:
+    """Bỏ dataset đang giữ để lần gọi sau mở lại (dùng khi kiểm thử)."""
+    global _ds
+    _ds = None
+
+
 async def get_dataset() -> Dataset:
     global _ds
     if _ds is None:
         try:
             _ds = Dataset()
-        except FileNotFoundError as e:
+        except (FileNotFoundError, sqlite3.Error) as e:
             raise ApiError(503, "thieu_dataset", "Chưa thấy dataset. Đặt biến H4B_DATASET rồi chạy lại.") from e
     return _ds
 
