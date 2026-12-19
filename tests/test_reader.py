@@ -110,6 +110,8 @@ class ReaderTest(unittest.TestCase):
         # (tin, phải hỏi, không được hỏi)
         for msg, want, skip in (("Chắc được á em, cuối tuần a báo lại", (days, fee), (confirm,)),
                                 ("Để mai anh trả lời, không tính phí đâu", (days,), (fee,)),
+                                ("Để mai anh trả lời, ko tính phí đâu", (days,), (fee,)),
+                                ("Để mai anh trả lời, không phụ thu đâu", (days,), (fee,)),
                                 ("Chắc được 7 ngày, thêm 1%, để anh xem lại", (confirm,), (days, fee)),
                                 ("Chắc được chậm 7 ngày, để chị hỏi lại đã", (confirm,), (days, fee)),
                                 ("Cho chậm 7 ngày, thêm 1-2%", (fee,), (days, confirm))):
@@ -177,6 +179,35 @@ class ReaderTest(unittest.TestCase):
         for msg in ("Giãn 12 ngày được, phụ thu 6 triệu", "Giãn 12 ngày được, không phụ thu gì hết",
                     "Lô này chị trả trước 50% thì phần còn lại bên em cho chậm 30 ngày nhé."):
             self.assertEqual(self.run_reader(msg)[1].status, "cho_rm_xac_nhan", msg)
+
+    def test_abbreviated_no_surcharge_is_not_a_fee(self):
+        for msg in ("uh cho e khat them 10 hom, ko tinh phi", "Cho chậm 10 ngày, k thu thêm", "Cho chậm 10 ngày, hok tính lãi"):
+            _, r = self.run_reader(msg, "luat")
+            self.assertEqual((r.status, r.offer.days), ("cho_rm_xac_nhan", 10), (msg, r.errors))
+        self.assertTrue(reader.mentions_fee("cho 10 ngay, phi 500 k"))  # "k" là nghìn thì vẫn là phí
+
+    def test_fraction_is_not_a_date(self):
+        """"Trả trước 1/2" là một nửa, không phải ngày 1 tháng 2 (từng thành giãn 58 ngày, chờ xác nhận)."""
+        for msg in ("Em trả trước 1/2 là được", "Trả trước 1/2 thì em cho nợ tiếp", "Em cứ trả 1/3 trước đi"):
+            p, r = self.run_reader(msg, "luat")
+            self.assertEqual((p["ngay_gian_them"], r.status == "cho_rm_xac_nhan"), (None, False), msg)
+            _, r = self.answered(msg, ngay_gian_them=58)  # mô hình đọc nhầm: đối chiếu phải chặn
+            self.assertNotEqual(r.status, "cho_rm_xac_nhan", msg)
+        for msg, days in (("Hạn mới là 05/01 nha", 31), ("Cho chậm tới 15/12", 10)):
+            self.assertEqual(self.run_reader(msg, "luat")[0]["ngay_gian_them"], days, msg)
+
+    def test_a_day_count_alone_is_not_an_extension(self):
+        """Đòi nợ hay kể chuyện có số ngày không được tự chờ xác nhận, kể cả khi mô hình đọc là đồng ý."""
+        for msg in ("Quá hạn 7 ngày rồi em ơi", "Nợ anh 3 tháng rồi đó chị", "Hàng về trễ 5 ngày nên chị thông cảm",
+                    "Em trễ 10 ngày rồi đấy, chuyển gấp nhé", "Trong 3 ngày nữa phải chuyển cho anh",
+                    "Anh cần tiền trong 2 ngày tới", "Em chậm 10 ngày rồi nhé", "Hàng về chậm 5 ngày chị ạ",
+                    "Chỗ anh công nợ tối đa 30 ngày thôi em, đơn này quá rồi"):
+            p, r = self.run_reader(msg, "luat")
+            self.assertNotEqual(r.status, "cho_rm_xac_nhan", msg)
+            _, r = self.answered(msg, ngay_gian_them=p["ngay_gian_them"] or 7)
+            self.assertNotEqual(r.status, "cho_rm_xac_nhan", msg)
+        for msg in ("Cho em chậm 7 ngày được", "Ok lùi 7 ngày", "Trễ 10 ngày cũng được em", "Chậm 15 ngày nhé"):
+            self.assertEqual(self.run_reader(msg, "luat")[1].status, "cho_rm_xac_nhan", msg)
 
     def test_model_and_rules_must_agree(self):
         """Mô hình đọc khác bộ luật thì không được tự đưa vào chờ xác nhận."""
