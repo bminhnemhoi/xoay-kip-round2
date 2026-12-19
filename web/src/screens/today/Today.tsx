@@ -87,7 +87,7 @@ export function Today() {
   );
 }
 
-/** Mỗi bóng là một khách: càng trái càng gấp, càng to càng thiếu nhiều. */
+/** Mỗi đồng xu là một khách: càng trái càng gấp, càng to càng thiếu nhiều. */
 function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?: string; soNay: number; onChon: (m: string, e: HTMLElement) => void }) {
   const r = useRef<HTMLDivElement>(null), [[w, h], datC] = useState<[number, number]>([0, 0]), [meo, datMeo] = useState<{ k: Khach; x: number; y: number } | null>(null), [lan, datLan] = useState(true);
   useLayoutEffect(() => {
@@ -100,17 +100,17 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
   const vt = useMemo(() => {
     const ra = new Map<string, { c: number; y: number }>(), nho = w < 460;
     if (!w) return ra;
-    let he = nho ? 0.75 : Math.min(h * 0.006, w * 0.0021);
-    for (let lap = 0; lap < 16; lap++) { // bóng to đặt trước, bóng sau nhích lên tới khi không chạm ai
+    let he = nho ? 1.25 : Math.min(h * 0.0066, w * 0.0024);
+    for (let lap = 0; lap < 16; lap++) { // xu to đặt trước, xu sau nhích lên tới khi không chạm ai
       const dat: { x: number; y: number; c: number }[] = [];
       let cao = 0;
       for (const k of [...K].sort((a, b) => b.so_tien_thieu - a.so_tien_thieu)) {
         const c = Math.max(nho ? 24 : 28, Math.sqrt(k.so_tien_thieu / 1e6) * he), x = (Math.max(0, Math.min(D, k.con)) / D) * w;
         let y = c / 2;
-        while (dat.some((p) => Math.hypot(p.x - x, p.y - y) < (p.c + c) / 2 + 2)) y += 2;
+        while (dat.some((p) => Math.hypot(p.x - x, Math.max(0, Math.abs(p.y - y) - 9)) < (p.c + c) / 2 + 3)) y += 2;
         dat.push({ x, y, c });
         ra.set(k.sme_id, { c, y: y - c / 2 });
-        cao = Math.max(cao, y + c / 2);
+        cao = Math.max(cao, y + c / 2 + 10);
       }
       if (cao < h - 52) break;
       he *= 0.93;
@@ -119,18 +119,20 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
   }, [K, w, h, D]);
   const vach = `${((HOM_NAY + 0.5) / D) * 100}%`;
   return (
-    <div ref={r} className="bai" role="group" aria-label="Khách theo ngày đến hạn. Bóng càng to, thiếu càng nhiều">
+    <div ref={r} className="bai" role="group" aria-label="Khách theo ngày đến hạn. Đồng xu càng to, thiếu càng nhiều">
       <div className="nen1" style={{ width: vach }} />
       <div className="vach1" style={{ left: vach }}><span className="b1">Gọi hôm nay<b className="td">{soNay}</b></span><span className="b2">Theo dõi<b className="td">{K.length - soNay}</b></span></div>
+      {K.map((k) => { const p = vt.get(k.sme_id); return p && p.y > 2 ? <i key={k.sme_id} className={`cong${k.con <= HOM_NAY ? " gap" : ""}`} style={{ left: `${vi(k.con) * 100}%`, height: p.y + 6 }} /> : null; })}
       {K.map((k, i) => {
         const p = vt.get(k.sme_id);
         if (!p) return null;
+        const e = Math.round(Math.max(3, Math.min(9, p.c * 0.07))); // độ dày cạnh xu
         const mo = () => datMeo({ k, x: Math.min(w - 100, Math.max(100, vi(k.con) * w)), y: Math.max(64, h - p.y - p.c) });
         return (
-          <button type="button" key={k.sme_id} data-m={k.sme_id} className={`bi${k.con <= HOM_NAY ? " gap" : ""}`} aria-pressed={k.sme_id === chon} aria-label={`${k.sme_id}, còn ${k.con} ngày, thiếu ${so(k.so_tien_thieu)} triệu`}
-            style={{ left: `${vi(k.con) * 100}%`, bottom: p.y + 1, width: p.c, height: p.c, animation: lan ? undefined : "none", animationDelay: lan ? `${Math.min(i, 30) * 40}ms` : undefined }}
+          <button type="button" key={k.sme_id} data-m={k.sme_id} className={`bi${p.c < 46 ? " vua be" : p.c < 88 ? " vua" : ""}${k.con <= HOM_NAY ? " gap" : ""}`} aria-pressed={k.sme_id === chon} aria-label={`${k.sme_id}, còn ${k.con} ngày, thiếu ${so(k.so_tien_thieu)} triệu`}
+            style={{ left: `${vi(k.con) * 100}%`, bottom: p.y + e + 1, width: p.c, height: p.c, ["--e" as string]: `${e}px`, ["--k" as string]: `${Math.max(3, p.c * 0.055)}px`, ["--c" as string]: `${p.c}px`, animation: lan ? undefined : "none", animationDelay: lan ? `${Math.min(i, 30) * 40}ms` : undefined }}
             onClick={(e) => onChon(k.sme_id, e.currentTarget)} onPointerEnter={mo} onPointerLeave={() => datMeo(null)} onFocus={mo} onBlur={() => datMeo(null)}>
-            {p.c > 72 ? <>{k.sme_id}<small>{so(k.so_tien_thieu)}</small></> : p.c > 42 ? <small>{so(k.so_tien_thieu)}</small> : null}
+            {p.c >= 34 && <span>{p.c >= 88 ? k.sme_id : k.sme_id.slice(3)}</span>}{p.c >= 50 && <b className="td">{so(k.so_tien_thieu)}</b>}
           </button>
         );
       })}
