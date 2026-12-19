@@ -69,9 +69,10 @@ def build(ds: Dataset, sme_id: str, clock: Clock = DEFAULT_CLOCK, *, cic_from: i
     ds, kept = _apply_promises(ds, sme_id, promises, led)
     case = ds.case(sme_id)
     pos = cash_position(ds, sme_id, ledger=led)
+    led.ensure("ngay_danh_gia", D0.isoformat(), "", "ngày đánh giá của dataset (D0, docs/business-context.md)")
     data: dict = {
         "sme_id": sme_id,
-        "ngay_danh_gia": "2026-12-03",
+        "ngay_danh_gia": D0.isoformat(),
         "cach_dem_ngay": clock.name,
         "nhan_cach_dem": clock.label,
         "so_ngay_giay_rm_nhap": dict(clock.doc_overrides),
