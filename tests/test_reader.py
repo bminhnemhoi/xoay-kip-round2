@@ -239,7 +239,7 @@ class ReaderTest(unittest.TestCase):
             reader.read(self.ds, SME, "x", BILL, "api")  # thiếu khóa
 
     def test_llm_masks_identity_and_unmasks_quotes(self):
-        msg = f"Bên {self.supplier} đồng ý cho chậm thêm 7 ngày, phụ phí 1% nhé"
+        msg = f"Bên {self.supplier} đồng ý cho chậm thêm 7 ngày, phụ phí 1% nhé, mail ke.toan@ncc.vn"
         FakeLLM.seen.clear()
         FakeLLM.delay = 0
         self.assertEqual(reader.DEFAULT_MODEL["local"], "qwen2.5:7b")
@@ -252,6 +252,8 @@ class ReaderTest(unittest.TestCase):
             p, r = self.run_reader(msg, "local")
         self.assertNotIn(self.supplier, FakeLLM.seen[0])  # tên không rời máy
         self.assertRegex(FakeLLM.seen[0], r"Bên \[NHA_CUNG_CAP_\d+\] đồng ý")
+        self.assertNotIn("ke.toan@ncc.vn", FakeLLM.seen[0])
+        self.assertIn("mail ke.toan@ncc.vn", p["trich_nguyen_van"][0])  # mở lại đúng ở phía ta
         self.assertEqual(p["ma_hoa_don"], BILL)  # mã do ta cho, không nhận từ mô hình
         self.assertTrue(r.ok, r.errors)  # trích dẫn đã mở nhãn nên khớp tin gốc
 

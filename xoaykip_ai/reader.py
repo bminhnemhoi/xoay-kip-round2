@@ -238,6 +238,9 @@ def _post(url: str, body: dict, headers: dict) -> dict:
 
 def read_llm(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str) -> dict:
     masked, back = guard.mask(message, ds, sme_id)
+    for i, email in enumerate(dict.fromkeys(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", masked)), 1):  # lõi chưa che email
+        back[f"[EMAIL_{i}]"] = email
+        masked = masked.replace(email, f"[EMAIL_{i}]")
     model = os.environ.get("XOAYKIP_MODEL") or DEFAULT_MODEL[mode]
     user = f"ma_hoa_don: {bill_id}\nTin nhắn nhà cung cấp:\n<<<\n{masked}\n>>>"
     if mode == "local":
