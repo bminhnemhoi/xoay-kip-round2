@@ -1,0 +1,42 @@
+{
+ "SME0009": [
+  {
+   "id": 1,
+   "sme_id": "SME0009",
+   "hanh_dong": "xem_ho_so",
+   "chi_tiet": "RM mở hồ sơ từ danh sách việc hôm nay",
+   "rm_id": "RM01",
+   "luc": "2026-12-03T08:05:00+07:00"
+  }
+ ],
+ "SME1091": [
+  {
+   "id": 1,
+   "sme_id": "SME1091",
+   "hanh_dong": "xem_ho_so",
+   "chi_tiet": "RM mở hồ sơ từ danh sách việc hôm nay",
+   "rm_id": "RM01",
+   "luc": "2026-12-03T08:05:00+07:00"
+  }
+ ],
+ "SME0007": [
+  {
+   "id": 1,
+   "sme_id": "SME0007",
+   "hanh_dong": "xem_ho_so",
+   "chi_tiet": "RM mở hồ sơ từ danh sách việc hôm nay",
+   "rm_id": "RM01",
+   "luc": "2026-12-03T08:05:00+07:00"
+  }
+ ],
+ "SME0144": [
+  {
+   "id": 1,
+   "sme_id": "SME0144",
+   "hanh_dong": "xem_ho_so",
+   "chi_tiet": "RM mở hồ sơ từ danh sách việc hôm nay",
+   "rm_id": "RM01",
+   "luc": "2026-12-03T08:05:00+07:00"
+  }
+ ]
+}
