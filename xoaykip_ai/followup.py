@@ -26,8 +26,7 @@ def question(ds: Dataset, sme_id: str, message: str, payload: dict, ledger: Ledg
                                                or says_free(message) and not mentions_fee(message))
     fee_said = bool(seen) or fee_is_range(message) or mentions_fee(message)
 
-    src = Source("accounts_payable", bill.bill_id, "ten_nha_cung_cap, con_lai_vnd")
-    ledger.record("hoi.nha_cung_cap", bill.supplier, "", "tên nhà cung cấp của hóa đơn", sources=(src,))
+    src = Source("accounts_payable", bill.bill_id, "con_lai_vnd")
     ledger.record("hoi.ma_hoa_don", bill.bill_id, "", "hóa đơn đang đàm phán", sources=(src,))
     ledger.record("hoi.hoa_don", bill.amount, "VND", "số còn nợ của hóa đơn", sources=(src,))
     asks = []
@@ -41,6 +40,7 @@ def question(ds: Dataset, sme_id: str, message: str, payload: dict, ledger: Ledg
         asks.append("có phụ thu không, nếu có thì mức bao nhiêu")
     elif not asks:
         return None
-    template = ("Chào anh/chị {hoi.nha_cung_cap}, về hóa đơn {hoi.ma_hoa_don} trị giá {hoi.hoa_don:trieu}: "
+    # Không gọi tên nhà cung cấp: API đổi tên thành mã (T014), RM chép gửi đi sẽ thành "Chào anh/chị NCC-…".
+    template = ("Chào anh/chị, về hóa đơn {hoi.ma_hoa_don} trị giá {hoi.hoa_don:trieu}: "
                 + ", và ".join(asks) + " ạ?")
     return guard.render(template, ledger)
