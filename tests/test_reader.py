@@ -217,6 +217,10 @@ class ReaderTest(unittest.TestCase):
         self.assertEqual(r.status, "cho_rm_xac_nhan", r.errors)
         payload, r = self.answered("Hạn mới là 05/01 nha", ngay_gian_them=None, trich_nguyen_van=[])
         self.assertTrue(payload["ngay_gian_them"] > 0 and r.status == "cho_rm_xac_nhan", (payload, r.errors))
+        for msg, status in (("Cho chậm 7 ngày nhưng cộng 1% nhé", "cho_rm_xac_nhan"),
+                            ("Đặt cọc 30% thì cho chậm 7 ngày, thêm 1%", "chuyen_rm")):  # có chữ điều kiện: không bỏ qua
+            _, r = self.answered(msg, loai_tra_loi="dong_y_co_dieu_kien", phu_phi_pct=1)
+            self.assertEqual(r.status, status, (msg, r.errors))
         payload, _ = self.answered("Cho chậm 7 ngày, còn nợ cũ 20 triệu em nhớ trả", trich_nguyen_van=["Cho chậm 7 ngày"])
         self.assertIsNone(payload["phu_phi_pct"])  # số nợ không phải phụ thu
 

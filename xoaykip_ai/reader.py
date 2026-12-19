@@ -149,6 +149,11 @@ def _compute(out: dict, message: str, bill: Bill) -> None:
         (out["phu_phi_pct"], quote), = fees.items()
         quotes.append(quote)
 
+    # "Cho 10 ngày nhưng cộng 1%": mô hình gọi phụ thu là điều kiện nhưng không nêu điều kiện nào.
+    if (out.get("loai_tra_loi") == "dong_y_co_dieu_kien" and not out.get("dieu_kien") and out.get("phu_phi_pct")
+            and not any(k in fold(message) for k in COND)):
+        out["loai_tra_loi"] = "dong_y"
+
 
 def _decision(p: dict) -> tuple:
     """Phần quyết định kế hoạch: đồng ý, từ chối hay hỏi lại; số ngày; phụ thu (lõi coi trống là 0%)."""
