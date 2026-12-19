@@ -1,0 +1,1444 @@
+{
+ "SME0009": {
+  "tien_dau_ky": {
+   "ma": "tien_dau_ky",
+   "gia_tri": 1250000000,
+   "don_vi": "VND",
+   "cong_thuc": "B(0) = tiền khả dụng ngày 03/12/2026",
+   "dau_vao": [],
+   "nguon": [
+    "working_capital_cases[SME0009].tien_kha_dung_vnd"
+   ]
+  },
+  "so_du_thap_nhat": {
+   "ma": "so_du_thap_nhat",
+   "gia_tri": -4960000000,
+   "don_vi": "VND",
+   "cong_thuc": "min B(k), k=1..26; B(k) = B(k−1) + thu(k) − chi(k)",
+   "dau_vao": [
+    "tien_dau_ky"
+   ],
+   "nguon": [
+    "weekly_cashflow_forecast[SME0009].thu_ky_vong_vnd, chi_ky_vong_vnd"
+   ]
+  },
+  "tuan_so_du_thap_nhat": {
+   "ma": "tuan_so_du_thap_nhat",
+   "gia_tri": 4,
+   "don_vi": "tuần",
+   "cong_thuc": "tuần đầu tiên B(k) đạt số dư thấp nhất",
+   "dau_vao": [
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "tuan_am_dau_tien": {
+   "ma": "tuan_am_dau_tien",
+   "gia_tri": 4,
+   "don_vi": "tuần",
+   "cong_thuc": "tuần đầu tiên B(k) < 0 (None nếu không âm)",
+   "dau_vao": [
+    "tien_dau_ky"
+   ],
+   "nguon": [
+    "weekly_cashflow_forecast[SME0009].thu_ky_vong_vnd, chi_ky_vong_vnd"
+   ]
+  },
+  "chi_phi_van_hanh_thang": {
+   "ma": "chi_phi_van_hanh_thang",
+   "gia_tri": 741000000,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vận hành một tháng",
+   "dau_vao": [],
+   "nguon": [
+    "working_capital_cases[SME0009].chi_phi_van_hanh_thang_vnd"
+   ]
+  },
+  "muc_dem_an_toan": {
+   "ma": "muc_dem_an_toan",
+   "gia_tri": 345800000,
+   "don_vi": "VND",
+   "cong_thuc": "max(14/30 × chi phí vận hành tháng, 30.000.000 VND), làm tròn tới nghìn",
+   "dau_vao": [
+    "chi_phi_van_hanh_thang"
+   ],
+   "nguon": []
+  },
+  "thieu_thuc_te": {
+   "ma": "thieu_thuc_te",
+   "gia_tri": 4960000000,
+   "don_vi": "VND",
+   "cong_thuc": "max(0, −số dư thấp nhất): phần âm thật, chưa cộng mức đệm",
+   "dau_vao": [
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "nhu_cau_von": {
+   "ma": "nhu_cau_von",
+   "gia_tri": 5306000000,
+   "don_vi": "VND",
+   "cong_thuc": "làm tròn lên triệu của max(0, mức đệm − số dư thấp nhất)",
+   "dau_vao": [
+    "muc_dem_an_toan",
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "cong_vay.so_tin_hieu": {
+   "ma": "cong_vay.so_tin_hieu",
+   "gia_tri": 0,
+   "don_vi": "tín hiệu",
+   "cong_thuc": "đếm tín hiệu bật trong 5 tín hiệu; khuyên không vay khi từ 2 trở lên",
+   "dau_vao": [],
+   "nguon": [
+    "monthly_financials[SME0009].ebitda_vnd",
+    "working_capital_cases[SME0009].nhom_no_cic, no_qua_han, loi_nhuan_gop_pct, chi_phi_van_hanh_tren_doanh_thu"
+   ]
+  },
+  "tham_chieu.san_pham": {
+   "ma": "tham_chieu.san_pham",
+   "gia_tri": "P-MB-WC",
+   "don_vi": "",
+   "cong_thuc": "sản phẩm điểm cao nhất trong nhóm phủ ≥70% nhu cầu",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-MB-WC].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan"
+   ]
+  },
+  "tham_chieu.so_tien": {
+   "ma": "tham_chieu.so_tien",
+   "gia_tri": 5306000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-MB-WC].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME0009].nguon_tai_tro"
+   ]
+  },
+  "tham_chieu.lai_suat_nam": {
+   "ma": "tham_chieu.lai_suat_nam",
+   "gia_tri": 0.09,
+   "don_vi": "/năm",
+   "cong_thuc": "nội suy dải lãi theo CIC (0,15/0,55/0,85/1), +0,10 nếu dưới 3 năm",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-MB-WC].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME0009].nhom_no_cic, so_nam_hoat_dong"
+   ]
+  },
+  "tham_chieu.ngay_bat_dau_tinh_lai": {
+   "ma": "tham_chieu.ngay_bat_dau_tinh_lai",
+   "gia_tri": "2026-12-08",
+   "don_vi": "",
+   "cong_thuc": "ngày giải ngân (hoặc ngày rút vốn đúng hạn)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "tham_chieu.so_ngay_dung_von": {
+   "ma": "tham_chieu.so_ngay_dung_von",
+   "gia_tri": 58,
+   "don_vi": "ngày",
+   "cong_thuc": "max(7, ngày nguồn trả về − ngày bắt đầu tính lãi)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "tham_chieu.chi_phi_von": {
+   "ma": "tham_chieu.chi_phi_von",
+   "gia_tri": 94454068,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [
+    "tham_chieu.so_tien",
+    "tham_chieu.lai_suat_nam",
+    "tham_chieu.so_ngay_dung_von"
+   ],
+   "nguon": []
+  },
+  "rut_dung_ngay.san_pham": {
+   "ma": "rut_dung_ngay.san_pham",
+   "gia_tri": "P-MB-WC",
+   "don_vi": "",
+   "cong_thuc": "sản phẩm điểm cao nhất trong nhóm phủ ≥70% nhu cầu",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-MB-WC].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan"
+   ]
+  },
+  "rut_dung_ngay.so_tien": {
+   "ma": "rut_dung_ngay.so_tien",
+   "gia_tri": 5306000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-MB-WC].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME0009].nguon_tai_tro"
+   ]
+  },
+  "rut_dung_ngay.lai_suat_nam": {
+   "ma": "rut_dung_ngay.lai_suat_nam",
+   "gia_tri": 0.09,
+   "don_vi": "/năm",
+   "cong_thuc": "nội suy dải lãi theo CIC (0,15/0,55/0,85/1), +0,10 nếu dưới 3 năm",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-MB-WC].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME0009].nhom_no_cic, so_nam_hoat_dong"
+   ]
+  },
+  "rut_dung_ngay.ngay_bat_dau_tinh_lai": {
+   "ma": "rut_dung_ngay.ngay_bat_dau_tinh_lai",
+   "gia_tri": "2026-12-24",
+   "don_vi": "",
+   "cong_thuc": "ngày giải ngân (hoặc ngày rút vốn đúng hạn)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "rut_dung_ngay.so_ngay_dung_von": {
+   "ma": "rut_dung_ngay.so_ngay_dung_von",
+   "gia_tri": 42,
+   "don_vi": "ngày",
+   "cong_thuc": "max(7, ngày nguồn trả về − ngày bắt đầu tính lãi)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "rut_dung_ngay.chi_phi_von": {
+   "ma": "rut_dung_ngay.chi_phi_von",
+   "gia_tri": 73520808,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [
+    "rut_dung_ngay.so_tien",
+    "rut_dung_ngay.lai_suat_nam",
+    "rut_dung_ngay.so_ngay_dung_von"
+   ],
+   "nguon": []
+  },
+  "rut_dung_ngay.ngay_can_tien": {
+   "ma": "rut_dung_ngay.ngay_can_tien",
+   "gia_tri": "2026-12-24",
+   "don_vi": "",
+   "cong_thuc": "đầu tuần đầu tiên số dư cuối tuần dưới mức an toàn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "rut_dung_ngay.tiet_kiem": {
+   "ma": "rut_dung_ngay.tiet_kiem",
+   "gia_tri": 20933260,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vốn tham chiếu (lãi từ ngày giải ngân) − chi phí vốn khi rút đúng ngày cần tiền",
+   "dau_vao": [
+    "tham_chieu.chi_phi_von",
+    "rut_dung_ngay.chi_phi_von"
+   ],
+   "nguon": []
+  },
+  "dam_phan.hoa_don": {
+   "ma": "dam_phan.hoa_don",
+   "gia_tri": 5780000000,
+   "don_vi": "VND",
+   "cong_thuc": "hóa đơn nhà cung cấp đang đàm phán",
+   "dau_vao": [],
+   "nguon": [
+    "accounts_payable[AP-SME0009-0037].con_lai_vnd, han_thanh_toan"
+   ]
+  },
+  "dam_phan.ngay_gian": {
+   "ma": "dam_phan.ngay_gian",
+   "gia_tri": 30,
+   "don_vi": "ngày",
+   "cong_thuc": "số ngày nhà cung cấp đề nghị giãn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "dam_phan.phu_thu": {
+   "ma": "dam_phan.phu_thu",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "giá trị hóa đơn × phụ thu %",
+   "dau_vao": [
+    "dam_phan.hoa_don"
+   ],
+   "nguon": []
+  },
+  "dam_phan.chi_phi_vay_khong_gian": {
+   "ma": "dam_phan.chi_phi_vay_khong_gian",
+   "gia_tri": 73520808,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vay rút đúng ngày nếu không giãn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "dam_phan.chi_phi_vay_sau_gian": {
+   "ma": "dam_phan.chi_phi_vay_sau_gian",
+   "gia_tri": 1700433,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vay rút đúng ngày sau khi giãn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "dam_phan.bien_gop_lo_hang": {
+   "ma": "dam_phan.bien_gop_lo_hang",
+   "gia_tri": 2720000000,
+   "don_vi": "VND",
+   "cong_thuc": "giá trị hóa đơn × g / (1 − g)",
+   "dau_vao": [
+    "dam_phan.hoa_don"
+   ],
+   "nguon": [
+    "working_capital_cases[SME0009].loi_nhuan_gop_pct"
+   ]
+  },
+  "dam_phan.gia_tran": {
+   "ma": "dam_phan.gia_tran",
+   "gia_tri": 71820375,
+   "don_vi": "VND",
+   "cong_thuc": "min(chi phí vay không giãn − sau giãn, biên gộp lô − sau giãn) nếu còn kênh kịp; không còn kênh kịp thì biên gộp lô − sau giãn; tối thiểu 0. Chỉ dùng nội bộ",
+   "dau_vao": [
+    "dam_phan.chi_phi_vay_khong_gian",
+    "dam_phan.chi_phi_vay_sau_gian",
+    "dam_phan.bien_gop_lo_hang"
+   ],
+   "nguon": []
+  },
+  "dam_phan.gia_tran_lai_nam": {
+   "ma": "dam_phan.gia_tran_lai_nam",
+   "gia_tri": 15.31,
+   "don_vi": "%/năm",
+   "cong_thuc": "s/(1−s) × 365/d",
+   "dau_vao": [
+    "dam_phan.gia_tran",
+    "dam_phan.ngay_gian"
+   ],
+   "nguon": []
+  },
+  "xin_gian.so_ngay": {
+   "ma": "xin_gian.so_ngay",
+   "gia_tri": 30,
+   "don_vi": "ngày",
+   "cong_thuc": "câu xin mặc định",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "xin_gian.ngay_moi": {
+   "ma": "xin_gian.ngay_moi",
+   "gia_tri": "2027-01-24",
+   "don_vi": "",
+   "cong_thuc": "max(hạn cũ, 03/12/2026) + số ngày xin",
+   "dau_vao": [
+    "xin_gian.so_ngay"
+   ],
+   "nguon": []
+  },
+  "xin_gian.muc_lui": {
+   "ma": "xin_gian.muc_lui",
+   "gia_tri": 0,
+   "don_vi": "%",
+   "cong_thuc": "min(0,5%, giá trần của 30 ngày), làm tròn xuống 0,1%",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.P-MB-WC.tong_chi_phi": {
+   "ma": "pa.P-MB-WC.tong_chi_phi",
+   "gia_tri": 94454068,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-MB-WC].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_chitiet"
+   ]
+  },
+  "pa.P-MB-WC.so_tien": {
+   "ma": "pa.P-MB-WC.so_tien",
+   "gia_tri": 5306000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.P-VPB-LIMIT.tong_chi_phi": {
+   "ma": "pa.P-VPB-LIMIT.tong_chi_phi",
+   "gia_tri": 103401584,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-LIMIT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_chitiet"
+   ]
+  },
+  "pa.P-VPB-LIMIT.so_tien": {
+   "ma": "pa.P-VPB-LIMIT.so_tien",
+   "gia_tri": 5306000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.P-VCB-OD.tong_chi_phi": {
+   "ma": "pa.P-VCB-OD.tong_chi_phi",
+   "gia_tri": 126835205,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VCB-OD].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_chitiet"
+   ]
+  },
+  "pa.P-VCB-OD.so_tien": {
+   "ma": "pa.P-VCB-OD.so_tien",
+   "gia_tri": 5306000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.GN-30.tong_chi_phi": {
+   "ma": "pa.GN-30.tong_chi_phi",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "không mất phí khi nhà cung cấp đồng ý không phụ thu",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.GN-30.so_tien": {
+   "ma": "pa.GN-30.so_tien",
+   "gia_tri": 5780000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền đề nghị giãn hoặc thu sớm",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.TT-AR.tong_chi_phi": {
+   "ma": "pa.TT-AR.tong_chi_phi",
+   "gia_tri": 12000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × chiết khấu 0,8%",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.TT-AR.so_tien": {
+   "ma": "pa.TT-AR.so_tien",
+   "gia_tri": 1500000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền đề nghị giãn hoặc thu sớm",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "khuyen_nghi.so_tien": {
+   "ma": "khuyen_nghi.so_tien",
+   "gia_tri": 5306000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền vay đề xuất theo phương án xếp hạng 1",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-MB-WC].han_muc_toi_da_vnd"
+   ]
+  },
+  "khuyen_nghi.tong_chi_phi": {
+   "ma": "khuyen_nghi.tong_chi_phi",
+   "gia_tri": 73520808,
+   "don_vi": "VND",
+   "cong_thuc": "tổng chi phí vốn của phương án đề xuất",
+   "dau_vao": [
+    "khuyen_nghi.so_tien"
+   ],
+   "nguon": []
+  },
+  "khuyen_nghi.ngay_tien_ve": {
+   "ma": "khuyen_nghi.ngay_tien_ve",
+   "gia_tri": "2026-12-10",
+   "don_vi": "",
+   "cong_thuc": "ngày tiền về nếu nộp hồ sơ hôm nay theo cách đếm mặc định",
+   "dau_vao": [],
+   "nguon": []
+  }
+ },
+ "SME1091": {
+  "tien_dau_ky": {
+   "ma": "tien_dau_ky",
+   "gia_tri": 620000000,
+   "don_vi": "VND",
+   "cong_thuc": "B(0) = tiền khả dụng ngày 03/12/2026",
+   "dau_vao": [],
+   "nguon": [
+    "working_capital_cases[SME1091].tien_kha_dung_vnd"
+   ]
+  },
+  "so_du_thap_nhat": {
+   "ma": "so_du_thap_nhat",
+   "gia_tri": -3158000000,
+   "don_vi": "VND",
+   "cong_thuc": "min B(k), k=1..26; B(k) = B(k−1) + thu(k) − chi(k)",
+   "dau_vao": [
+    "tien_dau_ky"
+   ],
+   "nguon": [
+    "weekly_cashflow_forecast[SME1091].thu_ky_vong_vnd, chi_ky_vong_vnd"
+   ]
+  },
+  "tuan_so_du_thap_nhat": {
+   "ma": "tuan_so_du_thap_nhat",
+   "gia_tri": 3,
+   "don_vi": "tuần",
+   "cong_thuc": "tuần đầu tiên B(k) đạt số dư thấp nhất",
+   "dau_vao": [
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "tuan_am_dau_tien": {
+   "ma": "tuan_am_dau_tien",
+   "gia_tri": 3,
+   "don_vi": "tuần",
+   "cong_thuc": "tuần đầu tiên B(k) < 0 (None nếu không âm)",
+   "dau_vao": [
+    "tien_dau_ky"
+   ],
+   "nguon": [
+    "weekly_cashflow_forecast[SME1091].thu_ky_vong_vnd, chi_ky_vong_vnd"
+   ]
+  },
+  "chi_phi_van_hanh_thang": {
+   "ma": "chi_phi_van_hanh_thang",
+   "gia_tri": 1879000000,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vận hành một tháng",
+   "dau_vao": [],
+   "nguon": [
+    "working_capital_cases[SME1091].chi_phi_van_hanh_thang_vnd"
+   ]
+  },
+  "muc_dem_an_toan": {
+   "ma": "muc_dem_an_toan",
+   "gia_tri": 876867000,
+   "don_vi": "VND",
+   "cong_thuc": "max(14/30 × chi phí vận hành tháng, 30.000.000 VND), làm tròn tới nghìn",
+   "dau_vao": [
+    "chi_phi_van_hanh_thang"
+   ],
+   "nguon": []
+  },
+  "thieu_thuc_te": {
+   "ma": "thieu_thuc_te",
+   "gia_tri": 3158000000,
+   "don_vi": "VND",
+   "cong_thuc": "max(0, −số dư thấp nhất): phần âm thật, chưa cộng mức đệm",
+   "dau_vao": [
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "nhu_cau_von": {
+   "ma": "nhu_cau_von",
+   "gia_tri": 4035000000,
+   "don_vi": "VND",
+   "cong_thuc": "làm tròn lên triệu của max(0, mức đệm − số dư thấp nhất)",
+   "dau_vao": [
+    "muc_dem_an_toan",
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "cong_vay.so_tin_hieu": {
+   "ma": "cong_vay.so_tin_hieu",
+   "gia_tri": 1,
+   "don_vi": "tín hiệu",
+   "cong_thuc": "đếm tín hiệu bật trong 5 tín hiệu; khuyên không vay khi từ 2 trở lên",
+   "dau_vao": [],
+   "nguon": [
+    "monthly_financials[SME1091].ebitda_vnd",
+    "working_capital_cases[SME1091].nhom_no_cic, no_qua_han, loi_nhuan_gop_pct, chi_phi_van_hanh_tren_doanh_thu"
+   ]
+  },
+  "tham_chieu.san_pham": {
+   "ma": "tham_chieu.san_pham",
+   "gia_tri": "P-VPB-FACT",
+   "don_vi": "",
+   "cong_thuc": "sản phẩm điểm cao nhất trong nhóm phủ ≥70% nhu cầu",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-FACT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan"
+   ]
+  },
+  "tham_chieu.so_tien": {
+   "ma": "tham_chieu.so_tien",
+   "gia_tri": 4035000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-FACT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME1091].nguon_tai_tro"
+   ]
+  },
+  "tham_chieu.lai_suat_nam": {
+   "ma": "tham_chieu.lai_suat_nam",
+   "gia_tri": 0.08800000000000001,
+   "don_vi": "/năm",
+   "cong_thuc": "nội suy dải lãi theo CIC (0,15/0,55/0,85/1), +0,10 nếu dưới 3 năm",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-FACT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME1091].nhom_no_cic, so_nam_hoat_dong"
+   ]
+  },
+  "tham_chieu.ngay_bat_dau_tinh_lai": {
+   "ma": "tham_chieu.ngay_bat_dau_tinh_lai",
+   "gia_tri": "2026-12-07",
+   "don_vi": "",
+   "cong_thuc": "ngày giải ngân (hoặc ngày rút vốn đúng hạn)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "tham_chieu.so_ngay_dung_von": {
+   "ma": "tham_chieu.so_ngay_dung_von",
+   "gia_tri": 80,
+   "don_vi": "ngày",
+   "cong_thuc": "max(7, ngày nguồn trả về − ngày bắt đầu tính lãi)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "tham_chieu.chi_phi_von": {
+   "ma": "tham_chieu.chi_phi_von",
+   "gia_tri": 87913253,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [
+    "tham_chieu.so_tien",
+    "tham_chieu.lai_suat_nam",
+    "tham_chieu.so_ngay_dung_von"
+   ],
+   "nguon": []
+  },
+  "rut_dung_ngay.san_pham": {
+   "ma": "rut_dung_ngay.san_pham",
+   "gia_tri": "P-VPB-FACT",
+   "don_vi": "",
+   "cong_thuc": "sản phẩm điểm cao nhất trong nhóm phủ ≥70% nhu cầu",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-FACT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan"
+   ]
+  },
+  "rut_dung_ngay.so_tien": {
+   "ma": "rut_dung_ngay.so_tien",
+   "gia_tri": 4035000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-FACT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME1091].nguon_tai_tro"
+   ]
+  },
+  "rut_dung_ngay.lai_suat_nam": {
+   "ma": "rut_dung_ngay.lai_suat_nam",
+   "gia_tri": 0.08800000000000001,
+   "don_vi": "/năm",
+   "cong_thuc": "nội suy dải lãi theo CIC (0,15/0,55/0,85/1), +0,10 nếu dưới 3 năm",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-FACT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME1091].nhom_no_cic, so_nam_hoat_dong"
+   ]
+  },
+  "rut_dung_ngay.ngay_bat_dau_tinh_lai": {
+   "ma": "rut_dung_ngay.ngay_bat_dau_tinh_lai",
+   "gia_tri": "2026-12-07",
+   "don_vi": "",
+   "cong_thuc": "ngày giải ngân (hoặc ngày rút vốn đúng hạn)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "rut_dung_ngay.so_ngay_dung_von": {
+   "ma": "rut_dung_ngay.so_ngay_dung_von",
+   "gia_tri": 80,
+   "don_vi": "ngày",
+   "cong_thuc": "max(7, ngày nguồn trả về − ngày bắt đầu tính lãi)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "rut_dung_ngay.chi_phi_von": {
+   "ma": "rut_dung_ngay.chi_phi_von",
+   "gia_tri": 87913253,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [
+    "rut_dung_ngay.so_tien",
+    "rut_dung_ngay.lai_suat_nam",
+    "rut_dung_ngay.so_ngay_dung_von"
+   ],
+   "nguon": []
+  },
+  "rut_dung_ngay.ngay_can_tien": {
+   "ma": "rut_dung_ngay.ngay_can_tien",
+   "gia_tri": "2026-12-03",
+   "don_vi": "",
+   "cong_thuc": "đầu tuần đầu tiên số dư cuối tuần dưới mức an toàn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "rut_dung_ngay.tiet_kiem": {
+   "ma": "rut_dung_ngay.tiet_kiem",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vốn tham chiếu (lãi từ ngày giải ngân) − chi phí vốn khi rút đúng ngày cần tiền",
+   "dau_vao": [
+    "tham_chieu.chi_phi_von",
+    "rut_dung_ngay.chi_phi_von"
+   ],
+   "nguon": []
+  },
+  "dam_phan.hoa_don": {
+   "ma": "dam_phan.hoa_don",
+   "gia_tri": 3400000000,
+   "don_vi": "VND",
+   "cong_thuc": "hóa đơn nhà cung cấp đang đàm phán",
+   "dau_vao": [],
+   "nguon": [
+    "accounts_payable[AP-SME1091-0018].con_lai_vnd, han_thanh_toan"
+   ]
+  },
+  "dam_phan.ngay_gian": {
+   "ma": "dam_phan.ngay_gian",
+   "gia_tri": 30,
+   "don_vi": "ngày",
+   "cong_thuc": "số ngày nhà cung cấp đề nghị giãn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "dam_phan.phu_thu": {
+   "ma": "dam_phan.phu_thu",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "giá trị hóa đơn × phụ thu %",
+   "dau_vao": [
+    "dam_phan.hoa_don"
+   ],
+   "nguon": []
+  },
+  "dam_phan.chi_phi_vay_khong_gian": {
+   "ma": "dam_phan.chi_phi_vay_khong_gian",
+   "gia_tri": 87913253,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vay rút đúng ngày nếu không giãn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "dam_phan.chi_phi_vay_sau_gian": {
+   "ma": "dam_phan.chi_phi_vay_sau_gian",
+   "gia_tri": 36537925,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vay rút đúng ngày sau khi giãn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "dam_phan.bien_gop_lo_hang": {
+   "ma": "dam_phan.bien_gop_lo_hang",
+   "gia_tri": 958974359,
+   "don_vi": "VND",
+   "cong_thuc": "giá trị hóa đơn × g / (1 − g)",
+   "dau_vao": [
+    "dam_phan.hoa_don"
+   ],
+   "nguon": [
+    "working_capital_cases[SME1091].loi_nhuan_gop_pct"
+   ]
+  },
+  "dam_phan.gia_tran": {
+   "ma": "dam_phan.gia_tran",
+   "gia_tri": 51375328,
+   "don_vi": "VND",
+   "cong_thuc": "min(chi phí vay không giãn − sau giãn, biên gộp lô − sau giãn) nếu còn kênh kịp; không còn kênh kịp thì biên gộp lô − sau giãn; tối thiểu 0. Chỉ dùng nội bộ",
+   "dau_vao": [
+    "dam_phan.chi_phi_vay_khong_gian",
+    "dam_phan.chi_phi_vay_sau_gian",
+    "dam_phan.bien_gop_lo_hang"
+   ],
+   "nguon": []
+  },
+  "dam_phan.gia_tran_lai_nam": {
+   "ma": "dam_phan.gia_tran_lai_nam",
+   "gia_tri": 18.67,
+   "don_vi": "%/năm",
+   "cong_thuc": "s/(1−s) × 365/d",
+   "dau_vao": [
+    "dam_phan.gia_tran",
+    "dam_phan.ngay_gian"
+   ],
+   "nguon": []
+  },
+  "xin_gian.so_ngay": {
+   "ma": "xin_gian.so_ngay",
+   "gia_tri": 30,
+   "don_vi": "ngày",
+   "cong_thuc": "câu xin mặc định",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "xin_gian.ngay_moi": {
+   "ma": "xin_gian.ngay_moi",
+   "gia_tri": "2027-01-17",
+   "don_vi": "",
+   "cong_thuc": "max(hạn cũ, 03/12/2026) + số ngày xin",
+   "dau_vao": [
+    "xin_gian.so_ngay"
+   ],
+   "nguon": []
+  },
+  "xin_gian.muc_lui": {
+   "ma": "xin_gian.muc_lui",
+   "gia_tri": 0,
+   "don_vi": "%",
+   "cong_thuc": "min(0,5%, giá trần của 30 ngày), làm tròn xuống 0,1%",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.P-VPB-FACT.tong_chi_phi": {
+   "ma": "pa.P-VPB-FACT.tong_chi_phi",
+   "gia_tri": 87913253,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-FACT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_chitiet"
+   ]
+  },
+  "pa.P-VPB-FACT.so_tien": {
+   "ma": "pa.P-VPB-FACT.so_tien",
+   "gia_tri": 4035000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.P-VPB-OD-HDDT.tong_chi_phi": {
+   "ma": "pa.P-VPB-OD-HDDT.tong_chi_phi",
+   "gia_tri": 97470123,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-OD-HDDT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_chitiet"
+   ]
+  },
+  "pa.P-VPB-OD-HDDT.so_tien": {
+   "ma": "pa.P-VPB-OD-HDDT.so_tien",
+   "gia_tri": 4035000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.GN-30.tong_chi_phi": {
+   "ma": "pa.GN-30.tong_chi_phi",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "không mất phí khi nhà cung cấp đồng ý không phụ thu",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.GN-30.so_tien": {
+   "ma": "pa.GN-30.so_tien",
+   "gia_tri": 3400000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền đề nghị giãn hoặc thu sớm",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.TT-AR.tong_chi_phi": {
+   "ma": "pa.TT-AR.tong_chi_phi",
+   "gia_tri": 33600000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × chiết khấu 0,8%",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.TT-AR.so_tien": {
+   "ma": "pa.TT-AR.so_tien",
+   "gia_tri": 4200000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền đề nghị giãn hoặc thu sớm",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "khuyen_nghi.so_tien": {
+   "ma": "khuyen_nghi.so_tien",
+   "gia_tri": 4035000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền vay đề xuất theo phương án xếp hạng 1",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-FACT].han_muc_toi_da_vnd"
+   ]
+  },
+  "khuyen_nghi.tong_chi_phi": {
+   "ma": "khuyen_nghi.tong_chi_phi",
+   "gia_tri": 87913253,
+   "don_vi": "VND",
+   "cong_thuc": "tổng chi phí vốn của phương án đề xuất",
+   "dau_vao": [
+    "khuyen_nghi.so_tien"
+   ],
+   "nguon": []
+  },
+  "khuyen_nghi.ngay_tien_ve": {
+   "ma": "khuyen_nghi.ngay_tien_ve",
+   "gia_tri": "2026-12-09",
+   "don_vi": "",
+   "cong_thuc": "ngày tiền về nếu nộp hồ sơ hôm nay theo cách đếm mặc định",
+   "dau_vao": [],
+   "nguon": []
+  }
+ },
+ "SME0007": {
+  "tien_dau_ky": {
+   "ma": "tien_dau_ky",
+   "gia_tri": 150000000,
+   "don_vi": "VND",
+   "cong_thuc": "B(0) = tiền khả dụng ngày 03/12/2026",
+   "dau_vao": [],
+   "nguon": [
+    "working_capital_cases[SME0007].tien_kha_dung_vnd"
+   ]
+  },
+  "so_du_thap_nhat": {
+   "ma": "so_du_thap_nhat",
+   "gia_tri": -1240000000,
+   "don_vi": "VND",
+   "cong_thuc": "min B(k), k=1..26; B(k) = B(k−1) + thu(k) − chi(k)",
+   "dau_vao": [
+    "tien_dau_ky"
+   ],
+   "nguon": [
+    "weekly_cashflow_forecast[SME0007].thu_ky_vong_vnd, chi_ky_vong_vnd"
+   ]
+  },
+  "tuan_so_du_thap_nhat": {
+   "ma": "tuan_so_du_thap_nhat",
+   "gia_tri": 2,
+   "don_vi": "tuần",
+   "cong_thuc": "tuần đầu tiên B(k) đạt số dư thấp nhất",
+   "dau_vao": [
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "tuan_am_dau_tien": {
+   "ma": "tuan_am_dau_tien",
+   "gia_tri": 2,
+   "don_vi": "tuần",
+   "cong_thuc": "tuần đầu tiên B(k) < 0 (None nếu không âm)",
+   "dau_vao": [
+    "tien_dau_ky"
+   ],
+   "nguon": [
+    "weekly_cashflow_forecast[SME0007].thu_ky_vong_vnd, chi_ky_vong_vnd"
+   ]
+  },
+  "chi_phi_van_hanh_thang": {
+   "ma": "chi_phi_van_hanh_thang",
+   "gia_tri": 180000000,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vận hành một tháng",
+   "dau_vao": [],
+   "nguon": [
+    "working_capital_cases[SME0007].chi_phi_van_hanh_thang_vnd"
+   ]
+  },
+  "muc_dem_an_toan": {
+   "ma": "muc_dem_an_toan",
+   "gia_tri": 84000000,
+   "don_vi": "VND",
+   "cong_thuc": "max(14/30 × chi phí vận hành tháng, 30.000.000 VND), làm tròn tới nghìn",
+   "dau_vao": [
+    "chi_phi_van_hanh_thang"
+   ],
+   "nguon": []
+  },
+  "thieu_thuc_te": {
+   "ma": "thieu_thuc_te",
+   "gia_tri": 1240000000,
+   "don_vi": "VND",
+   "cong_thuc": "max(0, −số dư thấp nhất): phần âm thật, chưa cộng mức đệm",
+   "dau_vao": [
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "nhu_cau_von": {
+   "ma": "nhu_cau_von",
+   "gia_tri": 1324000000,
+   "don_vi": "VND",
+   "cong_thuc": "làm tròn lên triệu của max(0, mức đệm − số dư thấp nhất)",
+   "dau_vao": [
+    "muc_dem_an_toan",
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "cong_vay.so_tin_hieu": {
+   "ma": "cong_vay.so_tin_hieu",
+   "gia_tri": 3,
+   "don_vi": "tín hiệu",
+   "cong_thuc": "đếm tín hiệu bật trong 5 tín hiệu; khuyên không vay khi từ 2 trở lên",
+   "dau_vao": [],
+   "nguon": [
+    "monthly_financials[SME0007].ebitda_vnd",
+    "working_capital_cases[SME0007].nhom_no_cic, no_qua_han, loi_nhuan_gop_pct, chi_phi_van_hanh_tren_doanh_thu"
+   ]
+  },
+  "rut_dung_ngay.tiet_kiem": {
+   "ma": "rut_dung_ngay.tiet_kiem",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "không có khoản vay nên không có chênh lệch chi phí vốn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.GN-30.tong_chi_phi": {
+   "ma": "pa.GN-30.tong_chi_phi",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "không mất phí khi nhà cung cấp đồng ý không phụ thu",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.GN-30.so_tien": {
+   "ma": "pa.GN-30.so_tien",
+   "gia_tri": 1150000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền đề nghị giãn hoặc thu sớm",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.TT-AR.tong_chi_phi": {
+   "ma": "pa.TT-AR.tong_chi_phi",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × chiết khấu 0,8%",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.TT-AR.so_tien": {
+   "ma": "pa.TT-AR.so_tien",
+   "gia_tri": 60000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền đề nghị giãn hoặc thu sớm",
+   "dau_vao": [],
+   "nguon": []
+  }
+ },
+ "SME0144": {
+  "tien_dau_ky": {
+   "ma": "tien_dau_ky",
+   "gia_tri": 180000000,
+   "don_vi": "VND",
+   "cong_thuc": "B(0) = tiền khả dụng ngày 03/12/2026",
+   "dau_vao": [],
+   "nguon": [
+    "working_capital_cases[SME0144].tien_kha_dung_vnd"
+   ]
+  },
+  "so_du_thap_nhat": {
+   "ma": "so_du_thap_nhat",
+   "gia_tri": -507333000,
+   "don_vi": "VND",
+   "cong_thuc": "min B(k), k=1..26; B(k) = B(k−1) + thu(k) − chi(k)",
+   "dau_vao": [
+    "tien_dau_ky"
+   ],
+   "nguon": [
+    "weekly_cashflow_forecast[SME0144].thu_ky_vong_vnd, chi_ky_vong_vnd"
+   ]
+  },
+  "tuan_so_du_thap_nhat": {
+   "ma": "tuan_so_du_thap_nhat",
+   "gia_tri": 2,
+   "don_vi": "tuần",
+   "cong_thuc": "tuần đầu tiên B(k) đạt số dư thấp nhất",
+   "dau_vao": [
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "tuan_am_dau_tien": {
+   "ma": "tuan_am_dau_tien",
+   "gia_tri": 2,
+   "don_vi": "tuần",
+   "cong_thuc": "tuần đầu tiên B(k) < 0 (None nếu không âm)",
+   "dau_vao": [
+    "tien_dau_ky"
+   ],
+   "nguon": [
+    "weekly_cashflow_forecast[SME0144].thu_ky_vong_vnd, chi_ky_vong_vnd"
+   ]
+  },
+  "chi_phi_van_hanh_thang": {
+   "ma": "chi_phi_van_hanh_thang",
+   "gia_tri": 220000000,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vận hành một tháng",
+   "dau_vao": [],
+   "nguon": [
+    "working_capital_cases[SME0144].chi_phi_van_hanh_thang_vnd"
+   ]
+  },
+  "muc_dem_an_toan": {
+   "ma": "muc_dem_an_toan",
+   "gia_tri": 102667000,
+   "don_vi": "VND",
+   "cong_thuc": "max(14/30 × chi phí vận hành tháng, 30.000.000 VND), làm tròn tới nghìn",
+   "dau_vao": [
+    "chi_phi_van_hanh_thang"
+   ],
+   "nguon": []
+  },
+  "thieu_thuc_te": {
+   "ma": "thieu_thuc_te",
+   "gia_tri": 507333000,
+   "don_vi": "VND",
+   "cong_thuc": "max(0, −số dư thấp nhất): phần âm thật, chưa cộng mức đệm",
+   "dau_vao": [
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "nhu_cau_von": {
+   "ma": "nhu_cau_von",
+   "gia_tri": 610000000,
+   "don_vi": "VND",
+   "cong_thuc": "làm tròn lên triệu của max(0, mức đệm − số dư thấp nhất)",
+   "dau_vao": [
+    "muc_dem_an_toan",
+    "so_du_thap_nhat"
+   ],
+   "nguon": []
+  },
+  "cong_vay.so_tin_hieu": {
+   "ma": "cong_vay.so_tin_hieu",
+   "gia_tri": 1,
+   "don_vi": "tín hiệu",
+   "cong_thuc": "đếm tín hiệu bật trong 5 tín hiệu; khuyên không vay khi từ 2 trở lên",
+   "dau_vao": [],
+   "nguon": [
+    "monthly_financials[SME0144].ebitda_vnd",
+    "working_capital_cases[SME0144].nhom_no_cic, no_qua_han, loi_nhuan_gop_pct, chi_phi_van_hanh_tren_doanh_thu"
+   ]
+  },
+  "tham_chieu.san_pham": {
+   "ma": "tham_chieu.san_pham",
+   "gia_tri": "P-NV-FAST",
+   "don_vi": "",
+   "cong_thuc": "sản phẩm điểm cao nhất trong nhóm phủ ≥70% nhu cầu",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-NV-FAST].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan"
+   ]
+  },
+  "tham_chieu.so_tien": {
+   "ma": "tham_chieu.so_tien",
+   "gia_tri": 610000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-NV-FAST].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME0144].nguon_tai_tro"
+   ]
+  },
+  "tham_chieu.lai_suat_nam": {
+   "ma": "tham_chieu.lai_suat_nam",
+   "gia_tri": 0.22,
+   "don_vi": "/năm",
+   "cong_thuc": "nội suy dải lãi theo CIC (0,15/0,55/0,85/1), +0,10 nếu dưới 3 năm",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-NV-FAST].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME0144].nhom_no_cic, so_nam_hoat_dong"
+   ]
+  },
+  "tham_chieu.ngay_bat_dau_tinh_lai": {
+   "ma": "tham_chieu.ngay_bat_dau_tinh_lai",
+   "gia_tri": "2026-12-10",
+   "don_vi": "",
+   "cong_thuc": "ngày giải ngân (hoặc ngày rút vốn đúng hạn)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "tham_chieu.so_ngay_dung_von": {
+   "ma": "tham_chieu.so_ngay_dung_von",
+   "gia_tri": 28,
+   "don_vi": "ngày",
+   "cong_thuc": "max(7, ngày nguồn trả về − ngày bắt đầu tính lãi)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "tham_chieu.chi_phi_von": {
+   "ma": "tham_chieu.chi_phi_von",
+   "gia_tri": 16394795,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [
+    "tham_chieu.so_tien",
+    "tham_chieu.lai_suat_nam",
+    "tham_chieu.so_ngay_dung_von"
+   ],
+   "nguon": []
+  },
+  "rut_dung_ngay.san_pham": {
+   "ma": "rut_dung_ngay.san_pham",
+   "gia_tri": "P-VPB-OD-HDDT",
+   "don_vi": "",
+   "cong_thuc": "sản phẩm điểm cao nhất trong nhóm phủ ≥70% nhu cầu",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-OD-HDDT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan"
+   ]
+  },
+  "rut_dung_ngay.so_tien": {
+   "ma": "rut_dung_ngay.so_tien",
+   "gia_tri": 610000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-OD-HDDT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME0144].nguon_tai_tro"
+   ]
+  },
+  "rut_dung_ngay.lai_suat_nam": {
+   "ma": "rut_dung_ngay.lai_suat_nam",
+   "gia_tri": 0.13,
+   "don_vi": "/năm",
+   "cong_thuc": "nội suy dải lãi theo CIC (0,15/0,55/0,85/1), +0,10 nếu dưới 3 năm",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-OD-HDDT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_pct, so_ngay_giai_ngan",
+    "working_capital_cases[SME0144].nhom_no_cic, so_nam_hoat_dong"
+   ]
+  },
+  "rut_dung_ngay.ngay_bat_dau_tinh_lai": {
+   "ma": "rut_dung_ngay.ngay_bat_dau_tinh_lai",
+   "gia_tri": "2026-12-13",
+   "don_vi": "",
+   "cong_thuc": "ngày giải ngân (hoặc ngày rút vốn đúng hạn)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "rut_dung_ngay.so_ngay_dung_von": {
+   "ma": "rut_dung_ngay.so_ngay_dung_von",
+   "gia_tri": 25,
+   "don_vi": "ngày",
+   "cong_thuc": "max(7, ngày nguồn trả về − ngày bắt đầu tính lãi)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "rut_dung_ngay.chi_phi_von": {
+   "ma": "rut_dung_ngay.chi_phi_von",
+   "gia_tri": 7261507,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [
+    "rut_dung_ngay.so_tien",
+    "rut_dung_ngay.lai_suat_nam",
+    "rut_dung_ngay.so_ngay_dung_von"
+   ],
+   "nguon": []
+  },
+  "rut_dung_ngay.ngay_can_tien": {
+   "ma": "rut_dung_ngay.ngay_can_tien",
+   "gia_tri": "2026-12-10",
+   "don_vi": "",
+   "cong_thuc": "đầu tuần đầu tiên số dư cuối tuần dưới mức an toàn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "rut_dung_ngay.tiet_kiem": {
+   "ma": "rut_dung_ngay.tiet_kiem",
+   "gia_tri": 9133288,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vốn tham chiếu (lãi từ ngày giải ngân) − chi phí vốn khi rút đúng ngày cần tiền",
+   "dau_vao": [
+    "tham_chieu.chi_phi_von",
+    "rut_dung_ngay.chi_phi_von"
+   ],
+   "nguon": []
+  },
+  "dam_phan.hoa_don": {
+   "ma": "dam_phan.hoa_don",
+   "gia_tri": 2400000000,
+   "don_vi": "VND",
+   "cong_thuc": "hóa đơn nhà cung cấp đang đàm phán",
+   "dau_vao": [],
+   "nguon": [
+    "accounts_payable[AP-SME0144-0035].con_lai_vnd, han_thanh_toan"
+   ]
+  },
+  "dam_phan.ngay_gian": {
+   "ma": "dam_phan.ngay_gian",
+   "gia_tri": 30,
+   "don_vi": "ngày",
+   "cong_thuc": "số ngày nhà cung cấp đề nghị giãn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "dam_phan.phu_thu": {
+   "ma": "dam_phan.phu_thu",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "giá trị hóa đơn × phụ thu %",
+   "dau_vao": [
+    "dam_phan.hoa_don"
+   ],
+   "nguon": []
+  },
+  "dam_phan.chi_phi_vay_khong_gian": {
+   "ma": "dam_phan.chi_phi_vay_khong_gian",
+   "gia_tri": 7261507,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vay rút đúng ngày nếu không giãn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "dam_phan.chi_phi_vay_sau_gian": {
+   "ma": "dam_phan.chi_phi_vay_sau_gian",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "chi phí vay rút đúng ngày sau khi giãn",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "dam_phan.bien_gop_lo_hang": {
+   "ma": "dam_phan.bien_gop_lo_hang",
+   "gia_tri": 36548223,
+   "don_vi": "VND",
+   "cong_thuc": "giá trị hóa đơn × g / (1 − g)",
+   "dau_vao": [
+    "dam_phan.hoa_don"
+   ],
+   "nguon": [
+    "working_capital_cases[SME0144].loi_nhuan_gop_pct"
+   ]
+  },
+  "dam_phan.gia_tran": {
+   "ma": "dam_phan.gia_tran",
+   "gia_tri": 36548223,
+   "don_vi": "VND",
+   "cong_thuc": "min(chi phí vay không giãn − sau giãn, biên gộp lô − sau giãn) nếu còn kênh kịp; không còn kênh kịp thì biên gộp lô − sau giãn; tối thiểu 0. Chỉ dùng nội bộ",
+   "dau_vao": [
+    "dam_phan.chi_phi_vay_khong_gian",
+    "dam_phan.chi_phi_vay_sau_gian",
+    "dam_phan.bien_gop_lo_hang"
+   ],
+   "nguon": []
+  },
+  "dam_phan.gia_tran_lai_nam": {
+   "ma": "dam_phan.gia_tran_lai_nam",
+   "gia_tri": 18.81,
+   "don_vi": "%/năm",
+   "cong_thuc": "s/(1−s) × 365/d",
+   "dau_vao": [
+    "dam_phan.gia_tran",
+    "dam_phan.ngay_gian"
+   ],
+   "nguon": []
+  },
+  "xin_gian.so_ngay": {
+   "ma": "xin_gian.so_ngay",
+   "gia_tri": 30,
+   "don_vi": "ngày",
+   "cong_thuc": "câu xin mặc định",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "xin_gian.ngay_moi": {
+   "ma": "xin_gian.ngay_moi",
+   "gia_tri": "2027-01-10",
+   "don_vi": "",
+   "cong_thuc": "max(hạn cũ, 03/12/2026) + số ngày xin",
+   "dau_vao": [
+    "xin_gian.so_ngay"
+   ],
+   "nguon": []
+  },
+  "xin_gian.muc_lui": {
+   "ma": "xin_gian.muc_lui",
+   "gia_tri": 0,
+   "don_vi": "%",
+   "cong_thuc": "min(0,5%, giá trần của 30 ngày), làm tròn xuống 0,1%",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.P-NV-FAST.tong_chi_phi": {
+   "ma": "pa.P-NV-FAST.tong_chi_phi",
+   "gia_tri": 16394795,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-NV-FAST].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_chitiet"
+   ]
+  },
+  "pa.P-NV-FAST.so_tien": {
+   "ma": "pa.P-NV-FAST.so_tien",
+   "gia_tri": 610000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.P-VPB-OD-HDDT.tong_chi_phi": {
+   "ma": "pa.P-VPB-OD-HDDT.tong_chi_phi",
+   "gia_tri": 7261507,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × (lãi năm × số ngày / 365 + phí khoản vay)",
+   "dau_vao": [],
+   "nguon": [
+    "financing_products[P-VPB-OD-HDDT].lai_suat_nam_toi_thieu/toi_da, phi_khoan_vay_chitiet"
+   ]
+  },
+  "pa.P-VPB-OD-HDDT.so_tien": {
+   "ma": "pa.P-VPB-OD-HDDT.so_tien",
+   "gia_tri": 610000000,
+   "don_vi": "VND",
+   "cong_thuc": "min(nhu cầu, trần sản phẩm, giá trị nguồn × tỷ lệ ứng trước)",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.GN-30.tong_chi_phi": {
+   "ma": "pa.GN-30.tong_chi_phi",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "không mất phí khi nhà cung cấp đồng ý không phụ thu",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.GN-30.so_tien": {
+   "ma": "pa.GN-30.so_tien",
+   "gia_tri": 2400000000,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền đề nghị giãn hoặc thu sớm",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.TT-AR.tong_chi_phi": {
+   "ma": "pa.TT-AR.tong_chi_phi",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền × chiết khấu 0,8%",
+   "dau_vao": [],
+   "nguon": []
+  },
+  "pa.TT-AR.so_tien": {
+   "ma": "pa.TT-AR.so_tien",
+   "gia_tri": 0,
+   "don_vi": "VND",
+   "cong_thuc": "số tiền đề nghị giãn hoặc thu sớm",
+   "dau_vao": [],
+   "nguon": []
+  }
+ }
+}

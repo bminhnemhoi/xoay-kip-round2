@@ -1,0 +1,711 @@
+{
+ "sme_id": "SME0144",
+ "ngay_danh_gia": "2026-12-03",
+ "cach_dem_ngay": "lich_co_giay",
+ "nhan_cach_dem": "Ngày lịch, cộng 2 ngày nếu hồ sơ còn thiếu giấy",
+ "so_ngay_giay_rm_nhap": {},
+ "cic_tu_nhom": 3,
+ "ho_so": {
+  "loai_hinh": "Công ty TNHH",
+  "nganh": "Bán buôn thực phẩm khô",
+  "pham_vi_tu_van": "thi_truong",
+  "nhom_no_cic": 2,
+  "ngay_chi_trong_yeu": "2026-12-11",
+  "so_ngay_co_the_tu_xoay": 0
+ },
+ "dong_tien": {
+  "so_du_cuoi_tuan": [
+   210000000,
+   -507333000,
+   -420000000,
+   -380000000,
+   -350000000,
+   130000000,
+   180000000,
+   240000000,
+   300000000,
+   360000000,
+   430000000,
+   500000000,
+   560000000,
+   620000000,
+   680000000,
+   740000000,
+   800000000,
+   860000000,
+   920000000,
+   980000000,
+   1040000000,
+   1100000000,
+   1160000000,
+   1220000000,
+   1280000000,
+   1340000000
+  ],
+  "so_du_thap_nhat": -507333000,
+  "tuan_thap_nhat": 2,
+  "tuan_am_dau_tien": 2,
+  "muc_an_toan": 102667000,
+  "nhu_cau_von": 610000000
+ },
+ "phan_tich": {
+  "tuan": [
+   {
+    "tuan": 1,
+    "tu": "2026-12-03",
+    "den": "2026-12-09",
+    "thu": 2900000000,
+    "chi": 2870000000,
+    "so_du": 210000000
+   },
+   {
+    "tuan": 2,
+    "tu": "2026-12-10",
+    "den": "2026-12-16",
+    "thu": 2900000000,
+    "chi": 3617333000,
+    "so_du": -507333000
+   },
+   {
+    "tuan": 3,
+    "tu": "2026-12-17",
+    "den": "2026-12-23",
+    "thu": 2900000000,
+    "chi": 2812667000,
+    "so_du": -420000000
+   },
+   {
+    "tuan": 4,
+    "tu": "2026-12-24",
+    "den": "2026-12-30",
+    "thu": 2900000000,
+    "chi": 2860000000,
+    "so_du": -380000000
+   },
+   {
+    "tuan": 5,
+    "tu": "2026-12-31",
+    "den": "2027-01-06",
+    "thu": 2900000000,
+    "chi": 2870000000,
+    "so_du": -350000000
+   },
+   {
+    "tuan": 6,
+    "tu": "2027-01-07",
+    "den": "2027-01-13",
+    "thu": 2900000000,
+    "chi": 2420000000,
+    "so_du": 130000000
+   },
+   {
+    "tuan": 7,
+    "tu": "2027-01-14",
+    "den": "2027-01-20",
+    "thu": 2900000000,
+    "chi": 2850000000,
+    "so_du": 180000000
+   },
+   {
+    "tuan": 8,
+    "tu": "2027-01-21",
+    "den": "2027-01-27",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 240000000
+   },
+   {
+    "tuan": 9,
+    "tu": "2027-01-28",
+    "den": "2027-02-03",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 300000000
+   },
+   {
+    "tuan": 10,
+    "tu": "2027-02-04",
+    "den": "2027-02-10",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 360000000
+   },
+   {
+    "tuan": 11,
+    "tu": "2027-02-11",
+    "den": "2027-02-17",
+    "thu": 2900000000,
+    "chi": 2830000000,
+    "so_du": 430000000
+   },
+   {
+    "tuan": 12,
+    "tu": "2027-02-18",
+    "den": "2027-02-24",
+    "thu": 2900000000,
+    "chi": 2830000000,
+    "so_du": 500000000
+   },
+   {
+    "tuan": 13,
+    "tu": "2027-02-25",
+    "den": "2027-03-03",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 560000000
+   },
+   {
+    "tuan": 14,
+    "tu": "2027-03-04",
+    "den": "2027-03-10",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 620000000
+   },
+   {
+    "tuan": 15,
+    "tu": "2027-03-11",
+    "den": "2027-03-17",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 680000000
+   },
+   {
+    "tuan": 16,
+    "tu": "2027-03-18",
+    "den": "2027-03-24",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 740000000
+   },
+   {
+    "tuan": 17,
+    "tu": "2027-03-25",
+    "den": "2027-03-31",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 800000000
+   },
+   {
+    "tuan": 18,
+    "tu": "2027-04-01",
+    "den": "2027-04-07",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 860000000
+   },
+   {
+    "tuan": 19,
+    "tu": "2027-04-08",
+    "den": "2027-04-14",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 920000000
+   },
+   {
+    "tuan": 20,
+    "tu": "2027-04-15",
+    "den": "2027-04-21",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 980000000
+   },
+   {
+    "tuan": 21,
+    "tu": "2027-04-22",
+    "den": "2027-04-28",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 1040000000
+   },
+   {
+    "tuan": 22,
+    "tu": "2027-04-29",
+    "den": "2027-05-05",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 1100000000
+   },
+   {
+    "tuan": 23,
+    "tu": "2027-05-06",
+    "den": "2027-05-12",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 1160000000
+   },
+   {
+    "tuan": 24,
+    "tu": "2027-05-13",
+    "den": "2027-05-19",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 1220000000
+   },
+   {
+    "tuan": 25,
+    "tu": "2027-05-20",
+    "den": "2027-05-26",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 1280000000
+   },
+   {
+    "tuan": 26,
+    "tu": "2027-05-27",
+    "den": "2027-06-02",
+    "thu": 2900000000,
+    "chi": 2840000000,
+    "so_du": 1340000000
+   }
+  ],
+  "thieu_thuc_te": 507333000,
+  "muc_dem": 102667000,
+  "nhu_cau": 610000000,
+  "thieu_tu": "2026-12-10",
+  "thieu_den": "2027-01-06",
+  "nguyen_nhan": {
+   "ma_hoa_don": "AP-SME0144-0035",
+   "nha_cung_cap": "NCC 03",
+   "so_tien": 2400000000,
+   "han": "2026-12-11"
+  },
+  "phai_thu": 0,
+  "phai_tra": 2400000000,
+  "chi_dinh_ky_thang": 220000000,
+  "du_no": 480000000,
+  "han_muc_con": 0,
+  "gia_dinh": [
+   "Ngày đánh giá 03/12/2026; tuần 1 là 03–09/12/2026; dự báo 26 tuần tới 02/06/2027.",
+   "Số dư đầu kỳ B(0) lấy từ sao kê tài khoản; thu chi kỳ vọng lấy từ hóa đơn, đơn hàng và hợp đồng đã ký.",
+   "Dự báo chưa gồm tiền gốc của các khoản nợ cũ; cần RM hỏi khách lịch trả gốc.",
+   "Mức đệm an toàn = max(14/30 × chi phí vận hành tháng, 30 triệu), làm tròn tới nghìn.",
+   "Cách đếm ngày mặc định: ngày lịch, cộng 2 ngày cho mỗi giấy còn thiếu (các giấy làm song song, lấy giấy lâu nhất)."
+  ]
+ },
+ "san_pham": [
+  {
+   "sme_id": "SME0144",
+   "product": "P-NV-FAST",
+   "eligible": true,
+   "condition": null,
+   "code": "ok",
+   "reason": "Đạt điều kiện hồ sơ",
+   "evidence": {}
+  },
+  {
+   "sme_id": "SME0144",
+   "product": "P-VPB-OD-HDDT",
+   "eligible": true,
+   "condition": null,
+   "code": "ok",
+   "reason": "Đạt điều kiện hồ sơ",
+   "evidence": {}
+  },
+  {
+   "sme_id": "SME0144",
+   "product": "P-VPB-LIMIT",
+   "eligible": false,
+   "condition": 9,
+   "code": "c9_no_source",
+   "reason": "Không có nguồn tài trợ phù hợp với sản phẩm",
+   "evidence": {
+    "ly_do_chi_tiet": "Không có nguồn tài trợ phù hợp với sản phẩm"
+   }
+  }
+ ],
+ "giay_thieu": [
+  {
+   "ma": "bctc",
+   "ten": "Báo cáo tài chính"
+  },
+  {
+   "ma": "sao_ke",
+   "ten": "Sao kê tài khoản"
+  }
+ ],
+ "tham_chieu": {
+  "ma_quyet_dinh": "vay_nhanh_so",
+  "nhu_cau": 610000000,
+  "co_vay": true,
+  "phuong_an": {
+   "product": "P-NV-FAST",
+   "group": "vay_nhanh_so",
+   "provider": "Fintech đối tác",
+   "source": "-",
+   "amount": 610000000,
+   "coverage": 1,
+   "rate": 0.22,
+   "fee_pct": 0.01,
+   "start": "2026-12-10",
+   "end": "2027-01-07",
+   "days": 28,
+   "tenor": 180,
+   "cost": 16394795,
+   "disbursement_days": 7,
+   "arrival": "2026-12-10",
+   "deadline": "2026-12-11",
+   "timely": true,
+   "score": 90.32
+  }
+ },
+ "rut_dung_ngay": {
+  "ma_quyet_dinh": "vay_theo_hoa_don",
+  "nhu_cau": 610000000,
+  "co_vay": true,
+  "ngay_can_tien": "2026-12-10",
+  "tiet_kiem": 9133288,
+  "phuong_an": {
+   "product": "P-VPB-OD-HDDT",
+   "group": "vay_theo_hoa_don",
+   "provider": "VPBank",
+   "source": "-",
+   "amount": 610000000,
+   "coverage": 1,
+   "rate": 0.13,
+   "fee_pct": 0.003,
+   "start": "2026-12-13",
+   "end": "2027-01-07",
+   "days": 25,
+   "tenor": 180,
+   "cost": 7261507,
+   "disbursement_days": 10,
+   "arrival": "2026-12-15",
+   "deadline": "2026-12-11",
+   "timely": false,
+   "score": 82.11
+  }
+ },
+ "co_nen_vay": {
+  "ket_luan": "co_the_vay",
+  "so_tin_hieu": 1,
+  "nguong": 2,
+  "tin_hieu": [
+   {
+    "code": "icr_duoi_1",
+    "name": "Lời hoạt động không đủ trả lãi nợ cũ",
+    "on": false,
+    "detail": "EBITDA 12 tháng 640 triệu so với lãi đã trả 12 tháng 410 triệu",
+    "evidence": {
+     "ebitda_12m": 640000000,
+     "lai_12m": 410000000
+    }
+   },
+   {
+    "code": "lo_co_cau",
+    "name": "Lỗ từ hoạt động chính",
+    "on": false,
+    "detail": "Biên lợi nhuận gộp 1,5% so với chi phí vận hành 1,4% doanh thu",
+    "evidence": {
+     "bien_gop": 0.015,
+     "chi_phi_van_hanh_tren_doanh_thu": 0.014
+    }
+   },
+   {
+    "code": "nguon_tra_chua_co_ten",
+    "name": "Chưa có nguồn trả nợ có tên",
+    "on": true,
+    "detail": "Đến 07/01/2027, hóa đơn khách và đơn hàng có tên cộng lại 0 triệu, so với nhu cầu vay 610 triệu",
+    "evidence": {
+     "den_ngay": "2027-01-07",
+     "hoa_don_khach": 0,
+     "don_hang": 0,
+     "nhu_cau": 610000000
+    }
+   },
+   {
+    "code": "khong_tra_noi_goc",
+    "name": "Không trả nổi nợ gốc trong 26 tuần",
+    "on": false,
+    "detail": "Số dư trở lại mức an toàn từ 07/01/2027",
+    "evidence": {
+     "tuan_thap_nhat": 2,
+     "hoi_phuc": "2027-01-07"
+    }
+   },
+   {
+    "code": "cic_hoac_qua_han",
+    "name": "Nhóm nợ CIC từ 3 hoặc có nợ quá hạn",
+    "on": false,
+    "detail": "Nhóm nợ CIC 2, nợ quá hạn không",
+    "evidence": {
+     "nhom_no_cic": 2,
+     "no_qua_han": 0
+    }
+   }
+  ]
+ },
+ "dong_ho_han": {
+  "tom_tat": {
+   "tham_chieu": {
+    "cach_dem": "Ngày lịch, như luật tham chiếu BTC",
+    "co_kenh_kip": false,
+    "kenh_tot_nhat": "P-VPB-OD-HDDT",
+    "can_xin_gian_toi_thieu_ngay": 2,
+    "cau": "P-VPB-OD-HDDT: trễ 2 ngày so với hạn 11/12; cần xin nhà cung cấp giãn ít nhất 2 ngày (Ngày lịch, như luật tham chiếu BTC)."
+   },
+   "lich_co_giay": {
+    "cach_dem": "Ngày lịch, cộng 2 ngày nếu hồ sơ còn thiếu giấy",
+    "co_kenh_kip": false,
+    "kenh_tot_nhat": "P-NV-FAST",
+    "can_xin_gian_toi_thieu_ngay": 1,
+    "cau": "P-NV-FAST: trễ 1 ngày so với hạn 11/12; cần xin nhà cung cấp giãn ít nhất 1 ngày (Ngày lịch, cộng 2 ngày nếu hồ sơ còn thiếu giấy)."
+   },
+   "than_trong": {
+    "cach_dem": "Ngày làm việc, cộng 2 ngày giấy thiếu và 1 ngày dự phòng",
+    "co_kenh_kip": false,
+    "kenh_tot_nhat": "P-NV-FAST",
+    "can_xin_gian_toi_thieu_ngay": 6,
+    "cau": "P-NV-FAST: trễ 6 ngày so với hạn 11/12; cần xin nhà cung cấp giãn ít nhất 6 ngày (Ngày làm việc, cộng 2 ngày giấy thiếu và 1 ngày dự phòng)."
+   }
+  },
+  "kenh": [
+   {
+    "product": "P-NV-FAST",
+    "clock": "lich_co_giay",
+    "clock_label": "Ngày lịch, cộng 2 ngày nếu hồ sơ còn thiếu giấy",
+    "coverage": 1,
+    "missing_docs": 2,
+    "doc_delay_days": 2,
+    "arrival_if_submit_today": "2026-12-12",
+    "deadline": "2026-12-11",
+    "latest_start": "2026-12-02",
+    "latest_full_submission": "2026-12-04",
+    "timely": false,
+    "days_short": 1
+   },
+   {
+    "product": "P-VPB-OD-HDDT",
+    "clock": "lich_co_giay",
+    "clock_label": "Ngày lịch, cộng 2 ngày nếu hồ sơ còn thiếu giấy",
+    "coverage": 1,
+    "missing_docs": 2,
+    "doc_delay_days": 2,
+    "arrival_if_submit_today": "2026-12-15",
+    "deadline": "2026-12-11",
+    "latest_start": "2026-11-29",
+    "latest_full_submission": "2026-12-01",
+    "timely": false,
+    "days_short": 4
+   }
+  ]
+ },
+ "dam_phan": {
+  "loi_khuyen_30_ngay_0pct": {
+   "action": "nhan",
+   "reason": "Phụ thu không vượt giá trần nội bộ: giãn không đắt hơn cách khác.",
+   "offer_days": 30,
+   "offer_pct": 0,
+   "surcharge_vnd": 0,
+   "counter_days": null,
+   "counter_pct": null,
+   "fallback_pct": null,
+   "gia_tran_noi_bo": {
+    "vnd": 36548223,
+    "pct": 1.523,
+    "lai_nam_tuong_duong_pct": 18.81,
+    "chi_phi_vay_khong_gian": 7261507,
+    "chi_phi_vay_sau_gian": 0,
+    "bien_gop_lo_hang": 36548223,
+    "ma_hoa_don": "AP-SME0144-0035"
+   }
+  },
+  "tin_xin_gian": {
+   "van_ban": "Chào anh/chị NCC 03, về hóa đơn AP-SME0144-0035 trị giá 2.400 triệu, bên em xin dời ngày thanh toán sang 10/01/2027 (30 ngày), không phụ thu.Bên em trân trọng hợp tác lâu dài và sẽ báo ngay nếu tiền về sớm hơn.",
+   "hop_le": true,
+   "vi_pham": [],
+   "ma_phep_tinh": [
+    "dam_phan.hoa_don",
+    "dam_phan.ngay_gian",
+    "xin_gian.ngay_moi",
+    "xin_gian.so_ngay"
+   ]
+  }
+ },
+ "so_voi_tham_chieu": [
+  {
+   "item": "Mã quyết định tham chiếu",
+   "reference": "vay_nhanh_so",
+   "xoay_kip": "vay_nhanh_so",
+   "why": "giữ nguyên mã của luật tham chiếu để đối chiếu; khác biệt nằm ở các dòng dưới",
+   "delta_vnd": null
+  },
+  {
+   "item": "Ngày bắt đầu tính lãi",
+   "reference": "10/12 (ngày giải ngân)",
+   "xoay_kip": "13/12 (tuần số dư xuống dưới mức an toàn)",
+   "why": "rút vốn đúng ngày cần tiền, không trả lãi cho những ngày tiền nằm yên",
+   "delta_vnd": 9133288
+  },
+  {
+   "item": "Chi phí vốn",
+   "reference": "16 triệu",
+   "xoay_kip": "7 triệu",
+   "why": "cùng sản phẩm, cùng số tiền, ít ngày dùng vốn hơn",
+   "delta_vnd": 9133288
+  },
+  {
+   "item": "Kịp ngày chi",
+   "reference": "kịp (đếm ngày lịch)",
+   "xoay_kip": "trễ 1 ngày (ngày lịch, cộng 2 ngày nếu hồ sơ còn thiếu giấy)",
+   "why": "hồ sơ thiếu 2 giấy (+2 ngày bổ sung); cần xin nhà cung cấp giãn ít nhất 1 ngày hoặc đổi kênh",
+   "delta_vnd": null
+  }
+ ],
+ "phuong_an": [
+  {
+   "ma": "GN-30",
+   "loai": "khong_vay",
+   "ten": "Xin nhà cung cấp NCC 03 giãn 30 ngày, không phụ thu",
+   "nha_cung_cap": null,
+   "hang": 1,
+   "la_vpbank": false,
+   "ap_dung_duoc": true,
+   "ly_do_khong_ap_dung": null,
+   "so_tien": 2400000000,
+   "tong_chi_phi": 0,
+   "ngay_tien_ve": "2027-01-10",
+   "kip_han": true,
+   "ky_han_ngay": 30,
+   "tai_san": "Không cần tài sản bảo đảm",
+   "giay_to": [
+    "Tin xin giãn soạn sẵn"
+   ],
+   "rui_ro": [
+    "Nhà cung cấp có thể từ chối",
+    "Nếu có phụ thu, chỉ nhận khi không vượt giá trần nội bộ (chỉ RM thấy)"
+   ],
+   "ma_phep_tinh": {
+    "tong_chi_phi": "pa.GN-30.tong_chi_phi"
+   }
+  },
+  {
+   "ma": "P-NV-FAST",
+   "loai": "vay",
+   "ten": "Vay nhanh theo doanh thu",
+   "nha_cung_cap": "Fintech đối tác",
+   "hang": 2,
+   "la_vpbank": false,
+   "ap_dung_duoc": true,
+   "ly_do_khong_ap_dung": null,
+   "so_tien": 610000000,
+   "tong_chi_phi": 16394795,
+   "ngay_tien_ve": "2026-12-12",
+   "kip_han": false,
+   "ky_han_ngay": 180,
+   "tai_san": "Tín chấp theo dòng tiền tài khoản",
+   "giay_to": [
+    "Đơn đăng ký vay nhanh",
+    "Sao kê tài khoản 6 tháng",
+    "Báo cáo tài chính 2025"
+   ],
+   "rui_ro": [
+    "Lãi suất 22%/năm cao hơn ngân hàng",
+    "Tiền về ngày 12/12, trễ 1 ngày so với hạn 11/12"
+   ],
+   "ma_phep_tinh": {
+    "tong_chi_phi": "pa.P-NV-FAST.tong_chi_phi"
+   }
+  },
+  {
+   "ma": "P-VPB-OD-HDDT",
+   "loai": "vay",
+   "ten": "Vay theo hóa đơn điện tử",
+   "nha_cung_cap": "VPBank",
+   "hang": 3,
+   "la_vpbank": true,
+   "ap_dung_duoc": true,
+   "ly_do_khong_ap_dung": null,
+   "so_tien": 610000000,
+   "tong_chi_phi": 7261507,
+   "ngay_tien_ve": "2026-12-15",
+   "kip_han": false,
+   "ky_han_ngay": 180,
+   "tai_san": "Dòng tiền hóa đơn điện tử",
+   "giay_to": [
+    "Đơn đề nghị vay",
+    "Hóa đơn điện tử NCC 03",
+    "Báo cáo tài chính 2025"
+   ],
+   "rui_ro": [
+    "Tiền về ngày 15/12, trễ 4 ngày so với hạn 11/12",
+    "Còn thiếu 2 giấy nên cộng thêm 2 ngày xử lý"
+   ],
+   "ma_phep_tinh": {
+    "tong_chi_phi": "pa.P-VPB-OD-HDDT.tong_chi_phi"
+   }
+  },
+  {
+   "ma": "TT-AR",
+   "loai": "khong_vay",
+   "ten": "Thu tiền khách sớm",
+   "nha_cung_cap": null,
+   "hang": 4,
+   "la_vpbank": false,
+   "ap_dung_duoc": false,
+   "ly_do_khong_ap_dung": "Hồ sơ chưa có khoản phải thu nào đến hạn trước 11/12; khách hàng chưa xác nhận trả sớm.",
+   "so_tien": 0,
+   "tong_chi_phi": 0,
+   "ngay_tien_ve": null,
+   "kip_han": false,
+   "ky_han_ngay": 0,
+   "tai_san": "Không cần tài sản bảo đảm",
+   "giay_to": [],
+   "rui_ro": [],
+   "ma_phep_tinh": {
+    "tong_chi_phi": "pa.TT-AR.tong_chi_phi"
+   }
+  }
+ ],
+ "vpbank_gan_nhat": {
+  "ma": "P-VPB-OD-HDDT",
+  "chenh_chi_phi": -9133288,
+  "tot_hon_khi": "Rẻ hơn P-NV-FAST nhưng tiền về trễ hơn 3 ngày (15/12 so với 12/12); chọn khi đã xin được nhà cung cấp giãn ít nhất 4 ngày.",
+  "dieu_kien_chan": null
+ },
+ "khuyen_nghi": {
+  "hanh_dong": "gian_no",
+  "phuong_an": "GN-30",
+  "so_tien": 2400000000,
+  "ngay": "2027-01-10",
+  "nguon_tra": [],
+  "nguon_tra_du": false,
+  "ly_do": [
+   "Cả hai kênh vay đều về trễ so với hạn 11/12: nhanh nhất là P-NV-FAST về 12/12 (trễ 1 ngày), P-VPB-OD-HDDT về 15/12 (trễ 4 ngày).",
+   "Xin nhà cung cấp giãn 30 ngày không phụ thu giúp kênh vay về kịp hạn mới 10/01/2027."
+  ],
+  "rui_ro": [
+   "Chưa có nguồn trả nợ có tên: khoản thu khách đến ngày hồi phục 11/02/2027 cộng lại 0 đồng, so với nhu cầu vay 610 triệu. Cần hỏi khách: khoản thu nào sẽ trả khoản vay?",
+   "Dự báo chưa gồm tiền gốc nợ cũ (dư nợ 480 triệu): cần hỏi lịch trả gốc.",
+   "Hồ sơ còn thiếu 2 giấy (báo cáo tài chính, sao kê tài khoản)."
+  ],
+  "loi_ich": [
+   "Giữ được hóa đơn NCC 03 đúng hạn sau khi có giãn.",
+   "P-VPB-OD-HDDT rẻ hơn P-NV-FAST nhưng về muộn hơn 3 ngày."
+  ],
+  "viec_thay_the": []
+ },
+ "chuan_bi_ho_so": {
+  "ngan_hang_tu_lay": [
+   "Sao kê tài khoản 6 tháng (ngân hàng)",
+   "Tờ khai thuế GTGT 12 tháng (cổng thuế điện tử)"
+  ],
+  "khach_dua": [
+   "Báo cáo tài chính 2025",
+   "Giấy chứng nhận đăng ký kinh doanh",
+   "Hóa đơn nhà cung cấp NCC 03 hạn 11/12"
+  ],
+  "con_thieu": [
+   "Báo cáo tài chính (bctc)",
+   "Sao kê tài khoản (sao_ke)"
+  ],
+  "muc_dich": "Thanh toán hóa đơn nhà cung cấp NCC 03 trị giá 2.400 triệu đến hạn 11/12.",
+  "dieu_kien_kem": "Đủ điều kiện vay nếu bổ sung báo cáo tài chính và sao kê tài khoản; chưa có nguồn trả nợ có tên thì chưa nên nộp hồ sơ."
+ },
+ "canh_bao_no_goc": {
+  "du_no": 480000000,
+  "cau_hoi": "Khoản vay 480 triệu hiện trả gốc vào ngày nào, mỗi kỳ bao nhiêu?"
+ },
+ "canh_bao_lech": [],
+ "plan_hash": "1a4d49c3d8c3270ab046907a4c6a78edb1fc6a0303dd8a36a08e5b69579b05a9"
+}
