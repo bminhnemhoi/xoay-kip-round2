@@ -81,7 +81,7 @@ Lõi đọc lại được: số ngày (`7 ngày`, `2 tuần`, `nửa tháng`, `
 python -m unittest discover -s tests -v
 ```
 
-**45/45 bài kiểm lõi đạt** ngày 19/12/2026, gồm 3 ca biên dưới đây. Kết quả này chưa bao gồm API và web.
+**45/45 bài kiểm lõi đạt** ngày 19/12/2026 tại `111be66` (lõi `4245c1f` và 3 ca biên dưới đây). Kết quả này chưa bao gồm API và web.
 
 Để chạy riêng các ca biên và bộ đối chiếu của BTC, đặt `H4B_DATASET` như trên rồi chạy từ `xoay-kip/`.
 
@@ -99,14 +99,27 @@ python -X utf8 -m unittest tests.test_plan_edges tests.test_practice_set -v
 
 Với SME0006, cổng 5 tín hiệu vẫn trả `co_the_vay`. Cần kiểm tra thêm điều kiện từng sản phẩm trước khi đưa ra khuyến nghị.
 
-**Đối chiếu 4 hồ sơ demo ở mức lõi** ngày 19/12, với `--cic-tu 3` và cách đếm `lich_co_giay`. Hai ca có đề nghị giãn dùng `advise(ds, ma_ho_so, 7, 1.0)` trong `negotiation.py`. Phần xác nhận của RM và tính lại trên web sẽ kiểm tra khi tích hợp.
+**Đối chiếu 4 hồ sơ demo ở mức lõi** tại `111be66`, với `--cic-tu 3` và cách đếm `lich_co_giay`. Phần xác nhận của RM và tính lại trên web sẽ kiểm tra khi tích hợp.
 
 | Hồ sơ và đầu vào | Kết quả quan sát | Căn cứ |
 |---|---|---|
-| SME0009, giãn 7 ngày +1% | Cần 5.306 triệu đồng, trả giá. Có lựa chọn VPBank đủ điều kiện. | Thiếu thực tế khoảng 4.960 triệu và đệm khoảng 346 triệu. Phụ thu vượt giá trần của lõi hiện tại. |
+| SME0009, giãn 7 ngày +1% | Cần 5.306 triệu đồng, trả giá. Có lựa chọn VPBank đủ điều kiện. | Thiếu thực tế khoảng 4.960 triệu và đệm khoảng 346 triệu. Phụ thu vượt giá trần. |
 | SME1091, phạm vi chỉ VPBank | Cần 4.035 triệu đồng, bao thanh toán đứng đầu theo luật tham chiếu. | Thiếu thực tế khoảng 3.158 triệu. Tất cả sản phẩm đủ điều kiện đều thuộc VPBank. |
 | SME0007, kiểm tra khả năng trả nợ | Cổng đánh giá trả `khong_nen_vay`, phần đàm phán chuyển RM. | Ba tín hiệu bật gồm hệ số trả lãi dưới 1, lỗ cơ cấu và không trả nổi gốc. |
-| SME0144, giãn 7 ngày +1% | Cần 610 triệu đồng, lõi hiện tại khuyên nhận. | Thiếu 2 giấy, tiền về trễ 1 ngày. Giãn giúp bù thời gian trễ với phí trong giá trần hiện tại. |
+| SME0144, giãn 7 ngày +1% | Cần 610 triệu đồng, khuyên nhận. | Thiếu 2 giấy, tiền về trễ 1 ngày. Phụ thu nằm trong giá trần. |
+
+Khi đổi cách tính giá trần, chạy lại hai đề nghị dưới đây trước khi chốt lời thoại demo. Ở `111be66`, cả hai đề nghị đều cho kết quả `tra_gia` với SME0009 và `nhan` với SME0144.
+
+```python
+from xoaykip_core.data import Dataset
+from xoaykip_core.negotiation import advise
+
+ds = Dataset()
+for ma in ("SME0009", "SME0144"):
+    for ngay, phi in ((7, 1.0), (30, 2.0)):
+        print(ma, ngay, phi, advise(ds, ma, ngay, phi).action)
+ds.con.close()
+```
 
 **Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
 
