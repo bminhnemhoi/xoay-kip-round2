@@ -32,15 +32,21 @@ API_URL = "https://api.anthropic.com/v1/messages"
 DEFAULT_MODEL = {"local": "qwen2.5:7b", "api": "claude-haiku-5-5"}
 
 HEDGE = ("bao lai", "de a xem", "de anh xem", "de em xem", "de chi xem", "de minh xem", "de xem", "chua chac",
-         "chua biet", "xem sao", "se bao", "co the", "hoi sep", "hoi ke toan", "de hoi", "chac duoc", "chac la")
+         "chua biet", "xem sao", "se bao", "co the", "hoi sep", "hoi ke toan", "de hoi", "chac duoc", "chac la", "de mai", "de tinh", "de suy nghi")
 REFUSE = ("khong the", "khong duoc", "khong giai quyet", "khong gian", "khong cho cham", "khong cho tre",
           "tu choi", "het cach", "khong ho tro")
-COND = ("neu ", "dieu kien", "tra truoc", "dat coc", "coc ", "tra mot phan", "tra bot", "thanh toan mot phan")
+COND = ("neu ", "dieu kien", "tra truoc", "dat coc", "coc ", "tra mot phan", "tra bot", "thanh toan mot phan",
+        "chi ap dung", "tra lien", "nho gui")
 
 # % đi sau "trả trước", "đặt cọc" là phần trả trước, không phải phụ thu.
 DEPOSIT = r"(?:tra truoc|tra bot|tra mot phan|thanh toan mot phan|dat coc|coc)(?: truoc)? \d+(?:[.,]\d+)? ?(?:%|phan tram)?"
 # Dấu hiệu tin có nói tới phụ thu (so trên chữ đã bỏ dấu), kể cả một số tiền viết liền hoặc có dấu chấm.
 FEE = r"\bphi\b|phu thu|tinh them|thu them|chiu them|cong them|tinh lai|tien lai|lai suat|\d{1,3}(?:[.,]\d{3})+|\d{6,}"
+
+# Ngày nói theo mốc ("tuần sau", "mùng 10 tháng sau", "thứ Sáu"): lõi đọc "10 tháng" thành 300 ngày và
+# "sáu" trong "tuần sau" thành 6 tuần, nên không đọc ngày trong đoạn này, chuyển RM hỏi lại.
+# shortcut: chưa quy ra ngày theo lịch; nâng lên khi lõi hỗ trợ ngày tương đối.
+RELATIVE = r"\b(?:tuan|thang|nam) (?:sau|toi|nay|truoc)\b|\bmung \d|\bthu (?:hai|ba|tu|nam|sau|bay|\d)\b|\bchu nhat\b|\bngay mai\b"
 
 # Con số ước chừng ("khoảng", "1-2%") và chiết khấu trả sớm (bớt tiền, không phải giãn): RM phải đọc.
 RANGE_PCT = r"\d+(?:[.,]\d+)? ?%? ?(?:-|–|—|den|toi) ?\d+(?:[.,]\d+)? ?(?:%|phan tram)"
@@ -102,12 +108,12 @@ def read_rules(ds: Dataset, sme_id: str, message: str, bill_id: str) -> dict:
     bill = find_bill(ds, sme_id, bill_id)
     segs = [(s, fold(s)) for s in _segments(message)]
     conds = [s for s, f in segs if any(k in f for k in COND)]
-    days = {s: {d for d in day_values(re.sub(RANGE_PCT, " ", f), bill.due if bill else None) if d > 0}
-            for s, f in segs}  # bỏ "1-2%" trước, kẻo bị đọc thành ngày 1/2
+    days = {s: ({d for d in day_values(re.sub(RANGE_PCT, " ", f), bill.due if bill else None) if d > 0}
+                if not re.search(RELATIVE, f) else set()) for s, f in segs}  # bỏ "1-2%" trước, kẻo bị đọc thành ngày 1/2
     pcts = {s: pct_values(re.sub(DEPOSIT, " ", f), bill.amount if bill else 0) for s, f in segs}
     day_set = set().union(*days.values())
     pct_set = set().union(*pcts.values()) if pcts else set()
-    hedge = any(k in f for _, f in segs for k in HEDGE)
+    hedge = any(k in f for _, f in segs for k in HEDGE) or any(re.search(RELATIVE, f) for _, f in segs)
     refuse = any(k in f for _, f in segs for k in REFUSE)
     quotes = lambda m: [s for s, v in m.items() if v][:2]  # noqa: E731
 

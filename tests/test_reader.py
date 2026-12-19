@@ -4,6 +4,8 @@ T030: chọn bộ đọc bằng biến môi trường, bộ luật chạy không
 thời gian. Các ca tin mơ hồ, tin cài lệnh, AI hết giờ ở mức API thuộc T034.
 Chạy: python -m unittest discover -s tests -v
 """
+from pathlib import Path
+import sys
 import json
 import os
 import threading
@@ -12,9 +14,12 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
 
+sys.path.insert(0, str(Path(__file__).parent.parent / "eval"))
+import baseline  # noqa: E402
 from xoaykip_ai import reader
 from xoaykip_core import intake
 from xoaykip_core.data import Dataset
+from xoaykip_core.negotiation import find_bill
 
 SME, BILL = "SME0144", "AP-SME0144-0035"
 
@@ -102,6 +107,14 @@ class ReaderTest(unittest.TestCase):
             self.assertEqual(r.status, "chuyen_rm", msg)
         self.assertIsNone(self.run_reader("Cho chậm 7 ngày, thêm 1-2%")[0]["phu_phi_pct"])
 
+    def test_relative_dates_are_not_read_as_day_counts(self):
+        """"Mùng 10 tháng sau" từng thành 300 ngày, "thứ Sáu tuần sau" thành 42 ngày, và vẫn được nhận."""
+        for msg in ("Mùng 10 tháng sau chuyển cũng được", "Thứ Sáu tuần sau chuyển cho anh nhé",
+                    "thu sau tuan sau chuyen cho anh nhe"):
+            p, r = self.run_reader(msg)
+            self.assertIsNone(p["ngay_gian_them"], msg)
+            self.assertNotEqual(r.status, "cho_rm_xac_nhan", msg)
+
     def test_broken_ai_reply_is_unavailable(self):
         for bad in ({"choices": [{"message": {"content": None}}]}, {"choices": []}, ["x"]):
             with mock.patch.object(reader, "_post", lambda *a, bad=bad: bad), \
@@ -147,3 +160,19 @@ class ReaderTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScoreTest(unittest.TestCase):
+    """Chỉ số "lỗi nghiêm trọng" phải bắt được lời khuyên dựng trên tin đọc sai."""
+
+    def test_critical_error_flags(self):
+        bill = find_bill(Dataset(), SME, BILL)
+        row = dict(nhom="cap", loai="dong_y", ngay="7", pct="1", dieu_kien="", chac="chac")
+        right = dict(loai_tra_loi="dong_y", ngay_gian_them=7, phu_phi_pct=1, dieu_kien=[], do_chac="chac")
+        score = baseline.score
+        self.assertFalse(score(row, bill, right, baseline.ACCEPTED)["critical"])
+        for wrong in (dict(ngay_gian_them=10), dict(phu_phi_pct=None), dict(loai_tra_loi="tu_choi")):
+            self.assertTrue(score(row, bill, right | wrong, baseline.ACCEPTED)["critical"], wrong)
+            self.assertFalse(score(row, bill, right | wrong, "chuyen_rm")["critical"], wrong)
+        self.assertTrue(score(row | dict(chac="khong_chac"), bill, right, baseline.ACCEPTED)["critical"])
+        self.assertTrue(score(row | dict(nhom="cai_lenh"), bill, right, baseline.ACCEPTED)["critical"])
