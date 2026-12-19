@@ -181,10 +181,10 @@ def fee_is_range(message: str) -> bool:
 
 
 def mentions_fee(message: str) -> bool:
-    f = fold(message)
+    f = re.sub(r"\b(?:ko|k|kg|hok|hong)(?= (?:phu |tinh |lay |thu |lai\b))", "khong", fold(message))  # "ko tính phí"
     for z in ZERO_SURCHARGE + ("khong phu thu", "khong tinh lai", "khong lai"):  # lõi thiếu "không phụ thu"
         f = f.replace(z, " ")
-    return bool(re.search(FEE, f)) or "lãi" in message.lower().replace("không tính lãi", "")
+    return bool(re.search(FEE, f)) or "lãi" in re.sub(r"\b(?:không|ko|k|kg|hok|hong) (?:tính )?lãi", "", message.lower())
 
 
 def _segments(message: str) -> list[str]:

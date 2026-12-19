@@ -176,6 +176,12 @@ class ReaderTest(unittest.TestCase):
                     "Lô này chị trả trước 50% thì phần còn lại bên em cho chậm 30 ngày nhé."):
             self.assertEqual(self.run_reader(msg)[1].status, "cho_rm_xac_nhan", msg)
 
+    def test_abbreviated_no_surcharge_is_not_a_fee(self):
+        for msg in ("uh cho e khat them 10 hom, ko tinh phi", "Cho chậm 10 ngày, k thu thêm", "Cho chậm 10 ngày, hok tính lãi"):
+            _, r = self.run_reader(msg, "luat")
+            self.assertEqual((r.status, r.offer.days), ("cho_rm_xac_nhan", 10), (msg, r.errors))
+        self.assertTrue(reader.mentions_fee("cho 10 ngay, phi 500 k"))  # "k" là nghìn thì vẫn là phí
+
     def test_model_and_rules_must_agree(self):
         """Mô hình đọc khác bộ luật thì không được tự đưa vào chờ xác nhận."""
         msg = "Cho chậm 7 ngày, thêm 1%"
