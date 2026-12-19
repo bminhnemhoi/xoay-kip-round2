@@ -21,8 +21,8 @@ from .store import get_store
 
 router = APIRouter()
 
-# Chưa có đăng nhập thật: một RM giả lập duy nhất, ghi rõ là giả lập.
-RM_GIA_LAP = "RM-GIA-LAP"  # mã RM giả lập, chưa có đăng nhập thật
+# Chưa có đăng nhập thật: một RM giả lập duy nhất, ghi rõ là giả lập (mã RM giả lập).
+RM_GIA_LAP = "RM-GIA-LAP"
 
 
 def _luc() -> str:
