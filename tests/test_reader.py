@@ -187,6 +187,17 @@ class ReaderTest(unittest.TestCase):
                 _, r = self.run_reader(msg, "local")
             self.assertEqual(r.status, status, (days, pct))
 
+    def test_money_surcharge_is_computed_by_code(self):
+        """Mô hình để trống phụ thu ghi bằng tiền thì code đổi ra %, không để mô hình tính."""
+        msg = "Cho chậm 7 ngày, thêm 2 triệu"
+        reply = {"loai_tra_loi": "dong_y", "ngay_gian_them": 7, "phu_phi_pct": None, "dieu_kien": [],
+                 "trich_nguyen_van": [msg], "do_chac": "chac"}
+        answer = {"choices": [{"message": {"content": json.dumps(reply)}}]}
+        with mock.patch.object(reader, "_post", lambda *a: answer):
+            payload, r = self.run_reader(msg, "local")
+        self.assertAlmostEqual(payload["phu_phi_pct"], 2_000_000 / self.amount * 100, places=6)
+        self.assertEqual(r.status, "cho_rm_xac_nhan", r.errors)
+
     def test_broken_ai_reply_is_unavailable(self):
         for bad in ({"choices": [{"message": {"content": None}}]}, {"choices": []}, ["x"]):
             with mock.patch.object(reader, "_post", lambda *a, bad=bad: bad), \
