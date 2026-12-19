@@ -1,6 +1,6 @@
 # Số giả cho chế độ `pnpm mau`
 
-Đây là **số bịa** để làm giao diện khi API chưa chạy. Không phải dataset BTC, không phải số liệu thị trường, và không lấy từ bất kỳ hồ sơ nào của BTC. Mã khách trùng tên 4 hồ sơ demo chỉ để dễ đối chiếu tình huống; mọi tên, số dư, hóa đơn, hợp đồng đều do người viết tự đặt.
+Đây là **số mẫu** để làm giao diện khi API chưa chạy, **không dùng làm kết quả hay bằng chứng**. Vài số chính của SME0009, SME1091 và SME0144 (mức thiếu, mức đệm, nhu cầu, hóa đơn lớn) lấy theo tài liệu đề và spec trong repo nên trùng với hồ sơ thật của BTC; chi phí định kỳ tháng suy ngược từ mức đệm đó. Phần còn lại, gồm tên, số dư từng tuần, hợp đồng và báo giá, do người viết tự đặt. Không tệp nào ở đây được sinh từ dataset.
 
 - Chạy: `pnpm mau` (Vite chế độ `mau`, cổng in ra trong terminal). Không chạy với `pnpm build`: bản build thật không chứa thư mục này.
 - Phục vụ ở `/api/...` bằng plugin nhỏ trong `../vite.config.ts`: đồng ý, lời hứa, duyệt và nhật ký giữ trong bộ nhớ, mất khi tắt server.
