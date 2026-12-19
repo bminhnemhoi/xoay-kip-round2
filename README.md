@@ -81,7 +81,21 @@ Lõi đọc lại được: số ngày (`7 ngày`, `2 tuần`, `nửa tháng`, `
 python -m unittest discover -s tests -v
 ```
 
-**45/45 bài kiểm lõi đạt** ngày 19/12/2026 tại `111be66` (lõi `4245c1f` và 3 ca biên dưới đây). Kết quả này chưa bao gồm API và web.
+42 bài kiểm, chạy khoảng 15 giây. Kết quả hiện tại: **42/42 đạt**.
+
+**Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
+
+| Bài kiểm | Kết quả |
+|---|---|
+| Số dư thấp nhất, tuần thấp nhất, tuần âm đầu tiên (`practice_t1_cashflow.csv`) | 50/50 ca khớp |
+| Đạt / không đạt điều kiện (`practice_t1_eligibility.csv`) | 684/684 dòng khớp |
+| Câu lý do khớp nguyên văn cột `ly_do` | 684/684 dòng khớp |
+| Danh sách sản phẩm trong phạm vi tư vấn | Khớp |
+| B(k) tự tính khớp `so_du_cuoi_vnd` ở cả 1.350 hồ sơ × 26 tuần | Khớp (hàm tự báo lỗi nếu lệch) |
+
+**Đối chiếu QA ngày 19/12/2026**
+
+Lõi `4245c1f` có 42 bài kiểm. Thêm 3 ca biên dưới đây, bản `111be66` đạt **45/45**. Mốc này chưa bao gồm API và web.
 
 Để chạy riêng các ca biên và bộ đối chiếu của BTC, đặt `H4B_DATASET` như trên rồi chạy từ `xoay-kip/`.
 
@@ -120,16 +134,6 @@ for ma in ("SME0009", "SME0144"):
         print(ma, ngay, phi, advise(ds, ma, ngay, phi).action)
 ds.con.close()
 ```
-
-**Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
-
-| Bài kiểm | Kết quả |
-|---|---|
-| Số dư thấp nhất, tuần thấp nhất, tuần âm đầu tiên (`practice_t1_cashflow.csv`) | 50/50 ca khớp |
-| Đạt / không đạt điều kiện (`practice_t1_eligibility.csv`) | 684/684 dòng khớp |
-| Câu lý do khớp nguyên văn cột `ly_do` | 684/684 dòng khớp |
-| Danh sách sản phẩm trong phạm vi tư vấn | Khớp |
-| B(k) tự tính khớp `so_du_cuoi_vnd` ở cả 1.350 hồ sơ × 26 tuần | Khớp (hàm tự báo lỗi nếu lệch) |
 
 **Khớp số đội đã công bố** (`tests/test_features.py`). Lõi tính lại độc lập với code phân tích của Hiếu và phải ra đúng các số trong báo cáo đề xuất tính năng:
 
