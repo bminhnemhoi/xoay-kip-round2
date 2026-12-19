@@ -101,7 +101,9 @@ class ReaderTest(unittest.TestCase):
         for msg, want, skip in (("Chắc được á em, cuối tuần a báo lại", (days, fee), (confirm,)),
                                 ("Để mai anh trả lời, không tính phí đâu", (days,), (fee,)),
                                 ("Cho chậm 7 ngày, phụ phí 6.000.000đ nhé", (fee,), (days, confirm)),
-                                ("Chắc được 7 ngày, thêm 1%, để anh xem lại", (confirm,), (days, fee))):
+                                ("Chắc được 7 ngày, thêm 1%, để anh xem lại", (confirm,), (days, fee)),
+                                ("Chắc được chậm 7 ngày, để chị hỏi lại đã", (confirm,), (days, fee)),
+                                ("Cho chậm 7 ngày, thêm 1-2%", (fee,), (days, confirm))):
             p = reader.read(self.ds, SME, msg, BILL, "luat")
             q = followup.question(self.ds, SME, msg, p, Ledger(SME))
             self.assertTrue(q.ok, (msg, q.violations))
@@ -112,6 +114,14 @@ class ReaderTest(unittest.TestCase):
         for msg in ("Cho chậm 7 ngày, thêm 1%", "Bên anh không thể giãn được"):  # đã rõ: không hỏi
             p = reader.read(self.ds, SME, msg, BILL, "luat")
             self.assertIsNone(followup.question(self.ds, SME, msg, p, Ledger(SME)), msg)
+
+    def test_approximate_and_discount_go_to_rm(self):
+        """Ước chừng, khoảng giá trị và chiết khấu trả sớm không được thành "nhận"."""
+        for msg in ("Cho chậm 10 ngày, phí khoảng 1–2% nhé", "Cho chậm 7 ngày, thêm 1-2%",
+                    "Cho chậm khoảng 10 ngày", "Trả trong 5 ngày thì anh giảm 2%"):
+            p, r = self.run_reader(msg)
+            self.assertEqual(r.status, "chuyen_rm", msg)
+        self.assertIsNone(self.run_reader("Cho chậm 7 ngày, thêm 1-2%")[0]["phu_phi_pct"])
 
     def test_broken_ai_reply_is_unavailable(self):
         for bad in ({"choices": [{"message": {"content": None}}]}, {"choices": []}, ["x"]):

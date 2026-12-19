@@ -42,6 +42,11 @@ DEPOSIT = r"(?:tra truoc|tra bot|tra mot phan|thanh toan mot phan|dat coc|coc)(?
 # Dấu hiệu tin có nói tới phụ thu (so trên chữ đã bỏ dấu), kể cả một số tiền viết liền hoặc có dấu chấm.
 FEE = r"\bphi\b|phu thu|tinh them|thu them|chiu them|cong them|tinh lai|tien lai|lai suat|\d{1,3}(?:[.,]\d{3})+|\d{6,}"
 
+# Con số ước chừng ("khoảng", "1-2%") và chiết khấu trả sớm (bớt tiền, không phải giãn): RM phải đọc.
+RANGE_PCT = r"\d+(?:[.,]\d+)? ?%? ?(?:-|–|—|den|toi) ?\d+(?:[.,]\d+)? ?(?:%|phan tram)"
+APPROX = r"\bkhoang\b"
+DISCOUNT = r"chiet khau|tra som|giam(?: gia| them| cho)? \d+(?:[.,]\d+)? ?(?:%|phan tram)"
+
 PROMPT = """Bạn đọc tin nhắn của một nhà cung cấp trả lời lời xin giãn hạn thanh toán của doanh nghiệp.
 Chỉ trả về MỘT đối tượng JSON, không giải thích, đúng 7 trường:
 - ma_hoa_don: giữ nguyên giá trị cho sẵn.
@@ -66,13 +71,22 @@ def read(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str | None 
         raise ValueError(f"XOAYKIP_READER phải là một trong {MODES}, nhận {mode!r}")
     out = (read_rules(ds, sme_id, message, bill_id) if mode == "luat"
            else read_llm(ds, sme_id, message, bill_id, mode))
+    f = fold(message)
+    if fee_is_range(message):
+        out["phu_phi_pct"] = None
+    if fee_is_range(message) or re.search(f"{APPROX}|{DISCOUNT}", f):
+        out["do_chac"] = "khong_chac" if out.get("do_chac") == "chac" else out.get("do_chac")
     # Lõi coi phụ thu null là 0%. Tin có nói tới phụ thu mà không đọc ra số thì không được tự coi là 0.
-    if out.get("phu_phi_pct") is None and out.get("ngay_gian_them") and _mentions_fee(message):
+    if out.get("phu_phi_pct") is None and out.get("ngay_gian_them") and mentions_fee(message):
         out["do_chac"] = "khong_chac"
     return out
 
 
-def _mentions_fee(message: str) -> bool:
+def fee_is_range(message: str) -> bool:
+    return bool(re.search(RANGE_PCT, fold(message)))
+
+
+def mentions_fee(message: str) -> bool:
     f = fold(message)
     for z in ZERO_SURCHARGE + ("khong tinh lai", "khong lai"):
         f = f.replace(z, " ")
@@ -88,7 +102,8 @@ def read_rules(ds: Dataset, sme_id: str, message: str, bill_id: str) -> dict:
     bill = find_bill(ds, sme_id, bill_id)
     segs = [(s, fold(s)) for s in _segments(message)]
     conds = [s for s, f in segs if any(k in f for k in COND)]
-    days = {s: {d for d in day_values(s, bill.due if bill else None) if d > 0} for s, _ in segs}
+    days = {s: {d for d in day_values(re.sub(RANGE_PCT, " ", f), bill.due if bill else None) if d > 0}
+            for s, f in segs}  # bỏ "1-2%" trước, kẻo bị đọc thành ngày 1/2
     pcts = {s: pct_values(re.sub(DEPOSIT, " ", f), bill.amount if bill else 0) for s, f in segs}
     day_set = set().union(*days.values())
     pct_set = set().union(*pcts.values()) if pcts else set()

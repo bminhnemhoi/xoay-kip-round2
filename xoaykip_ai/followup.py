@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from xoaykip_ai.reader import DEPOSIT
+from xoaykip_ai.reader import DEPOSIT, fee_is_range, mentions_fee
 from xoaykip_core import guard
 from xoaykip_core.data import Dataset
 from xoaykip_core.intake import fold, pct_values
@@ -22,7 +22,8 @@ def question(ds: Dataset, sme_id: str, message: str, payload: dict, ledger: Ledg
         return None
     days, pct = payload["ngay_gian_them"], payload["phu_phi_pct"]
     seen = pct_values(re.sub(DEPOSIT, " ", fold(message)), bill.amount)  # "không tính phí" đọc ra {0}
-    fee_clear = pct is not None or len(seen) == 1
+    fee_clear = not fee_is_range(message) and (pct is not None or len(seen) == 1)
+    fee_said = bool(seen) or fee_is_range(message) or mentions_fee(message)
 
     src = Source("accounts_payable", bill.bill_id, "ten_nha_cung_cap, con_lai_vnd")
     ledger.record("hoi.nha_cung_cap", bill.supplier, "", "tên nhà cung cấp của hóa đơn", sources=(src,))
@@ -33,9 +34,9 @@ def question(ds: Dataset, sme_id: str, message: str, payload: dict, ledger: Ledg
         asks.append("anh/chị cho bên em chậm thêm được bao nhiêu ngày")
     else:
         ledger.record("hoi.ngay", days, "ngày", "số ngày nhà cung cấp nói trong tin, chưa xác nhận")
-        if fee_clear:  # phụ thu đã rõ mà vẫn chưa chắc: cái chưa chắc là thời hạn
+        if fee_clear or not fee_said:  # không vướng ở phụ thu: cái chưa chắc là thời hạn
             asks.append("anh/chị chốt giúp em là chậm thêm {hoi.ngay} ngày đúng không")
-    if not fee_clear:
+    if not fee_clear and (days is None or fee_said):
         asks.append("có phụ thu không, nếu có thì mức bao nhiêu")
     elif not asks:
         return None
