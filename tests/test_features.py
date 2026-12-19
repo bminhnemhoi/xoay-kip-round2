@@ -255,6 +255,15 @@ class F5Guard(Shared):
             self.assertTrue(guard.forbidden_phrases(text), text)
         self.assertEqual(guard.forbidden_phrases("Nếu được vậy thì tốt quá"), [])
 
+    def test_certainty_promises_are_blocked(self):
+        """Issue #27: "chắc chắn" đứng trước chủ ngữ, có dấu và không dấu, đều phải bị chặn ở cả hai hàm."""
+        led = Ledger("SME0009")
+        for text in ("Chắc chắn ngân hàng sẽ cho anh vay.", "Chac chan ngan hang se cho anh vay.",
+                     "Khoản vay đã được duyệt.", "Hồ sơ đã được chấp thuận."):
+            self.assertFalse(guard.check_text(text, led).ok, text)
+            self.assertFalse(guard.render(text, led).ok, text)
+        self.assertTrue(guard.check_text("Hồ sơ chưa rõ có kịp hạn không.", led).ok)
+
     def test_numbers_must_come_from_ledger(self):
         led = Ledger("SME0144")
         led.record("x.so_tien", 610_000_000, "VND", "thử")
@@ -308,6 +317,231 @@ class PlanBundle(Shared):
         p = build(self.ds, "SME0144", THAN_TRONG)
         self.assertEqual(p.data["cach_dem_ngay"], "than_trong")
         self.assertEqual(LICH_CO_GIAY.name, build(self.ds, "SME0144").data["cach_dem_ngay"])
+
+
+class PlanBlocks(Shared):
+    """T010–T015, T023, T031, T061: các khối kế hoạch mới (contracts/api.md, endpoint 3)."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.plans = {s: build(cls.ds, s) for s in DEMO}
+        cls.plans["SME0144_cic3"] = build(cls.ds, "SME0144", cic_from=3)
+
+    def test_no_untraceable_number_in_any_block(self):
+        for s, p in self.plans.items():
+            self.assertEqual(p.data["loi_chot_chan"], [], s)
+            k = p.data["khuyen_nghi"]
+            for text in k["ly_do"] + k["rui_ro"] + k["loi_ich"] + k["dieu_kien"] + k["viec_thay_the"] + k["cau_hoi_rm"]:
+                self.assertTrue(guard.check_text(text, p.ledger).ok, (s, text))
+                self.assertEqual(guard.forbidden_phrases(text), [], (s, text))
+            for r in p.data["phuong_an"]:
+                for cid in r.get("ma_phep_tinh", {}).values():
+                    self.assertIn(cid, p.ledger.entries, (s, r["ma"], cid))
+
+    def test_recommendation_always_has_the_same_keys(self):
+        from xoaykip_core.recommend import KEYS
+        for s, p in self.plans.items():
+            self.assertEqual(set(p.data["khuyen_nghi"]), set(KEYS), s)
+
+    def test_sme0009_analysis_separates_deficit_from_buffer(self):
+        a = self.plans["SME0009"].data["phan_tich"]
+        self.assertEqual((round(a["thieu_thuc_te"] / 1e6), round(a["muc_dem"] / 1e6), a["nhu_cau"] // 10**6),
+                         (4960, 346, 5306))
+        self.assertEqual((a["thieu_tu"], a["so_tuan_thieu"]), ("2026-12-24", 17))
+        self.assertEqual(a["nguyen_nhan"]["ma_hoa_don"], "AP-SME0009-0037")
+        self.assertEqual(a["nguyen_nhan"]["muc_tin_cay"], 1)
+        self.assertEqual(len(a["tuan"]), 26)
+
+    def test_options_table_has_loans_and_non_loans(self):
+        p = self.plans["SME0009"].data
+        loans = [r for r in p["phuong_an"] if r["loai"] == "vay" and r["ap_dung_duoc"]]
+        others = [r for r in p["phuong_an"] if r["loai"] == "khong_vay" and r["ap_dung_duoc"]]
+        self.assertGreaterEqual(len(loans), 2)
+        self.assertGreaterEqual(len(others), 2)
+        self.assertEqual([r["hang"] for r in loans], list(range(1, len(loans) + 1)))
+        self.assertEqual(loans[0]["ma"], reference.decide(self.ds, "SME0009", clock=LICH_CO_GIAY,
+                                                          draw_date=p["rut_dung_ngay"]["ngay_can_tien"]
+                                                          and __import__("datetime").date.fromisoformat(
+                                                              p["rut_dung_ngay"]["ngay_can_tien"])).choice.product)
+        partial = next(r for r in loans if r["ty_le_phu_pct"] < 100)
+        self.assertGreater(partial["phan_con_thieu"], 0)
+        for r in loans:
+            self.assertEqual(r["loi_rong"], r["loi_giu_duoc"] - r["tong_chi_phi"])
+
+    def test_vpbank_nearest(self):
+        v = self.plans["SME0009"].data["vpbank_gan_nhat"]
+        self.assertEqual((v["ma"], v["hang"], v["so_voi"]), ("P-VPB-REV", 2, "P-MB-WC"))
+        self.assertGreater(v["chenh_chi_phi"], 0)
+        self.assertTrue(v["tot_hon_khi"])
+        self.assertIsNone(self.plans["SME1091"].data["vpbank_gan_nhat"])  # phạm vi chỉ VPBank
+        b = self.plans["SME0144"].data["vpbank_gan_nhat"]
+        self.assertEqual((b["ma"], b["dieu_kien_so"]), ("P-VPB-REV", 4))
+        self.assertIn("doanh thu", b["dieu_kien_chan"])
+
+    def test_structural_loss_gets_no_loan_and_negative_net(self):
+        p = self.plans["SME0007"].data
+        k = p["khuyen_nghi"]
+        self.assertEqual((k["hanh_dong"], k["phuong_an"], k["so_tien"]), ("khong_vay", None, None))
+        self.assertTrue(k["viec_thay_the"])
+        self.assertTrue(all(r["loi_rong"] < 0 for r in p["phuong_an"] if r["loai"] == "vay" and r["ap_dung_duoc"]))
+        self.assertEqual(p["phan_tich"]["nguyen_nhan_chinh"], "lo_hoat_dong")
+        self.assertIsNone(p["chuan_bi_ho_so"])
+
+    def test_recommendation_has_named_repayment_sources(self):
+        k = self.plans["SME1091"].data["khuyen_nghi"]
+        self.assertEqual((k["hanh_dong"], k["phuong_an"]), ("vay", "P-VPB-FACT"))
+        self.assertEqual(k["nguon_tra"][0]["ma"], "AR-SME1091-0061")
+        self.assertEqual(k["nguon_tra"][0]["ngay"], "2027-02-11")
+        self.assertTrue(k["nguon_tra_du"])
+        k = self.plans["SME0009"].data["khuyen_nghi"]
+        self.assertTrue(k["nguon_tra_du"])
+        self.assertGreaterEqual(sum(x["so_tien"] for x in k["nguon_tra"]), k["so_tien"])
+        for x in k["nguon_tra"]:
+            self.assertTrue(k["ngay"] < x["ngay"] <= k["ngay_tra"], x)
+
+    def test_short_sources_are_flagged_with_a_question(self):
+        k = self.plans["SME0144_cic3"].data["khuyen_nghi"]
+        self.assertEqual((k["hanh_dong"], k["loai_phuong_an"]), ("gian_no", "gian_va_vay"))
+        self.assertIs(k["nguon_tra_du"], False)
+        self.assertTrue(any("Hỏi khách" in q for q in k["cau_hoi_rm"]))
+        self.assertTrue(any("ít nhất" in c for c in k["dieu_kien"]))
+
+    def test_internal_ceiling_stays_internal(self):
+        k = self.plans["SME0009"].data["khuyen_nghi"]
+        ceiling = self.plans["SME0009"].ledger.get("dam_phan.gia_tran").value
+        self.assertTrue(k["dieu_kien_noi_bo"])
+        txt = " ".join(k["ly_do"] + k["rui_ro"] + k["loi_ich"] + k["dieu_kien"] + k["viec_thay_the"])
+        self.assertNotIn(guard.fmt(ceiling, "trieu"), txt)
+
+    def test_dossier_lists_missing_docs_and_bank_side(self):
+        for s, codes in (("SME0009", {"to_khai_thue", "sao_ke"}), ("SME0144_cic3", {"dk_kd", "bctc"}),
+                         ("SME1091", {"dk_kd", "to_khai_thue"})):
+            h = self.plans[s].data["chuan_bi_ho_so"]
+            self.assertEqual({m["ma"] for m in h["con_thieu"]}, codes, s)
+            self.assertIn("chưa phải kết quả thẩm định", h["dieu_kien_kem"])
+            self.assertTrue(any(b["ma"] == "cic" for b in h["ngan_hang_tu_lay"]), s)
+            self.assertGreaterEqual(h["bat_dau_cham_nhat"], "2026-12-03", s)
+        sao_ke = {x["ma"] for x in self.plans["SME1091"].data["chuan_bi_ho_so"]["ngan_hang_tu_lay"]}
+        self.assertIn("sao_ke", sao_ke)  # tài khoản mở tại ngân hàng cho vay
+
+    def test_household_assessment_without_financial_statements(self):
+        h = self.plans["SME1326"].data["phan_tich"]["ho_kinh_doanh"]
+        self.assertTrue(h["khong_bao_cao_tai_chinh"])
+        self.assertTrue(h["can_cu"])
+        self.assertIsNone(self.plans["SME0009"].data["phan_tich"]["ho_kinh_doanh"])
+
+    def test_principal_warning(self):
+        for s in DEMO:
+            w = self.plans[s].data["canh_bao_no_goc"]
+            self.assertIsNotNone(w, s)
+            self.assertIn("tiền gốc", w["cau_hoi"])
+        self.assertTrue(any("tiền gốc" in r for r in self.plans["SME0009"].data["khuyen_nghi"]["rui_ro"]))
+
+    def test_customer_summary(self):
+        from xoaykip_core.customer_summary import build_summary
+        for s in ("SME0009", "SME1091", "SME0007", "SME0144_cic3"):
+            p = self.plans[s]
+            out = build_summary(p)
+            self.assertTrue(out["hop_le"], (s, out["vi_pham"]))
+            self.assertIn("chưa phải phê duyệt khoản vay", out["van_ban"])
+            self.assertFalse(any(u.startswith(("dam_phan.", "xin_gian.")) for u in out["ma_phep_tinh"]), s)
+            self.assertTrue(guard.check_text(out["van_ban"], p.ledger).ok, s)
+        # câu có giá trần lọt vào bản gửi khách thì bị chặn
+        p = build(self.ds, "SME0009")
+        p.data["khuyen_nghi"]["viec_thay_the"].append(p.data["khuyen_nghi"]["dieu_kien_noi_bo"][0])
+        out = build_summary(p)
+        self.assertFalse(out["hop_le"])
+        self.assertTrue(any("dam_phan.gia_tran" in v for v in out["vi_pham"]))
+
+    def test_combo_when_no_single_channel_covers(self):
+        """Trên dataset, kênh hạng 1 luôn phủ đủ (1.180/1.180 hồ sơ có kênh vay), nên ghép kênh không bật ở hồ sơ
+        nào. Bài này giả lập trần thấp hơn để kiểm phép ghép: hai kênh 60% + 50% phủ đủ nhu cầu."""
+        import dataclasses
+
+        from xoaykip_core.cash import cash_position
+        from xoaykip_core.options import Ctx, _base, combo_row, loan_options
+        led = Ledger("SME0009")
+        cash_position(self.ds, "SME0009", ledger=led)
+        ctx = Ctx.of(self.ds, "SME0009", LICH_CO_GIAY, led, guard.Writer(led))
+        _base(ctx)
+        ranked, _ = loan_options(ctx)
+        need = ctx.need
+        a = dataclasses.replace(ranked[0], amount=int(need * 0.6), coverage=0.6)
+        b = dataclasses.replace(ranked[1], amount=int(need * 0.5), coverage=0.5)
+        row = combo_row(ctx, [a, b])
+        self.assertEqual(row["loai"], "vay_ghep")
+        self.assertEqual(row["so_tien"], need)
+        self.assertEqual(row["ty_le_phu_pct"], 100.0)
+        self.assertEqual(row["cac_kenh"][1]["so_tien"], need - a.amount)
+        self.assertEqual(row["loi_rong"], row["loi_giu_duoc"] - row["tong_chi_phi"])
+        self.assertIsNone(combo_row(ctx, ranked))  # hạng 1 thật phủ đủ: không ghép
+        self.assertEqual(ctx.say.errors, [])
+
+    def test_new_blocks_use_codes_not_partner_names(self):
+        """Khối mới và bản cho khách dùng mã đối tác (FR-021). Tên còn trong bản nháp xin giãn là issue #26 (T014)."""
+        from xoaykip_core.customer_summary import build_summary
+        for s, p in self.plans.items():
+            terms = guard.pii_terms(self.ds, p.sme_id)
+            body = json.dumps({k: v for k, v in p.data.items() if k != "dam_phan"}, ensure_ascii=False)
+            self.assertEqual([x for x in terms if x in body], [], s)
+            self.assertEqual([x for x in terms if x in build_summary(p)["van_ban"]], [], s)
+
+    def test_plan_hash_is_stable_and_tracks_inputs(self):
+        a, b = build(self.ds, "SME0144"), build(self.ds, "SME0144")
+        self.assertEqual(a.plan_hash, b.plan_hash)
+        self.assertEqual(len(a.plan_hash), 64)
+        self.assertNotEqual(a.plan_hash, build(self.ds, "SME0144", cic_from=3).plan_hash)
+        self.assertNotEqual(a.plan_hash, build(self.ds, "SME0144", doc_days={"bctc": 5}).plan_hash)
+
+
+class AllCases(Shared):
+    def test_every_case_builds_clean(self):
+        """Cả 1.350 hồ sơ: dựng được kế hoạch, không câu nào bị chốt chặn bắt, bản cho khách hợp lệ."""
+        from xoaykip_core.customer_summary import build_summary
+        bad = []
+        for s in self.ds.cases:
+            p = build(self.ds, s)
+            if p.data["loi_chot_chan"]:
+                bad.append((s, p.data["loi_chot_chan"][0]))
+            out = build_summary(p)
+            if not out["hop_le"]:
+                bad.append((s, out["vi_pham"][0]))
+        self.assertEqual(bad, [])
+
+
+class T031Promises(Shared):
+    def test_confirmed_promise_recalculates_the_plan(self):
+        promise = intake.confirm(intake.read_reply(self.ds, "SME0144", MSG, GOOD), "RM01")
+        base = build(self.ds, "SME0144", cic_from=3)
+        p = build(self.ds, "SME0144", cic_from=3, promises=[promise])
+        kept = p.data["loi_hua_da_xac_nhan"]
+        self.assertEqual([(x["ma_hoa_don"], x["han_moi"], x["ngay_gian_them"]) for x in kept],
+                         [("AP-SME0144-0035", "2026-12-12", 7)])
+        self.assertEqual(kept[0]["phu_phi_vnd"], round(609_390_000 * 0.01))
+        self.assertNotEqual(p.data["dong_tien"]["so_du_cuoi_tuan"], base.data["dong_tien"]["so_du_cuoi_tuan"])
+        self.assertNotEqual(p.plan_hash, base.plan_hash)
+        self.assertEqual(p.data["phan_tich"]["nguyen_nhan"]["han"], "2026-12-12")
+        self.assertEqual(p.data["phan_tich"]["nguyen_nhan"]["muc_tin_cay"], 3)
+        self.assertEqual(p.plan_hash, build(self.ds, "SME0144", cic_from=3, promises=[promise]).plan_hash)
+        self.assertEqual(p.data["loi_chot_chan"], [])
+
+    def test_overlay_matches_negotiation_extend(self):
+        from xoaykip_core.cash import cash_position
+        from xoaykip_core.overlay import shift_payable
+        for s in ("SME0144", "SME0009", "SME1091"):
+            bill = negotiation.key_bill(self.ds, s)
+            ov, _ = shift_payable(self.ds, s, bill.bill_id, 30, 2.0)
+            self.assertEqual(cash_position(ov, s).balances, negotiation.extend(self.ds, s, bill, 30, 2.0).balances, s)
+
+    def test_promise_for_another_case_or_bad_values_is_refused(self):
+        promise = intake.confirm(intake.read_reply(self.ds, "SME0144", MSG, GOOD), "RM01")
+        with self.assertRaises(ValueError):
+            build(self.ds, "SME0009", promises=[promise])
+        with self.assertRaises(ValueError):
+            build(self.ds, "SME0144", promises=[{"ma_hoa_don": "AP-SME0144-0035", "ngay_gian_them": -3}])
+        with self.assertRaises(ValueError):
+            build(self.ds, "SME0144", promises=[{"ma_hoa_don": "AP-KHONG-CO", "ngay_gian_them": 3}])
 
 
 if __name__ == "__main__":
