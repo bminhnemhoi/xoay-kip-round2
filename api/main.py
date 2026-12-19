@@ -1,6 +1,7 @@
 """Khung API của Xoay Kịp. Chạy: python -m uvicorn api.main:app --port 8000"""
 from __future__ import annotations
 
+import re
 from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
@@ -10,18 +11,50 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .deps import get_dataset
+from .deps import get_dataset, require_case
 from .errors import ApiError
+from .store import get_store
 
 DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 # Mỗi người thêm file của mình với biến ``router``; khung tự nối vào.
 ROUTES = ("routes_plan", "routes_review", "routes_reader")
+
+# Endpoint 3 đến 10: mọi đường dưới /api/ho-so/{sme_id}/... trừ endpoint 2 (đồng ý).
+HO_SO = re.compile(r"^/api/ho-so/(?P<sme_id>[^/]+)(?:/|$)")
+DONG_Y = re.compile(r"^/api/ho-so/[^/]+/dong-y/?$")
 # Mọi phương thức HTTP trên đường dẫn API không tồn tại đều trả 404 {"ma", "thong_bao"}.
 API_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 
 # redirect_slashes=False: đường dẫn API sai (kể cả thừa dấu /) đều ra lỗi đúng dạng, không ra 307.
 app = FastAPI(title="Xoay Kịp API", docs_url="/api/docs", openapi_url="/api/openapi.json",
               redirect_slashes=False)
+
+
+def add_consent_guard(target: FastAPI) -> None:
+    """Chặn 403 chua_dong_y cho endpoint 3 đến 10, kể cả router nối sau (routes_plan, routes_reader).
+
+    Kiểm theo đường dẫn thay vì theo từng endpoint, nên router nào nối vào dưới
+    /api/ho-so/{sme_id}/... cũng tự động bị chặn khi chưa ghi nhận đồng ý đủ hai ô.
+    """
+
+    @target.middleware("http")
+    async def _chan_chua_dong_y(request: Request, call_next):
+        path = request.url.path
+        m = HO_SO.match(path)
+        if m and not DONG_Y.match(path):
+            sme_id = m.group("sme_id")
+            try:
+                await require_case(sme_id)
+            except ApiError as e:
+                return JSONResponse(e.body, e.status)
+            if not get_store().da_dong_y(sme_id):
+                return JSONResponse(
+                    {"ma": "chua_dong_y",
+                     "thong_bao": "Cần ghi nhận khách đồng ý trước khi xem kế hoạch."}, 403)
+        return await call_next(request)
+
+
+add_consent_guard(app)
 
 
 @app.exception_handler(ApiError)

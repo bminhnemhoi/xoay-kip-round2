@@ -11,6 +11,7 @@ except ImportError:  # lõi vẫn kiểm được khi chưa cài phần web
     raise unittest.SkipTest("Chưa cài requirements.txt")
 
 import api.deps as deps
+import api.store as store_mod
 from api.main import API_METHODS, app
 from xoaykip_core.data import Dataset
 
@@ -41,15 +42,18 @@ class NoDatasetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.env = mock.patch.dict(os.environ, {"H4B_DATASET": str(Path(cls.tmp.name) / "khong-co")})
+        cls.env = mock.patch.dict(os.environ, {"H4B_DATASET": str(Path(cls.tmp.name) / "khong-co"),
+                                               store_mod.ENV_PATH: str(Path(cls.tmp.name) / "app.db")})
         cls.env.start()
         deps.reset_dataset()
+        store_mod.reset_store()
         cls.c = TestClient(app, raise_server_exceptions=False)
 
     @classmethod
     def tearDownClass(cls):
         cls.env.stop()
         deps.reset_dataset()
+        store_mod.reset_store()
         cls.tmp.cleanup()
 
     def test_health_without_dataset_is_503(self):
@@ -70,18 +74,25 @@ class NoDatasetTest(unittest.TestCase):
 
     def test_wrong_method_on_known_api_uses_error_shape(self):
         for method, path in (("POST", "/api/suc-khoe"), ("DELETE", "/api/suc-khoe"), ("HEAD", "/api/suc-khoe"),
-                             ("GET", "/api/ho-so/SME0009/dong-y"), ("DELETE", "/api/ho-so/SME0009/dong-y")):
+                             ("PUT", "/api/suc-khoe"), ("GET", "/api/ho-so/SME0009/dong-y"),
+                             ("DELETE", "/api/ho-so/SME0009/dong-y")):
             with self.subTest(method=method, path=path):
                 r = self.c.request(method, path)
                 _err(self, r, r.status_code)
                 self.assertIn(r.status_code, (404, 405), r.text)
 
+    def test_known_case_routes_without_dataset_are_503(self):
+        _err(self, self.c.get("/api/ho-so/SME0009/nhat-ky"), 503, "thieu_dataset")
+        _err(self, self.c.post("/api/ho-so/SME0009/dong-y", json={"dung_du_lieu": True, "tra_cuu_cic": True}),
+             503, "thieu_dataset")
+        _err(self, self.c.post("/api/ho-so/SME0009/duyet", json={"plan_hash": "x", "quyet_dinh": "duyet"}),
+             503, "thieu_dataset")
+
     def test_bad_body_is_422_error_shape(self):
         r = self.c.post("/api/ho-so/SME0009/dong-y", content="không phải json",
                         headers={"content-type": "application/json"})
-        if r.status_code == 422:  # khi routes_review đã nối vào
-            _err(self, r, 422, "du_lieu_sai")
-            self.assertTrue(all(r.json()["truong"]), r.json())
+        _err(self, r, 422, "du_lieu_sai")
+        self.assertTrue(all(r.json()["truong"]), r.json())
 
     def test_web_without_build_is_503_error_shape(self):
         _err(self, self.c.get("/"), 503, "chua_build_web")
@@ -102,16 +113,27 @@ class WithDatasetTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.env = mock.patch.dict(os.environ, {store_mod.ENV_PATH: str(Path(cls.tmp.name) / "app.db")})
+        cls.env.start()
         deps.reset_dataset()
+        store_mod.reset_store()
         cls.c = TestClient(app)
 
     @classmethod
     def tearDownClass(cls):
+        cls.env.stop()
         deps.reset_dataset()
+        store_mod.reset_store()
+        cls.tmp.cleanup()
 
     def test_health_reads_dataset_repeatedly(self):
         for _ in range(3):  # bắt lỗi dùng kết nối SQLite khác luồng
             self.assertEqual(self.c.get("/api/suc-khoe").json()["so_ho_so"], 1350)
+
+    def test_unknown_case_is_404(self):
+        _err(self, self.c.post("/api/ho-so/SME-KHONG-CO/dong-y",
+                               json={"dung_du_lieu": True, "tra_cuu_cic": True}), 404, "khong_thay_ho_so")
 
 
 if __name__ == "__main__":

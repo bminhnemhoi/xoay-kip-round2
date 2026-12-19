@@ -21,7 +21,7 @@ import api.deps as deps
 import api.sources as sources
 import api.store as store_mod
 from api.errors import ApiError
-from api.main import app
+from api.main import add_consent_guard, app
 from api.routes_review import RM_GIA_LAP
 from xoaykip_core.ledger import Ledger
 
@@ -147,8 +147,14 @@ class ConsentTest(Base):  # endpoint 2
                 r = self.consent(body=body)
                 self.assertEqual(r.status_code, 200, r.text)
                 self.assertFalse(r.json()["mo_ke_hoach"])
+                self.assertErr(self.c.get("/api/ho-so/SME0009/nhat-ky"), 403, "chua_dong_y")
         self.assertTrue(self.consent().json()["mo_ke_hoach"])
         self.assertEqual(self.log()[-1]["hanh_dong"], "dong_y")
+
+    def test_latest_record_counts(self):
+        self.assertEqual(self.consent().status_code, 200)
+        self.consent(body={"dung_du_lieu": True, "tra_cuu_cic": False})  # rút lại ô CIC
+        self.assertErr(self.c.get("/api/ho-so/SME0009/nhat-ky"), 403, "chua_dong_y")
 
     def test_unknown_case_and_bad_body(self):
         self.assertErr(self.consent(sme="SME9999"), 404, "khong_thay_ho_so")
@@ -159,6 +165,11 @@ class ConsentTest(Base):  # endpoint 2
 
 
 class ApprovalTest(Base):  # endpoint 8
+    def test_duyet_blocked_before_consent_and_plan_not_computed(self):
+        self.assertErr(self.duyet(), 403, "chua_dong_y")
+        self.assertEqual(self.calls, [])
+        self.assertEqual(store_mod.get_store().doc_nhat_ky("SME0009"), [])
+
     def test_wrong_hash_is_409_and_not_recorded(self):
         self.consent()
         r = self.duyet(plan_hash="0" * 64, ghi_chu="Ổn")
@@ -304,6 +315,7 @@ class CustomerSummaryTest(Base):  # endpoint 9
         self.consent()
         self.assertEqual(self.duyet().status_code, 200)
         self.assertErr(self.c.get("/api/ho-so/SME9999/ban-cho-khach"), 404, "khong_thay_ho_so")
+        self.assertErr(self.c.get("/api/ho-so/SME0144/ban-cho-khach"), 403, "chua_dong_y")
 
     def test_approval_of_one_customer_does_not_open_another(self):
         self.consent("SME0009")
@@ -316,6 +328,9 @@ class CustomerSummaryTest(Base):  # endpoint 9
 
 
 class LogTest(Base):  # endpoint 10
+    def test_requires_consent(self):
+        self.assertErr(self.c.get("/api/ho-so/SME0009/nhat-ky"), 403, "chua_dong_y")
+
     def test_unknown_case_is_404(self):
         self.assertErr(self.c.get("/api/ho-so/SME9999/nhat-ky"), 404, "khong_thay_ho_so")
 
@@ -342,6 +357,79 @@ class LogTest(Base):  # endpoint 10
         self.assertEqual([e["hanh_dong"] for e in self.log("SME0144")], ["dong_y", "dong_y"])
         self.assertTrue(all(e["sme_id"] == "SME0009" for e in self.log("SME0009")))
         self.assertTrue(all(e["sme_id"] == "SME0144" for e in self.log("SME0144")))
+
+
+class ConsentGuardTest(Base):  # T026
+    PROTECTED = [
+        ("GET", "/api/ho-so/SME0009/ke-hoach"),
+        ("GET", "/api/ho-so/SME0009/phep-tinh/nhu_cau_von"),
+        ("POST", "/api/ho-so/SME0009/doc-tin"),
+        ("POST", "/api/ho-so/SME0009/loi-hua"),
+        ("POST", "/api/ho-so/SME0009/loi-hua/1/xac-nhan"),
+        ("POST", "/api/ho-so/SME0009/loi-hua/1/bo"),
+        ("POST", "/api/ho-so/SME0009/duyet"),
+        ("GET", "/api/ho-so/SME0009/ban-cho-khach"),
+        ("GET", "/api/ho-so/SME0009/nhat-ky"),
+        ("GET", "/api/ho-so/SME0009/nhat-ky/"),
+        ("POST", "/api/ho-so/SME0009/khong-co-that"),
+    ]
+
+    def test_endpoints_3_to_10_blocked_without_consent(self):
+        for method, path in self.PROTECTED:
+            with self.subTest(method=method, path=path):
+                r = self.c.request(method, path, json={})
+                self.assertErr(r, 403, "chua_dong_y")
+        self.assertEqual(self.calls + self.summary_calls, [])
+
+    def test_one_box_or_withdrawn_consent_still_blocked(self):
+        self.consent(body={"dung_du_lieu": True, "tra_cuu_cic": False})
+        self.assertErr(self.c.get("/api/ho-so/SME0009/nhat-ky"), 403, "chua_dong_y")
+        self.assertErr(self.c.get("/api/ho-so/SME0009/ke-hoach"), 403, "chua_dong_y")
+        self.consent()
+        self.assertEqual(self.c.get("/api/ho-so/SME0009/nhat-ky").status_code, 200)
+
+    def test_wrong_case_is_404_even_before_consent(self):
+        self.assertErr(self.c.get("/api/ho-so/SME9999/ke-hoach"), 404, "khong_thay_ho_so")
+        self.assertErr(self.c.post("/api/ho-so/SME9999/doc-tin", json={}), 404, "khong_thay_ho_so")
+
+    def test_consent_for_one_customer_does_not_open_another(self):
+        self.consent("SME0009")
+        self.assertEqual(self.c.get("/api/ho-so/SME0009/nhat-ky").status_code, 200)
+        for sme in ("SME0144", "SME0007", "SME1091"):
+            with self.subTest(sme=sme):
+                self.assertErr(self.c.get(f"/api/ho-so/{sme}/nhat-ky"), 403, "chua_dong_y")
+        self.assertErr(self.duyet(sme="SME0144"), 403, "chua_dong_y")
+
+    def test_router_added_later_is_blocked_automatically(self):
+        """Router của Luân (routes_plan) và Hiếu (routes_reader) nối sau vẫn bị chặn vì guard ở app."""
+        future = FastAPI(redirect_slashes=False)
+        add_consent_guard(future)
+
+        @future.get("/api/ho-so/{sme_id}/ke-hoach")
+        async def _ke_hoach(sme_id: str):
+            return {"ok": True, "sme_id": sme_id}
+
+        @future.post("/api/ho-so/{sme_id}/doc-tin")
+        async def _doc_tin(sme_id: str):
+            return {"ok": True}
+
+        @future.post("/api/ho-so/{sme_id}/loi-hua/{loi_id}/xac-nhan")
+        async def _xac_nhan(sme_id: str, loi_id: int):
+            return {"ok": True}
+
+        fc = TestClient(future, raise_server_exceptions=False)
+        for method, path in (("GET", "/api/ho-so/SME0009/ke-hoach"),
+                             ("GET", "/api/ho-so/SME0009/ke-hoach/"),
+                             ("POST", "/api/ho-so/SME0009/doc-tin"),
+                             ("POST", "/api/ho-so/SME0009/loi-hua/3/xac-nhan")):
+            with self.subTest(path=path):
+                self.assertErr(fc.request(method, path, json={}), 403, "chua_dong_y")
+        self.assertErr(fc.get("/api/ho-so/SME9999/ke-hoach"), 404, "khong_thay_ho_so")
+        # Ghi nhận đồng ý qua API chính thì router mới mở, của đúng khách đó.
+        self.assertEqual(self.consent("SME0009").status_code, 200)
+        self.assertEqual(fc.get("/api/ho-so/SME0009/ke-hoach").status_code, 200)
+        self.assertEqual(fc.post("/api/ho-so/SME0009/doc-tin", json={}).status_code, 200)
+        self.assertErr(fc.get("/api/ho-so/SME0144/ke-hoach"), 403, "chua_dong_y")
 
 
 class DefaultSourcesTest(Base):
