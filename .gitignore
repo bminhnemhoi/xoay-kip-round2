@@ -1,0 +1,8 @@
+# Dataset Vòng 2 chỉ dùng trong đội (Booklet mục 7.2): KHÔNG commit
+/data/
+*.sqlite
+*.zip
+__pycache__/
+*.pyc
+.venv/
+.env
