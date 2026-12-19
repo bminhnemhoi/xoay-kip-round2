@@ -53,6 +53,27 @@ class Ledger:
     def get(self, id: str) -> Calc:
         return self.entries[id]
 
+    def put(self, id: str, value: Any, unit: str, formula: str,
+            inputs: tuple[str, ...] = (), sources: tuple[Source, ...] = ()) -> str:
+        """Như ``record`` nhưng trả về mã, để gắn ngay vào ``ma_phep_tinh`` của khối JSON."""
+        self.record(id, value, unit, formula, inputs, sources)
+        return id
+
+    def ensure(self, id: str, value: Any, unit: str, formula: str,
+               inputs: tuple[str, ...] = (), sources: tuple[Source, ...] = ()) -> str:
+        """Ghi nếu chưa có; đã có thì giá trị phải trùng (một con số, một nguồn)."""
+        if id in self.entries:
+            if self.entries[id].value != value:
+                raise ValueError(f"{id} đã ghi {self.entries[id].value!r}, nay ghi {value!r}")
+            return id
+        return self.put(id, value, unit, formula, inputs, sources)
+
+    def to_dict(self, id: str) -> dict:
+        """Dạng JSON của một phép tính, theo hợp đồng ``GET /ho-so/{sme_id}/phep-tinh/{ma}``."""
+        c = self.entries[id]
+        return {"ma": c.id, "gia_tri": c.value, "don_vi": c.unit, "cong_thuc": c.formula,
+                "dau_vao": list(c.inputs), "nguon": [str(s) for s in c.sources]}
+
     def explain(self, id: str, depth: int = 0) -> list[str]:
         """Truy ngược một con số về dữ liệu gốc, dạng các dòng có thụt lề."""
         c = self.entries[id]

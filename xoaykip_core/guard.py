@@ -16,6 +16,7 @@ Thêm: không đề xuất giãn khi nhà cung cấp nhỏ hơn và đang khó k
 from __future__ import annotations
 
 import datetime as dt
+import math
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -26,8 +27,8 @@ from .ledger import Ledger
 # Cụm cấm: viết có dấu, và dạng không dấu khi người viết gõ không dấu.
 FORBIDDEN = (
     "đã duyệt", "được duyệt", "được phê duyệt", "được vay", "giải ngân ngay", "cam kết cho vay",
-    "chắc chắn được", "bảo đảm giải ngân", "đảm bảo giải ngân",
-)
+    "chắc chắn", "bảo đảm giải ngân", "đảm bảo giải ngân", "đã được chấp thuận",
+)  # "chắc chắn" chặn cả câu phủ định ("chưa chắc chắn"): viết lại thành "chưa rõ" (góp ý mentor 19/12)
 PLACEHOLDER = re.compile(r"\{([a-z0-9_.]+)(?::([a-z_]+))?\}")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
@@ -103,6 +104,26 @@ def render(template: str, ledger: Ledger) -> GuardResult:
     return GuardResult(text, violations, used)
 
 
+class Writer:
+    """Viết câu có số cho RM hoặc khách bằng ``render``, gom mọi vi phạm vào ``errors``.
+
+    Dùng cho câu chữ trong ``phuong_an``, ``khuyen_nghi``, ``chuan_bi_ho_so`` (T015): mẫu không chứa chữ số,
+    mọi số đi qua mã phép tính, nên số nào cũng mở được công thức và nguồn."""
+
+    def __init__(self, ledger: Ledger):
+        self.ledger = ledger
+        self.errors: list[str] = []
+        self.used: list[str] = []
+        self.ids_of: dict[str, tuple[str, ...]] = {}  # câu đã soạn → mã phép tính câu đó dùng
+
+    def __call__(self, template: str) -> str:
+        r = render(template, self.ledger)
+        self.errors += [f"{v} [{template[:50]}]" for v in r.violations]
+        self.used += [u for u in r.used if u not in self.used]
+        self.ids_of[r.text] = tuple(dict.fromkeys(self.ids_of.get(r.text, ()) + tuple(r.used)))
+        return r.text
+
+
 def _allowed_numbers(ledger: Ledger) -> set[str]:
     out: set[str] = set()
     for calc in ledger.entries.values():
@@ -112,6 +133,8 @@ def _allowed_numbers(ledger: Ledger) -> set[str]:
             out.update(NUMBER.findall(v))  # số nằm trong tên hoặc mã, ví dụ mã hóa đơn
         styles = ["ngay"] if is_date else \
                  [None, "trieu", "vnd", "pct"] if isinstance(v, (int, float)) and not isinstance(v, bool) else []
+        if isinstance(v, float) and not math.isfinite(v):
+            styles = []  # ví dụ lãi năm tương đương vô hạn: không có số nào để viết ra
         for st in styles:
             for tok in NUMBER.findall(fmt(v, st)):
                 out.add(tok)
