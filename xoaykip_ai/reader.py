@@ -102,7 +102,8 @@ def read_rules(ds: Dataset, sme_id: str, message: str, bill_id: str) -> dict:
     bill = find_bill(ds, sme_id, bill_id)
     segs = [(s, fold(s)) for s in _segments(message)]
     conds = [s for s, f in segs if any(k in f for k in COND)]
-    days = {s: {d for d in day_values(s, bill.due if bill else None) if d > 0} for s, _ in segs}
+    days = {s: {d for d in day_values(re.sub(RANGE_PCT, " ", f), bill.due if bill else None) if d > 0}
+            for s, f in segs}  # bỏ "1-2%" trước, kẻo bị đọc thành ngày 1/2
     pcts = {s: pct_values(re.sub(DEPOSIT, " ", f), bill.amount if bill else 0) for s, f in segs}
     day_set = set().union(*days.values())
     pct_set = set().union(*pcts.values()) if pcts else set()
