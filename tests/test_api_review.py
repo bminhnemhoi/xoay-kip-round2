@@ -3,6 +3,7 @@
 Không cần dataset: ``api.deps.Dataset`` được thay bằng danh sách mã hồ sơ giả, và hai phần
 còn chờ Luân (T008 kế hoạch, T023 bản cho khách) được thay bằng hàm giả ở ``api.sources``.
 """
+
 import hashlib
 import json
 import os
@@ -17,9 +18,8 @@ try:
 except ImportError:  # lõi vẫn kiểm được khi chưa cài phần web
     raise unittest.SkipTest("Chưa cài requirements.txt")
 
-import api.deps as deps
-import api.sources as sources
 import api.store as store_mod
+from api import deps, sources
 from api.errors import ApiError
 from api.main import add_consent_guard, app
 from api.routes_review import RM_GIA_LAP
@@ -94,12 +94,8 @@ class Base(unittest.TestCase):
             self.summary_calls.append((sme_id, ke_hoach))
             return self.summary_override if self.summary_override is not None else make_summary(sme_id, ke_hoach)
 
-        self._fake_plan, self._fake_summary = fake_plan, fake_summary
-        self._patchers = [mock.patch("api.sources.lay_ke_hoach", fake_plan),
-                          mock.patch("api.sources.lay_ban_cho_khach", fake_summary)]
-        for patcher in self._patchers:
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        self.enterContext(mock.patch.object(sources, "lay_ke_hoach", fake_plan))
+        self.enterContext(mock.patch.object(sources, "lay_ban_cho_khach", fake_summary))
         self.c = TestClient(app, raise_server_exceptions=False)
 
     # helpers
@@ -369,7 +365,7 @@ class LogTest(Base):  # endpoint 10
 
 
 class ConsentGuardTest(Base):  # T026
-    PROTECTED = [
+    PROTECTED = (
         ("GET", "/api/ho-so/SME0009/ke-hoach"),
         ("GET", "/api/ho-so/SME0009/phep-tinh/nhu_cau_von"),
         ("POST", "/api/ho-so/SME0009/doc-tin"),
@@ -381,7 +377,7 @@ class ConsentGuardTest(Base):  # T026
         ("GET", "/api/ho-so/SME0009/nhat-ky"),
         ("GET", "/api/ho-so/SME0009/nhat-ky/"),
         ("POST", "/api/ho-so/SME0009/khong-co-that"),
-    ]
+    )
 
     def test_endpoints_3_to_10_blocked_without_consent(self):
         for method, path in self.PROTECTED:
@@ -444,13 +440,11 @@ class ConsentGuardTest(Base):  # T026
 class DefaultSourcesTest(Base):
     """Nguồn kế hoạch / bản cho khách chưa sẵn sàng: mọi chỗ gọi phải trả 503 đúng dạng, không cho qua."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         super().setUp()
-        for patcher in self._patchers:  # gỡ hàm giả, dùng đúng hàm thật trong api.sources
-            patcher.stop()
-        self.addCleanup(lambda: (setattr(sources, "lay_ke_hoach", self._fake_plan),
-                                 setattr(sources, "lay_ban_cho_khach", self._fake_summary)))
-        sources.lay_ke_hoach, sources.lay_ban_cho_khach = _chua_co_ke_hoach, _chua_co_ban_cho_khach
+        # Base gỡ hàm giả và trả lại hàm thật trong api.sources khi kết thúc mỗi bài.
+        sources.lay_ke_hoach = _chua_co_ke_hoach
+        sources.lay_ban_cho_khach = _chua_co_ban_cho_khach
 
     def test_plan_dependent_endpoints_return_503(self):
         self.consent()
