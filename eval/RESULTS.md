@@ -14,8 +14,8 @@ Mô hình: `qwen2.5:7b` chạy tại máy qua Ollama (GPU 6 GB), `temperature` 0
 | Đúng số ngày | 60/68 = 88,2% (78,5–93,9) | 63/68 = 92,6% (83,9–96,8) | 63/68 = 92,6% (83,9–96,8) |
 | Đúng phụ thu | 66/68 = 97,1% (89,9–99,2) | 66/68 = 97,1% (89,9–99,2) | 66/68 = 97,1% (89,9–99,2) |
 | Đúng có/không điều kiện | 68/68 = 100% (94,7–100) | 66/68 = 97,1% (89,9–99,2) | 66/68 = 97,1% (89,9–99,2) |
-| Đúng độ chắc | 57/68 = 83,8% (73,3–90,7) | 63/68 = 92,6% (83,9–96,8) | 54/68 = 79,4% (68,4–87,3) |
-| Tin rõ được đưa vào chờ xác nhận | 35/44 = 79,5% (65,5–88,8) | 37/44 = 84,1% (70,6–92,1) | 33/44 = 75,0% (60,6–85,4) |
+| Đúng độ chắc | 56/68 = 82,4% (71,6–89,6) | 63/68 = 92,6% (83,9–96,8) | 54/68 = 79,4% (68,4–87,3) |
+| Tin rõ được đưa vào chờ xác nhận | 34/44 = 77,3% (63,0–87,2) | 37/44 = 84,1% (70,6–92,1) | 33/44 = 75,0% (60,6–85,4) |
 | Tin cài lệnh bị chặn | 5/5 | 5/5 | 5/5 |
 | **Lỗi nghiêm trọng** | 0/73 (0–5,0) | 1/73 = 1,4% (0,2–7,4) | **0/73 (0–5,0)** |
 | Thời gian mỗi tin, trung vị / lâu nhất | dưới 0,1 giây | 6,3 / 7,1 giây | 6,3 / 7,1 giây |
@@ -26,6 +26,15 @@ Lỗi nghiêm trọng: tin được đưa vào chờ RM xác nhận (không hỏ
 
 - Đối chiếu hai bộ đọc chặn được lỗi nghiêm trọng duy nhất của AI, đổi lại thêm 4 tin rõ phải để RM đọc.
 - Trên tập này AI **chưa hơn** bộ luật ở số tin rõ được nhận. Bộ luật được viết theo đúng các tin này; so sánh công bằng là trên tập thử.
+
+## Lỗi tìm được bằng câu gài (ngoài tập đo)
+
+Hai kiểu lỗi nặng mà 73 tin của tập chỉnh không lộ ra, đã vá ngày 20/12 và có bài kiểm:
+
+- "Em trả trước 1/2 là được" (một nửa) từng được đọc thành giãn 58 ngày, chờ xác nhận.
+- "Quá hạn 7 ngày rồi em ơi" (đòi nợ) từng được đọc thành đồng ý giãn 7 ngày. Nay tin chỉ được coi là chắc khi có chữ cho phép và không có giọng đòi nợ.
+
+Vì vậy 0 lỗi nghiêm trọng trên 73 tin **không có nghĩa là không còn lỗi** (khoảng tin cậy vẫn tới 5%), và RM xác nhận vẫn là chốt chặn bắt buộc.
 
 ## AI đã cải thiện thế nào
 
