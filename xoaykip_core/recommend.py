@@ -248,7 +248,8 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
     depends, refused, days_needed = None, None, None
 
     if action == "vay" and choice["loai"] == "vay":
-        L.put(f"{k}.hang", choice["hang"], "", "hạng trong bảng phương án (thứ tự của luật tham chiếu)")
+        L.put(f"{k}.hang", choice["hang"], "", "hạng trong bảng phương án (thứ tự của luật tham chiếu)",
+              inputs=(f"{ck}.hang",))
         reasons.append(say(f"{choice['ma']} xếp hạng {{{k}.hang}} theo điểm tham chiếu: phủ {{{ck}.ty_le_phu_pct:pct}} nhu "
                            f"cầu, chi phí {{{ck}.tong_chi_phi:trieu}}, tiền về {{{ck}.ngay_tien_ve:ngay}}"))
         rows_clock = [c for c in channel_clocks(ctx.ds, ctx.sme_id, ctx.clock) if c.product == choice["ma"]]
@@ -270,6 +271,7 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
         cond.append(depends)
         refused = _if_refused(ctx, top)
         days_needed = choice["so_ngay_gian"]
+        ids["so_ngay_can_gian"] = f"{ck}.so_ngay_gian"
         if choice.get("bat_dau_cham_nhat"):
             latest = choice["bat_dau_cham_nhat"]
             ids["nop_ho_so_cham_nhat"] = L.put(f"{k}.nop_ho_so_cham_nhat", latest.isoformat(), "",
