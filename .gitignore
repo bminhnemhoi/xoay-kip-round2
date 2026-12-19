@@ -6,3 +6,10 @@ __pycache__/
 *.pyc
 .venv/
 .env
+
+# Sinh tại máy, không commit (file mẫu lấy từ dataset BTC)
+web/.fixtures/
+web/node_modules/
+web/dist/
+var/
+.venv/
