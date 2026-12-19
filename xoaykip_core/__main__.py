@@ -88,6 +88,31 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\nTin xin giãn soạn sẵn ({state}):\n  {m['van_ban']}")
     else:
         print("Kết luận: không cần vốn.")
+    if d["phuong_an"]:
+        print("\nPhương án (vay theo hạng, rồi các cách không vay):")
+        for r in d["phuong_an"]:
+            if not r["ap_dung_duoc"]:
+                print(f"  ✗ {r['ma']}: {r['ly_do_khong_ap_dung']}")
+                continue
+            rank = f"#{r['hang']} " if r["hang"] else ""
+            print(f"  {rank}{r['ma']} [{r['loai']}]: {vnd(r['so_tien'])}, phủ {r['ty_le_phu_pct']}%, chi phí "
+                  f"{vnd(r['tong_chi_phi'])}, lời ròng {vnd(r['loi_rong'])}" + ("" if r["kip_han"] else ", TRỄ HẠN"))
+    if d["vpbank_gan_nhat"]:
+        v = d["vpbank_gan_nhat"]
+        print(f"\nVPBank gần nhất: {v['ma']}" + (f" bị chặn: {v['dieu_kien_chan']}" if v.get("dieu_kien_chan") else
+                                                  f", hạng {v['hang']}, đắt hơn {vnd(v['chenh_chi_phi'])}"))
+        for x in v.get("tot_hon_khi") or []:
+            print(f"  - {x}")
+    k = d["khuyen_nghi"]
+    print(f"\nKhuyến nghị: {k['hanh_dong']}" + (f" {k['phuong_an']} {vnd(k['so_tien'])}" if k["phuong_an"] else ""))
+    for field, head in (("ly_do", "Lý do"), ("dieu_kien", "Điều kiện"), ("rui_ro", "Rủi ro"), ("loi_ich", "Lợi ích"),
+                        ("viec_thay_the", "Việc thay thế"), ("cau_hoi_rm", "RM cần hỏi"),
+                        ("dieu_kien_noi_bo", "Chỉ cho RM")):
+        for x in k[field]:
+            print(f"  {head}: {x}")
+    if d["loi_chot_chan"]:
+        print("\nLỖI CHỐT CHẶN: " + "; ".join(d["loi_chot_chan"]))
+    print(f"\nplan_hash {d['plan_hash'][:16]}…")
     if args.trace:
         print(f"\nTruy vết {args.trace}:")
         print("\n".join(p.ledger.explain(args.trace)))

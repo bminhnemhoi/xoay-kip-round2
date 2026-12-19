@@ -41,7 +41,8 @@ class Dataset:
     def __init__(self, path: Path | None = None):
         self.path = path or dataset_dir()
         db = self.path / "data" / "working_capital.sqlite"
-        self.con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+        # Chỉ đọc (mode=ro), nên dùng chung được giữa các luồng: TestClient của FastAPI chạy mỗi request ở một luồng.
+        self.con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True, check_same_thread=False)
         self.con.row_factory = sqlite3.Row
 
     def _rows(self, sql: str, args: tuple = ()) -> list[dict]:
@@ -106,6 +107,22 @@ class Dataset:
         return self._group("select * from bank_accounts")
 
     @cached_property
+    def _credit_file(self) -> dict[str, list[dict]]:
+        return self._group("select * from credit_file_items")
+
+    @cached_property
+    def _recurring(self) -> dict[str, list[dict]]:
+        return self._group("select * from recurring_expenses")
+
+    @cached_property
+    def _statement_inflow_12m(self) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for r in self._rows("select sme_id, so_tien_vnd from bank_transactions where huong = 'ghi_co' "
+                            "and loai = 'thu_khach_hang'"):
+            out[r["sme_id"]] = out.get(r["sme_id"], 0) + to_int(r["so_tien_vnd"])
+        return out
+
+    @cached_property
     def _ebitda_12m(self) -> dict[str, int]:
         out: dict[str, int] = {}
         for r in self._rows("select sme_id, ebitda_vnd from monthly_financials"):
@@ -148,6 +165,18 @@ class Dataset:
 
     def bank_accounts(self, sme_id: str) -> list[dict]:
         return self._bank_accounts.get(sme_id, [])
+
+    def credit_file(self, sme_id: str) -> list[dict]:
+        """Toàn bộ checklist giấy tờ của hồ sơ (``co_san`` và ``thieu``), theo thứ tự trong dataset."""
+        return self._credit_file.get(sme_id, [])
+
+    def recurring(self, sme_id: str) -> list[dict]:
+        """Chi định kỳ (lương, mặt bằng, điện nước, vận hành, lãi vay); đều theo tháng."""
+        return self._recurring.get(sme_id, [])
+
+    def statement_inflow_12m(self, sme_id: str) -> int:
+        """Tiền khách trả vào tài khoản 12 tháng qua (bank_transactions, ghi có, loai = thu_khach_hang)."""
+        return self._statement_inflow_12m.get(sme_id, 0)
 
     def ebitda_12m(self, sme_id: str) -> int:
         """Tổng EBITDA 12 tháng 12/2025–11/2026 (monthly_financials)."""
