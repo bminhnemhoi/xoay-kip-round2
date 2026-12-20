@@ -17,7 +17,7 @@ from .ledger import Ledger, Source
 from .reference import HORIZON_END, STRUCTURAL_GAP, recovery_date
 
 THRESHOLD = 2
-CIC_FROM = 2  # tín hiệu 5 bật từ nhóm nợ này (đặc tả F3 ở #7); đội có thể chọn 3 (nợ xấu)
+CIC_FROM = 3  # tín hiệu 5 bật từ nhóm nợ này: nhóm 3 trở lên là nợ xấu (T007, đội đã chốt)
 
 
 @dataclass(frozen=True)

@@ -360,6 +360,8 @@ export interface KeHoach {
   canh_bao_no_goc: CanhBaoNoGoc;
   canh_bao_lech: CanhBaoLech[];
   mo_phong_gian?: MoPhongGian[];
+  /** Lời hứa giãn nợ RM đã xác nhận, đã nằm trong dự báo. */
+  loi_hua_da_xac_nhan?: { ma_hoa_don: string; nha_cung_cap: string; ngay_gian_them: number; phu_phi_vnd: number; han_moi: string }[];
 }
 
 export interface KeHoachQuery {
@@ -465,7 +467,6 @@ export interface BanChoKhach {
   thieu_tu?: string | null;
   thieu_den?: string | null;
   khoan_tra?: NguyenNhanThieu | null;
-  so_du_tuan?: { tu: string; so_du: number }[];
 }
 
 // ---------- 10. Nhật ký ----------

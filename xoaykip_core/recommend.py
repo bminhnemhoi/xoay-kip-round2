@@ -317,7 +317,7 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
             questions.append(say("Hỏi khách: khoản nào sẽ trả {khuyen_nghi.nguon_tra_con_thieu:trieu} còn lại trước "
                                  "{khuyen_nghi.ngay_tra:ngay}? Chưa có hóa đơn khách hay đơn hàng có tên nào đủ"))
     if "phan_tich.du_no" in L.entries and L.get("phan_tich.du_no").value:
-        risks.append(say("Dự báo chưa gồm tiền gốc dư nợ hiện hữu {phan_tich.du_no:trieu}; hỏi khách lịch trả gốc"))
+        risks.append(say("Dự báo chưa gồm tiền gốc dư nợ hiện hữu {phan_tich.du_no:trieu}"))
         questions.append(say("Hỏi khách lịch trả gốc của dư nợ {phan_tich.du_no:trieu} trong {phan_tich.so_tuan_du_bao} "
                              "tuần tới"))
     risks.append("Lãi suất là mức minh họa của dataset, không phải lãi thật của ngân hàng")

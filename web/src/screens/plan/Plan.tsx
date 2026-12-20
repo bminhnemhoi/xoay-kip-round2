@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
-import type { KeHoach } from "../../api/types";
+import type { KeHoach, PhuongAn } from "../../api/types";
 import { Canh, KhachTiep } from "../../app/Canh";
 import type { BoHoSo } from "../../app/HoSo";
 import { Cuon, DongMuc, tt } from "../../components/chung";
 import { Icon, type TenIcon } from "../../components/Icon";
 import { TraceValue } from "../../components/TraceValue";
-import { cach, cong, hoa, HOM_NAY, ngay, so, tenNgan, thayMa, trieu } from "../../lib/dinh-dang";
+import { cach, cong, hoa, HOM_NAY, ngay, pt, so, tenNgan, thayMa, trieu } from "../../lib/dinh-dang";
 import { nay } from "../../lib/hat";
 import { BieuDo, type BieuDoApi } from "./BieuDo";
 import { CacHop, type TenHop } from "./Hop";
@@ -24,8 +24,10 @@ function cacHang(kh: KeHoach): Hang[] {
   const het = t.thieu_den ? cach(cong(t.thieu_den, 1), bat) : Infinity, coCho = !!gian && het <= cach(han, bat) + 30;
   const n = coCho ? 2 : 3, lay = vay.slice(0, n), vpb = vay.find((p) => p.la_vpbank);
   if (vpb && !lay.includes(vpb)) lay[n - 1] = vpb;
+  const trung = (p: PhuongAn) => lay.filter((x) => tenNgan(x) === tenNgan(p)).length > 1; // nhiều gói cùng một nơi thì gọi bằng tên gói
+  const giaLap = (p: PhuongAn) => /giả lập/i.test(p.nha_cung_cap ?? "");
   const r = lay.map((p): Hang => ({
-    id: p.ma, ten: hoa(tenNgan(p)).replace(/ theo .*/, ""), phu: `${so(p.so_tien)} triệu${p.ty_le_phu_pct === undefined ? "" : `, đủ ${p.ty_le_phu_pct}%`}`,
+    id: p.ma, ten: trung(p) ? p.ten.replace(` ${p.nha_cung_cap}`, "") : hoa(tenNgan(p)).replace(/ theo .*| \(.*\)/, ""), phu: `${trung(p) ? `${p.nha_cung_cap}, ` : giaLap(p) ? "Giả lập, " : ""}${so(p.so_tien)} ${trung(p) ? "tr" : "triệu"}${p.ty_le_phu_pct === undefined ? "" : `, đủ ${pt(p.ty_le_phu_pct)}`}`,
     hinh: /đối tác/i.test(p.nha_cung_cap ?? "") ? "set" : "nha", ve: cach(p.ngay_tien_ve!, bat),
     giay: kh.giay_thieu.length ? kh.dong_ho_han?.kenh.find((k) => k.product === p.ma)?.doc_delay_days ?? 0 : 0, p,
   }));
@@ -55,10 +57,11 @@ export function Plan({ kh, id, query, doi, dang }: BoHoSo) {
 
   // Ô "nên làm gì"
   const chon = hang.find((h) => h.id === goiY), ncc = nn?.nha_cung_cap ?? "nhà cung cấp", hanMoi = ngay(cong(bat, han + g));
+  const lapTen = (h: Hang) => hang.filter((x) => x.p.nha_cung_cap === h.p.nha_cung_cap).length > 1;
   let L: { t: string; p: string; so: [string, string][]; di: "dam-phan" | "duyet" };
-  if (khongNen) L = { t: "Không nên vay", p: g ? `Giãn ${g} ngày giúp dời khoản trả tới ${hanMoi}, chưa hết lỗ.` : `${kh.co_nen_vay!.so_tin_hieu} cảnh báo đang bật. Vay thêm chỉ thêm lãi.`, so: [["Cần dời", trieu(nn?.so_tien ?? 0)], ["Hạn", hanMoi]], di: "dam-phan" };
+  if (khongNen) L = { t: "Không nên vay", p: g ? `Giãn ${g} ngày giúp dời khoản trả tới ${hanMoi}, chưa hết lỗ.` : `${kh.co_nen_vay!.so_tin_hieu} cảnh báo đang bật. Vay thêm chỉ thêm lãi.`, so: [["Cần dời", trieu(nn?.so_tien ?? 0)], ["Hạn", hanMoi]], di: kh.phuong_an.some((p) => p.ma === "gian_no" && p.ap_dung_duoc) ? "dam-phan" : "duyet" };
   else if (chon && chon.id === CHO) L = { t: "Chưa cần vay", p: `Dự báo hết thiếu từ ${ngay(cong(t.thieu_den!, 1))}, trước hạn mới.`, so: [["Vay", "0 đồng"], ["Phí", trieu(chon.p.tong_chi_phi)], ["Dư", `${han + g - chon.ve} ngày`]], di: "dam-phan" };
-  else if (chon) L = { t: chon.ten, p: `${g ? `Nếu ${ncc} cho giãn ${g} ngày, tiền` : "Tiền"} về ${ngay(chon.p.ngay_tien_ve!)}, kịp hạn ${hanMoi}.`, so: [["Vay", trieu(chon.p.so_tien)], ["Phí", trieu(chon.p.tong_chi_phi)], ["Dư", `${han + g - chon.ve} ngày`]], di: g ? "dam-phan" : "duyet" };
+  else if (chon) L = { t: lapTen(chon) ? chon.p.ten : chon.ten, p: `${g ? `Nếu ${ncc} cho giãn ${g} ngày, tiền` : "Tiền"} về ${ngay(chon.p.ngay_tien_ve!)}, kịp hạn ${hanMoi}.`, so: [["Vay", trieu(chon.p.so_tien)], ["Phí", trieu(chon.p.tong_chi_phi)], ["Dư", `${han + g - chon.ve} ngày`]], di: g ? "dam-phan" : "duyet" };
   else if (kn.so_ngay_can_gian) L = { t: `Gọi ${ncc} trước`, p: `Chưa khoản vay nào kịp hạn ${hanMoi}.`, so: [["Cần xin", `${kn.so_ngay_can_gian} ngày`], ["Để kịp", hoa(hang.find((h) => h.p.la_vpbank)?.p.nha_cung_cap ?? "khoản rẻ")]], di: "dam-phan" };
   else { const k = hang.filter((h) => h.ve <= han + g).length; L = { t: k ? `${k} cách kịp hạn` : "Chưa cách nào kịp", p: `Hạn trả ${hanMoi}.`, so: [], di: "dam-phan" }; }
   const phiMax = Math.max(1, ...hang.map((h) => h.p.tong_chi_phi));

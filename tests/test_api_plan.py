@@ -130,6 +130,10 @@ class PlanApi(unittest.TestCase):
         self.assertTrue(all(x["ly_do_uu_tien"] and x["viec_can_lam"] for x in rows))
         self.assertNotIn("cic", r.text.lower())
         self.assertNotIn("nhom_no", r.text)
+        # Hóa đơn chính đến hạn trước khi tài khoản âm: câu nói ngày bắt đầu thiếu, không gán số thiếu cho hóa đơn đó.
+        todo = next(x["viec_can_lam"] for x in rows if x["sme_id"] == "SME0007")
+        self.assertIn("từ 24/12/2026", todo)
+        self.assertNotIn("AP-SME0007", todo)
         portfolio = json.loads(rp.PORTFOLIO.read_text(encoding="utf-8"))
         self.assertTrue(all(isinstance(x, str) and x.startswith("SME") for x in portfolio["khach"]))
 

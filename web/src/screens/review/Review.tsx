@@ -23,7 +23,8 @@ export function Review({ kh, id, query, taiLai, dang }: BoHoSo) {
   const [ghi, datGhi] = useState(""), [gui, datGui] = useState<QuyetDinhDuyet | null>(null), [loi, datLoi] = useState<ApiError | null>(null), [xong, datXong] = useState<QuyetDinhDuyet | null>(null);
   const dau = useRef<HTMLDivElement>(null);
   const mo = ban.data, kn = kh.khuyen_nghi, p = kh.phuong_an.find((x) => x.ma === kn.phuong_an), t = kh.phan_tich;
-  const viec = kn.hanh_dong === "vay" && p ? hoa(tenNgan(p)) : kn.hanh_dong === "gian_no" ? `Xin ${t.nguyen_nhan?.nha_cung_cap ?? "nhà cung cấp"} giãn` : kn.hanh_dong === "khong_vay" ? "Không vay mới" : "Chưa cần làm gì";
+  const hua = kh.loi_hua_da_xac_nhan?.find((x) => x.ngay_gian_them > 0), han = t.nguyen_nhan?.han ?? hua?.han_moi;
+  const viec = kn.hanh_dong === "vay" && p ? hoa(tenNgan(p)) : kn.hanh_dong === "gian_no" ? `Xin ${t.nguyen_nhan?.nha_cung_cap ?? "nhà cung cấp"} giãn` : kn.hanh_dong === "khong_vay" ? "Không vay mới" : hua ? "Trả đúng hạn mới" : "Chưa cần làm gì";
 
   useEffect(() => { // con dấu chạm giấy thì nổ hạt, chỉ khi vừa bấm duyệt
     if (xong !== "duyet" || !mo || itDong()) return;
@@ -47,7 +48,7 @@ export function Review({ kh, id, query, taiLai, dang }: BoHoSo) {
           <header><h1 className="td">{viec}</h1><span className="the xam1">{id}</span></header>
           <Cuon nhan="Tóm tắt kế hoạch">
             <dl className="o2">
-              <div><dt>Thiếu</dt><dd className="td">{trieu(t.thieu_thuc_te)}</dd></div><div><dt>Hạn trả</dt><dd className="td">{t.nguyen_nhan ? ngay(t.nguyen_nhan.han) : "Không có"}</dd></div>
+              <div><dt>Thiếu</dt><dd className="td">{trieu(t.thieu_thuc_te)}</dd></div><div><dt>Hạn trả</dt><dd className="td">{han ? ngay(han) : "Không có"}</dd></div>
               {kn.hanh_dong === "vay" && p && <><div><dt>Vay</dt><dd className="td">{trieu(p.so_tien)}</dd></div><div><dt>Phí</dt><dd className="td">{trieu(p.tong_chi_phi)}</dd></div></>}
             </dl>
             <h2>Kiểm trước khi gửi</h2>

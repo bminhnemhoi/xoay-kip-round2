@@ -20,12 +20,15 @@ export const pt = (x: number, le = 2) => `${x.toLocaleString("vi-VN", { maximumF
 
 export const tenNgan = (p: { ten: string; nha_cung_cap: string | null }) =>
   p.nha_cung_cap && !/đối tác/i.test(p.nha_cung_cap) ? `vay ${p.nha_cung_cap}` : p.ten.toLowerCase().replace(/ theo .*/, "");
+/** Tên gói kèm nơi cho vay, dùng ở tờ cho khách: "Thấu chi tín chấp theo dòng tiền (Techcombank)". */
+export const tenGoi = (p: { ten: string; nha_cung_cap: string | null }) =>
+  !p.nha_cung_cap || p.ten.includes(p.nha_cung_cap) ? p.ten : `${p.ten} (${p.nha_cung_cap.replace(/ \((.*)\)/, ", $1")})`;
 export const hoa = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Đổi mã sản phẩm trong câu chữ của lõi thành tên người đọc hiểu được. */
 export function thayMa(cau: string, kh?: KeHoach | null) {
   let s = cau.replace(/\[KHACH_HANG_\d+\]/g, "khách hàng bên em");
-  for (const p of kh?.phuong_an ?? []) if (p.loai === "vay") s = s.replaceAll(p.ma, tenNgan(p));
+  for (const p of kh?.phuong_an ?? []) if (p.loai === "vay") s = s.replaceAll(`vay ${p.ma}`, tenNgan(p)).replaceAll(`qua ${p.ma}`, `qua gói ${tenGoi(p)}`).replaceAll(p.ma, tenNgan(p));
   return hoa(s);
 }
 

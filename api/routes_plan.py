@@ -151,8 +151,10 @@ def _dong_viec(plan: Plan) -> dict:
     kn, pt = d["khuyen_nghi"], d["phan_tich"]
     nn = pt.get("nguyen_nhan")
     action = kn["hanh_dong"]
-    cause = "cho hóa đơn {phan_tich.nguyen_nhan.ma_hoa_don} hạn {phan_tich.nguyen_nhan.han:ngay}" if nn else \
-        "từ {phan_tich.thieu_tu:ngay}"
+    # Hóa đơn chính đến hạn trước khi tài khoản âm thì số thiếu không phải của riêng hóa đơn đó: nói ngày bắt đầu thiếu.
+    start = pt.get("thieu_tu")
+    cause = "cho hóa đơn {phan_tich.nguyen_nhan.ma_hoa_don} hạn {phan_tich.nguyen_nhan.han:ngay}" \
+        if nn and not (start and nn["han"] < start) else "từ {phan_tich.thieu_tu:ngay}"
     if action == "vay":
         todo = say(f"Gọi khách: thiếu {{thieu_thuc_te:trieu}} {cause}; chuẩn bị hồ sơ vay {kn['phuong_an']}")
         if kn["nop_ho_so_cham_nhat"]:

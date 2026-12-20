@@ -7,7 +7,7 @@ import type { BoHoSo } from "../../app/HoSo";
 import { Cuon, DongMuc, Hop, tt } from "../../components/chung";
 import { Icon } from "../../components/Icon";
 import { TraceValue } from "../../components/TraceValue";
-import { cach, hoa, HOM_NAY, ngay, pt, so, tenNgan, thayMa, trieu } from "../../lib/dinh-dang";
+import { cach, cong, hoa, HOM_NAY, ngay, pt, so, tenNgan, thayMa, trieu } from "../../lib/dinh-dang";
 import { MAU, nay, noTu } from "../../lib/hat";
 
 const BO_DOC: Record<BoDoc, string> = { luat: "Đọc theo luật", local: "AI trên máy", api: "AI qua API", nhap_tay: "RM nhập tay" };
@@ -41,9 +41,11 @@ function ToSang({ tin, trich }: { tin: string; trich: string[] }) {
 }
 
 export function Negotiation({ kh, id, taiLai }: BoHoSo) {
-  const { search } = useLocation(), nn = kh.phan_tich.nguyen_nhan, dp = kh.dam_phan;
+  const { search } = useLocation();
   const [tin, datTin] = useState(""), [tinDoc, datTinDoc] = useState(""), [kq, datKq] = useState<KQ | null>(null), [dang, datDang] = useState(""), [loi, datLoi] = useState<ApiError | null>(null);
-  const [mo, datMo] = useState(false), [truoc, datTruoc] = useState<KeHoach | null>(null);
+  const [mo, datMo] = useState(false), [truoc, datTruoc] = useState<{ kh: KeHoach; ngay: number } | null>(null);
+  // Vừa nhận lời hứa thì màn này vẫn nói về hóa đơn vừa giãn, kể cả khi kế hoạch mới không còn thiếu tiền.
+  const goc = truoc?.kh ?? kh, nn = goc.phan_tich.nguyen_nhan, dp = goc.dam_phan;
   const khuyen = useRef<HTMLElement>(null);
   useEffect(() => { if (kq) nay(khuyen.current, 0.3); }, [kq]);
 
@@ -61,7 +63,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
     datDang(viec); datLoi(null);
     try {
       if (viec === "bo") { await api.boLoiHua(id, kq.id); datKq(null); datTin(""); }
-      else { const cu = kh; await api.xacNhanLoiHua(id, kq.id); noTu(nut, MAU.nut, 34, 1.3); await taiLai(); datTruoc(cu); datKq(null); datTin(""); }
+      else { const cu = { kh, ngay: kq.ket_qua.ngay_gian_them ?? 0 }; await api.xacNhanLoiHua(id, kq.id); noTu(nut, MAU.nut, 34, 1.3); await taiLai(); datTruoc(cu); datKq(null); datTin(""); }
     } catch (x) { datLoi(loiCua(x)); }
     datDang("");
   };
@@ -70,17 +72,17 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
 
   const r = kq?.ket_qua, l = kq?.loi_khuyen, tran = l?.gia_tran_noi_bo ?? (kq ? undefined : dp.loi_khuyen_30_ngay_0pct.gia_tran_noi_bo), goc30 = dp.loi_khuyen_30_ngay_0pct;
   const ngayTran = r?.ngay_gian_them ?? goc30.offer_days, dongY = r?.loai_tra_loi === "dong_y" || r?.loai_tra_loi === "dong_y_co_dieu_kien";
-  const tinXin = dp.tin_xin_gian, con = cach(nn.han, kh.ngay_danh_gia);
+  const tinXin = dp.tin_xin_gian, hanMoi = cong(nn.han, truoc?.ngay ?? 0), con = cach(hanMoi, kh.ngay_danh_gia), conThieu = !!kh.phan_tich.nguyen_nhan;
   return (
     <>
       <Canh className="m-dam" phai={<KhachTiep />}>
         <div className="san">
           <section className="xin o vao">
-            <header><div><h1 className="td">Nhắn {nn.nha_cung_cap}</h1><p>Trả {trieu(nn.so_tien)}, hạn {ngay(nn.han)}</p></div><span className={`the ${con <= HOM_NAY ? "do" : "xanh"}`}>Còn {con} ngày</span></header>
-            {tinXin?.hop_le ? <><Cuon nhan="Tin soạn sẵn" className="tinsan"><p className="bongtin">{thayMa(tinXin.van_ban, kh)}</p></Cuon><Chep chu={thayMa(tinXin.van_ban, kh)}>Chép tin</Chep></>
+            <header><div><h1 className="td">{truoc ? "" : "Nhắn "}{nn.nha_cung_cap}</h1><p>Trả {trieu(nn.so_tien)}, hạn {ngay(hanMoi)}</p></div><span className={`the ${con <= HOM_NAY ? "do" : "xanh"}`}>Còn {con} ngày</span></header>
+            {truoc ? <p className="luuy">{truoc.ngay ? `Đã ghi nhận ${nn.nha_cung_cap} cho giãn thêm ${truoc.ngay} ngày.` : `Đã ghi nhận câu trả lời của ${nn.nha_cung_cap}.`}</p> : tinXin?.hop_le ? <><Cuon nhan="Tin soạn sẵn" className="tinsan"><p className="bongtin">{thayMa(tinXin.van_ban, kh)}</p></Cuon><Chep chu={thayMa(tinXin.van_ban, kh)}>Chép tin</Chep></>
               : <p className="luuy">Chưa có tin soạn sẵn cho hồ sơ này. Gọi trực tiếp rồi nhập kết quả bên dưới.</p>}
           </section>
-          {truoc ? <TruocSau cu={truoc} moi={kh} /> : tran ? <Thuoc tran={tran} ngayGian={ngayTran} doi={dongY ? r?.phu_phi_pct ?? 0 : null} ten={nn.nha_cung_cap} goc={!kq} />
+          {truoc ? <TruocSau cu={truoc.kh} moi={kh} hanMoi={hanMoi} /> : tran ? <Thuoc tran={tran} ngayGian={ngayTran} doi={dongY ? r?.phu_phi_pct ?? 0 : null} ten={nn.nha_cung_cap} goc={!kq} />
             : <section className="kotran vao"><Icon n="khoa" /><h2 className="td">{kq ? "Chưa so được giá" : "Không có giá trần"}</h2><p>{kq ? "Cần số ngày và phụ phí rõ ràng để so với giá trần." : "Hồ sơ này không có khoản vay nào để so. RM bàn cách xử lý cùng khách."}</p></section>}
         </div>
       </Canh>
@@ -96,7 +98,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
               </dl>
             </Cuon>
             <div className="nhomnut"><button type="button" className="nut" disabled={!!dang} onClick={(e) => void chot("bo", e.currentTarget)}>{dang === "bo" ? "Đang bỏ" : "Bỏ, đọc tin khác"}</button><button type="button" className="nut" onClick={() => datMo(true)}><Icon n="sua" />Sửa tay</button></div>
-          </> : <form onSubmit={(e) => void doc(e)}>
+          </> : truoc ? <div className="xongdp"><h2 className="td">{conThieu ? "Vẫn còn thiếu tiền" : "Khách hết thiếu tiền"}</h2><p>{conThieu ? "Xem kế hoạch mới để biết việc tiếp theo." : "Theo dự báo, không cần vay và không cần xin giãn thêm."}</p>{conThieu && <button type="button" className="nut" onClick={() => datTruoc(null)}>Nhắn tiếp</button>}</div> : <form onSubmit={(e) => void doc(e)}>
             <div className="mo"><label className="td" htmlFor="tin">{nn.nha_cung_cap} trả lời sao?</label><button type="button" className="lk" onClick={() => datMo(true)}><Icon n="sua" />Nhập tay</button></div>
             <textarea id="tin" value={tin} maxLength={2000} placeholder="Dán tin nhắn, ví dụ: Cho chậm 7 ngày, thêm 1%" onChange={(e) => datTin(e.target.value)} />
             <button className="nut chinh" disabled={!tin.trim() || !!dang}>{dang === "doc" ? <><i className="quay" />Đang đọc</> : <><Icon n="kinh" />Đọc tin</>}</button>
@@ -104,7 +106,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
           {loi && <p className="loi" role="alert">{loi.thong_bao}</p>}
         </div>
         <section aria-label="Nên làm gì" ref={khuyen} className="khuyen" aria-live="polite"><DongMuc />
-          {truoc ? <><h2 className="td">Đã ghi lời hứa</h2><p>Kế hoạch đã tính lại theo hạn {ngay(nn.han)}.</p><div className="nhomnut"><Link className="nut toi" viewTransition to={`/ho-so/${id}/ke-hoach${search}`}>Xem kế hoạch</Link><Link className="nut chinh" viewTransition to={`/ho-so/${id}/duyet${search}`}><Icon n="duyet" />Sang duyệt</Link></div></>
+          {truoc ? <><h2 className="td">Đã ghi lời hứa</h2><p>Kế hoạch đã tính lại theo hạn {ngay(hanMoi)}.</p><div className="nhomnut"><Link className="nut toi" viewTransition to={`/ho-so/${id}/ke-hoach${search}`}>Xem kế hoạch</Link><Link className="nut chinh" viewTransition to={`/ho-so/${id}/duyet${search}`}><Icon n="duyet" />Sang duyệt</Link></div></>
             : kq?.trang_thai === "hoi_lai" ? <><h2 className="td">Cần hỏi lại</h2><p>{kq.cau_hoi_lai}</p>{kq.cau_hoi_lai && <div className="nhomnut"><Chep chu={kq.cau_hoi_lai}>Chép câu hỏi</Chep></div>}</>
             : kq?.trang_thai === "chuyen_rm" ? <><h2 className="td">RM tự đọc tin này</h2><p>{kq.loi.join(" ") || "Bộ đọc không chắc về nội dung."}</p><div className="nhomnut"><button type="button" className="nut chinh" onClick={() => datMo(true)}><Icon n="sua" />Nhập tay</button></div></>
             : kq ? <><h2 className="td">{l ? VIEC[l.hanh_dong] : "Đã đọc xong"}</h2><p>{l ? thayMa(l.ly_do, kh) : "Xem lại rồi xác nhận."}</p>
@@ -141,12 +143,12 @@ function Thuoc({ tran, ngayGian, doi, ten, goc }: { tran: { vnd: number; pct: nu
   );
 }
 
-function TruocSau({ cu, moi }: { cu: KeHoach; moi: KeHoach }) {
+function TruocSau({ cu, moi, hanMoi }: { cu: KeHoach; moi: KeHoach; hanMoi: string }) {
   const a = cu.phan_tich, b = moi.phan_tich, r = useRef<HTMLElement>(null);
   const viec = (k: KeHoach) => { const p = k.phuong_an.find((x) => x.ma === k.khuyen_nghi.phuong_an), h = k.khuyen_nghi.hanh_dong; return h === "vay" && p ? hoa(tenNgan(p)) : h === "gian_no" ? "Xin giãn" : h === "khong_vay" ? "Không vay" : "Không cần làm gì"; };
   useEffect(() => { const t = setTimeout(() => { const e = r.current?.querySelector(".moi"); if (e) noTu(e, MAU.kip, 26); }, 380); return () => clearTimeout(t); }, []);
-  const D: [string, string, string][] = [["Hạn trả", a.nguyen_nhan ? ngay(a.nguyen_nhan.han) : "Không có", b.nguyen_nhan ? ngay(b.nguyen_nhan.han) : "Không có"], ["Còn thiếu", trieu(a.thieu_thuc_te), trieu(b.thieu_thuc_te)], ["Cần vay", trieu(a.nhu_cau), trieu(b.nhu_cau)], ["Nên làm", viec(cu), viec(moi)]];
-  return <section ref={r} className="ts"><div className="o cu1 vao"><h2 className="td">Trước</h2><dl>{D.map(([n, x]) => <div key={n}><dt>{n}</dt><dd className="td">{x}</dd></div>)}</dl></div><Icon n="toi" /><div className="o moi vao" style={tt(4)}><h2 className="td">Sau khi giãn</h2><dl>{D.map(([n, x, y]) => <div key={n} className={x === y ? "" : "doi"}><dt>{n}</dt><dd className="td">{y}</dd></div>)}</dl></div></section>;
+  const D: [string, string, string, boolean?][] = [["Hạn trả", a.nguyen_nhan ? ngay(a.nguyen_nhan.han) : "Không có", ngay(hanMoi)], ["Còn thiếu", trieu(a.thieu_thuc_te), trieu(b.thieu_thuc_te), b.thieu_thuc_te > a.thieu_thuc_te], ["Cần vay", trieu(a.nhu_cau), trieu(b.nhu_cau), b.nhu_cau > a.nhu_cau], ["Nên làm", viec(cu), viec(moi)]];
+  return <section ref={r} className="ts"><div className="o cu1 vao"><h2 className="td">Trước</h2><dl>{D.map(([n, x]) => <div key={n}><dt>{n}</dt><dd className="td">{x}</dd></div>)}</dl></div><Icon n="toi" /><div className="o moi vao" style={tt(4)}><h2 className="td">Sau khi giãn</h2><dl>{D.map(([n, x, y, xau]) => <div key={n} className={x === y ? "" : xau ? "doi xau" : "doi"}><dt>{n}</dt><dd className="td">{y}</dd></div>)}</dl></div></section>;
 }
 
 function NhapTay({ mo, dong, id, dau, maHD, xong }: { mo: boolean; dong: () => void; id: string; dau?: NhapLoiHuaBody; maHD: string; xong: (k: LoiHuaResult) => void }) {

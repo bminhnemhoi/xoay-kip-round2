@@ -1,7 +1,9 @@
 """T016: kiểm các căn cứ của khuyến nghị trên bốn hồ sơ demo US1."""
 
+import re
 import unittest
 
+from xoaykip_core.customer_summary import build_summary
 from xoaykip_core.data import Dataset
 from xoaykip_core.negotiation import key_bill
 from xoaykip_core.plan import build
@@ -177,3 +179,26 @@ class DemoPlanTests(unittest.TestCase):
                     )
                     if code == "SME0007":
                         self.assertLess(row["loi_rong"], 0)
+
+    def test_customer_sheet_has_no_internal_wording(self) -> None:
+        """Cả 1.350 hồ sơ: bản cho khách không có lời dặn RM, nhóm nợ CIC, số tín hiệu hay ngưỡng chấm rủi ro."""
+        internal = re.compile(r"\bRM\b|với khách|hỏi khách|Hỏi chủ|nhóm nợ|nhóm CIC|tín hiệu|ngưỡng|giá trần", re.IGNORECASE)
+        bad = []
+        for code in self.dataset.cases:
+            out = build_summary(build(self.dataset, code))
+            if not out["hop_le"]:
+                bad.append((code, out["vi_pham"][0]))
+            bad += [(code, x) for x in out["dong"] + out["luu_y"] if internal.search(x)]
+        self.assertEqual(bad[:5], [])
+
+    def test_customer_sheet_states_the_new_due_date_after_a_confirmed_extension(self) -> None:
+        promise = {"ma_hoa_don": "AP-SME0144-0035", "ngay_gian_them": 30, "phu_phi_pct": 2.0, "rm_id": "RM-GIA-LAP"}
+        out = build_summary(build(self.dataset, "SME0144", promises=[promise]))
+        self.assertTrue(out["hop_le"], out["vi_pham"])
+        self.assertIn("AP-SME0144-0035 vào 04/01/2027, kèm phụ phí 12 triệu", out["cac_buoc"][0])
+        self.assertIn("không cần vay thêm", out["cac_buoc"][1])
+
+    def test_customer_sheet_keeps_calculation_ids_of_reworded_lines(self) -> None:
+        out = build_summary(build(self.dataset, "SME0007"))
+        self.assertIn("Cùng ngân hàng lập lại kế hoạch dòng tiền", out["van_ban"])
+        self.assertIn("phan_tich.bien_gop_pct", out["ma_phep_tinh"])

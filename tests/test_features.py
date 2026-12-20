@@ -623,7 +623,7 @@ class PlanBlocks(Shared):
         a, b = build(self.ds, "SME0144"), build(self.ds, "SME0144")
         self.assertEqual(a.plan_hash, b.plan_hash)
         self.assertEqual(len(a.plan_hash), 64)
-        self.assertNotEqual(a.plan_hash, build(self.ds, "SME0144", cic_from=3).plan_hash)
+        self.assertNotEqual(a.plan_hash, build(self.ds, "SME0144", cic_from=2).plan_hash)
         self.assertNotEqual(a.plan_hash, build(self.ds, "SME0144", doc_days={"bctc": 5}).plan_hash)
 
 
