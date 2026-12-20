@@ -78,7 +78,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
       <Canh className="m-dam" phai={<KhachTiep />}>
         <div className="san">
           <section className="xin o vao">
-            <header><div><h1 className="td">{truoc ? "" : "Nhắn "}{nn.nha_cung_cap}</h1><p>Trả {trieu(nn.so_tien)}, hạn {ngay(hanMoi)}</p></div><span className={`the ${con <= HOM_NAY ? "do" : "xanh"}`}>Còn {con} ngày</span></header>
+            <header><div><h1 className="td">{truoc ? "" : "Nhắn "}<span className="nw">{nn.nha_cung_cap}</span></h1><p>Trả {trieu(nn.so_tien)}, hạn {ngay(hanMoi)}</p></div><span className={`the ${con <= HOM_NAY ? "do" : "xanh"}`}>Còn {con} ngày</span></header>
             {truoc ? <p className="luuy">{truoc.ngay ? `Đã ghi nhận ${nn.nha_cung_cap} cho giãn thêm ${truoc.ngay} ngày.` : `Đã ghi nhận câu trả lời của ${nn.nha_cung_cap}.`}</p> : tinXin?.hop_le ? <><Cuon nhan="Tin soạn sẵn" className="tinsan"><p className="bongtin">{thayMa(tinXin.van_ban, kh)}</p></Cuon><Chep chu={thayMa(tinXin.van_ban, kh)}>Chép tin</Chep></>
               : <p className="luuy">Chưa có tin soạn sẵn cho hồ sơ này. Gọi trực tiếp rồi nhập kết quả bên dưới.</p>}
           </section>
@@ -99,7 +99,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
             </Cuon>
             <div className="nhomnut"><button type="button" className="nut" disabled={!!dang} onClick={(e) => void chot("bo", e.currentTarget)}>{dang === "bo" ? "Đang bỏ" : "Bỏ, đọc tin khác"}</button><button type="button" className="nut" onClick={() => datMo(true)}><Icon n="sua" />Sửa tay</button></div>
           </> : truoc ? <div className="xongdp"><h2 className="td">{conThieu ? "Vẫn còn thiếu tiền" : "Khách hết thiếu tiền"}</h2><p>{conThieu ? "Xem kế hoạch mới để biết việc tiếp theo." : "Theo dự báo, không cần vay và không cần xin giãn thêm."}</p>{conThieu && <button type="button" className="nut" onClick={() => datTruoc(null)}>Nhắn tiếp</button>}</div> : <form onSubmit={(e) => void doc(e)}>
-            <div className="mo"><label className="td" htmlFor="tin">{nn.nha_cung_cap} trả lời sao?</label><button type="button" className="lk" onClick={() => datMo(true)}><Icon n="sua" />Nhập tay</button></div>
+            <div className="mo"><label className="td" htmlFor="tin"><span className="nw">{nn.nha_cung_cap}</span> trả lời sao?</label><button type="button" className="lk" onClick={() => datMo(true)}><Icon n="sua" />Nhập tay</button></div>
             <textarea id="tin" value={tin} maxLength={2000} placeholder="Dán tin nhắn, ví dụ: Cho chậm 7 ngày, thêm 1%" onChange={(e) => datTin(e.target.value)} />
             <button className="nut chinh" disabled={!tin.trim() || !!dang}>{dang === "doc" ? <><i className="quay" />Đang đọc</> : <><Icon n="kinh" />Đọc tin</>}</button>
           </form>}
@@ -111,7 +111,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
             : kq?.trang_thai === "chuyen_rm" ? <><h2 className="td">RM tự đọc tin này</h2><p>{kq.loi.join(" ") || "Bộ đọc không chắc về nội dung."}</p><div className="nhomnut"><button type="button" className="nut chinh" onClick={() => datMo(true)}><Icon n="sua" />Nhập tay</button></div></>
             : kq ? <><h2 className="td">{l ? VIEC[l.hanh_dong] : "Đã đọc xong"}</h2><p>{l ? thayMa(l.ly_do, kh) : "Xem lại rồi xác nhận."}</p>
               <div className="nhomnut"><button type="button" className={`nut ${!l || l.hanh_dong === "nhan" ? "chinh" : "toi"}`} disabled={!!dang} onClick={(e) => void chot("nhan", e.currentTarget)}>{dang === "nhan" ? <><i className="quay" />Đang lưu</> : <><Icon n="duyet" />{!dongY ? "Ghi nhận" : l && l.hanh_dong !== "nhan" ? `Vẫn nhận ${r!.ngay_gian_them} ngày` : `Nhận ${r!.ngay_gian_them} ngày`}</>}</button></div></>
-            : <><h2 className="td">{kh.khuyen_nghi.so_ngay_can_gian ? `Cần ít nhất ${kh.khuyen_nghi.so_ngay_can_gian} ngày` : "Xin càng lâu càng tốt"}</h2><p>{kh.khuyen_nghi.dieu_kien ?? (goc30.gia_tran_noi_bo ? "Có giãn thì đỡ lãi vay. Dán câu trả lời để so với giá trần." : thayMa(goc30.reason, kh))}</p>
+            : <><h2 className="td">{kh.khuyen_nghi.so_ngay_can_gian ? `Cần ít nhất ${kh.khuyen_nghi.so_ngay_can_gian} ngày` : "Xin càng lâu càng tốt"}</h2><p>{kh.khuyen_nghi.dieu_kien ? thayMa(kh.khuyen_nghi.dieu_kien, kh) : (goc30.gia_tran_noi_bo ? "Có giãn thì đỡ lãi vay. Dán câu trả lời để so với giá trần." : thayMa(goc30.reason, kh))}</p>
               <ol className="ba"><li>Chép tin, gửi đi</li><li>Dán câu trả lời</li><li>Nhận hoặc trả giá</li></ol></>}
         </section>
       </div></section>
@@ -129,7 +129,7 @@ function Thuoc({ tran, ngayGian, doi, ten, goc }: { tran: { vnd: number; pct: nu
   return (
     <section className="thuoc1">
       <header><span className="the vang"><Icon n="khoa" />Chỉ RM thấy</span>
-        <h2 className="td">Giá trần {goc ? <TraceValue ma="dam_phan.gia_tran" nhan="giá trần">{so_}</TraceValue> : so_} triệu</h2>
+        <h2 className="td">Giá trần <span className="nw">{goc ? <TraceValue ma="dam_phan.gia_tran" nhan="giá trần">{so_}</TraceValue> : so_} triệu</span></h2>
         <p>{tran.lai_nam_tuong_duong_pct === null
           ? `Giãn ${ngayGian} ngày là mức tối thiểu để vay kịp hạn, nên trần không quy ra lãi năm.`
           : `Trả thêm quá mức này cho ${ngayGian} ngày giãn thì đi vay rẻ hơn. Bằng lãi ${pt(tran.lai_nam_tuong_duong_pct, 0)} một năm.`}</p></header>

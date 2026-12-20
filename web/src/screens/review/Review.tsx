@@ -12,10 +12,11 @@ import { useTai } from "../../lib/tai";
 import { ToKhach } from "./ToKhach";
 
 const VIEC: Record<string, string> = {
-  xem_ho_so: "Mở hồ sơ", dong_y: "Khách đồng ý", doc_tin: "Đọc tin nhà cung cấp", nhap_loi_hua: "Nhập lời hứa", xac_nhan_loi_hua: "Nhận lời hứa",
+  xem_ho_so: "Mở hồ sơ", dong_y: "Khách đồng ý", doc_tin: "Đọc tin nhà cung cấp", nhap_tay: "Nhập tay kết quả", nhap_loi_hua: "Nhập tay kết quả", xac_nhan_loi_hua: "Nhận lời hứa",
   bo_loi_hua: "Bỏ lời hứa", duyet: "Duyệt kế hoạch", tra_lai: "Trả lại kế hoạch", mo_ban_cho_khach: "Mở tờ cho khách",
 };
-const luc = (s: string) => new Date(s).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
+const hai = (n: number) => String(n).padStart(2, "0");
+const luc = (s: string) => { const d = new Date(s); return `${hai(d.getHours())}:${hai(d.getMinutes())} ngày ${hai(d.getDate())}/${hai(d.getMonth() + 1)}`; };
 
 export function Review({ kh, id, query, taiLai, dang }: BoHoSo) {
   const { search } = useLocation(), khoa = `${id}/${kh.plan_hash}/${JSON.stringify(query)}`;

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from api.store import BANG, ENV_PATH, Store, db_path
+from api.store import BANG, ENV_PATH, PHIEN_BAN, Store, db_path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,6 +51,26 @@ class StoreTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {ENV_PATH: str(self.path)}):
             self.assertEqual(db_path(), self.path)
             self.assertEqual(Store().path, self.path)
+
+    def test_schema_version_and_newer_file_is_refused(self):
+        self.assertEqual(self.st.tinh_trang(), {"phien_ban": PHIEN_BAN, "nguyen_ven": True})
+        con = self._con()
+        con.execute(f"PRAGMA user_version = {PHIEN_BAN + 1}")
+        con.close()
+        with self.assertRaises(RuntimeError):
+            Store(self.path)
+
+    def test_transaction_saves_all_or_nothing(self):
+        luc = "2026-12-19T10:00:00+00:00"
+        with self.assertRaises(sqlite3.IntegrityError), self.st.giao_dich():
+            self.st.them_nhat_ky("SME0009", "duyet", {}, "RM1", luc)
+            self.st.ghi_ban_duyet("SME0009", "abc", "sai", "", "RM1", luc)  # vi phạm CHECK
+        self.assertEqual(self.st.doc_nhat_ky("SME0009"), [])
+        with self.st.giao_dich(), self.st.giao_dich():  # lồng nhau thì nhập chung
+            self.st.ghi_ban_duyet("SME0009", "abc", "duyet", "", "RM1", luc)
+            self.st.them_nhat_ky("SME0009", "duyet", {}, "RM1", luc)
+        self.assertEqual(len(self.st.doc_nhat_ky("SME0009")), 1)
+        self.assertEqual(self.st.ban_duyet_cuoi("SME0009")["plan_hash"], "abc")
 
     def test_data_survives_reopen(self):
         self.st.ghi_dong_y("SME0009", True, True, "RM1", "2026-12-19T10:00:00+00:00")

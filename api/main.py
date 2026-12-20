@@ -89,7 +89,8 @@ async def _loi_he_thong(_: Request, __: Exception):
 @app.get("/api/suc-khoe")
 async def suc_khoe():
     ds = await get_dataset()
-    return {"so_ho_so": len(ds.cases), "da_noi": [r for r in ROUTES if find_spec(f"api.{r}")]}
+    return {"so_ho_so": len(ds.cases), "da_noi": [r for r in ROUTES if find_spec(f"api.{r}")],
+            "co_so_du_lieu": get_store().tinh_trang()}
 
 
 for _name in ROUTES:

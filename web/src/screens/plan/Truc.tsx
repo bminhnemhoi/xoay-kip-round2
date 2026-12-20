@@ -87,7 +87,7 @@ export function Truc({ ncc, bat, han, g, datG, hang, goiY, xem, datXem, onHan, m
   return (
     <div ref={goc} className="dua">
       <div className="mo">
-        <h2 className="td">Xin {ncc} giãn thêm mấy ngày?</h2>
+        <h2 className="td">Xin <span className="nw">{ncc}</span> giãn thêm mấy ngày?</h2>
         <div className="buoc">
           <button type="button" aria-label="Bớt 1 ngày" disabled={!g} onClick={() => dat(g - 1)}><Icon n="tru" /></button>
           <output className="td">{g ? `${g} ngày` : "Chưa xin"}</output>

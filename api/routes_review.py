@@ -88,13 +88,14 @@ async def ghi_nhan_dong_y(sme_id: str, body: DongYBody):
     await require_case(sme_id)
     st, luc = get_store(), _luc()
     mo_ke_hoach = bool(body.dung_du_lieu and body.tra_cuu_cic)
-    row = st.ghi_dong_y(sme_id, body.dung_du_lieu, body.tra_cuu_cic, RM_GIA_LAP, luc)
-    st.them_nhat_ky(sme_id, "dong_y", {
-        "dung_du_lieu": body.dung_du_lieu,
-        "tra_cuu_cic": body.tra_cuu_cic,
-        "mo_ke_hoach": mo_ke_hoach,
-        "gia_lap": True,
-    }, RM_GIA_LAP, luc)
+    with st.giao_dich():
+        row = st.ghi_dong_y(sme_id, body.dung_du_lieu, body.tra_cuu_cic, RM_GIA_LAP, luc)
+        st.them_nhat_ky(sme_id, "dong_y", {
+            "dung_du_lieu": body.dung_du_lieu,
+            "tra_cuu_cic": body.tra_cuu_cic,
+            "mo_ke_hoach": mo_ke_hoach,
+            "gia_lap": True,
+        }, RM_GIA_LAP, luc)
     return {**row, "mo_ke_hoach": mo_ke_hoach, "gia_lap": True}
 
 
@@ -117,10 +118,11 @@ async def duyet(sme_id: str, body: DuyetBody,
         raise ApiError(422, "cau_chu_khong_an_toan",
                        "Ghi chú có câu chưa an toàn, cần sửa lại trước khi lưu.", vi_pham=vi_pham)
     st, luc = get_store(), _luc()
-    row = st.ghi_ban_duyet(sme_id, hien_tai, body.quyet_dinh, body.ghi_chu, RM_GIA_LAP, luc)
-    # Nhật ký không chép nguyên văn ghi chú, chỉ ghi có ghi chú hay không.
-    st.them_nhat_ky(sme_id, body.quyet_dinh,
-                    {"plan_hash": hien_tai, "co_ghi_chu": bool(body.ghi_chu.strip())}, RM_GIA_LAP, luc)
+    with st.giao_dich():
+        row = st.ghi_ban_duyet(sme_id, hien_tai, body.quyet_dinh, body.ghi_chu, RM_GIA_LAP, luc)
+        # Nhật ký không chép nguyên văn ghi chú, chỉ ghi có ghi chú hay không.
+        st.them_nhat_ky(sme_id, body.quyet_dinh,
+                        {"plan_hash": hien_tai, "co_ghi_chu": bool(body.ghi_chu.strip())}, RM_GIA_LAP, luc)
     return row
 
 

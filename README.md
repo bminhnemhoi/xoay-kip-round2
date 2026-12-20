@@ -37,7 +37,50 @@ Dataset **không có trong repo** (Booklet Vòng 2, mục 7.2). Giải nén gói
 export H4B_DATASET=/duong/dan/toi/dataset_vong2   # thư mục chứa data/ và practice_set/
 ```
 
-## Chạy thử
+## Chạy cả sản phẩm (web, API, cơ sở dữ liệu)
+
+```bash
+pip install -r requirements.txt
+pnpm --dir web install && pnpm --dir web build
+python -X utf8 -m uvicorn api.main:app --port 8000    # đã đặt H4B_DATASET như trên
+```
+
+Mở http://127.0.0.1:8000. Tài liệu API tự sinh ở `/api/docs`, kiểm tra hệ thống ở `/api/suc-khoe`.
+
+### Cơ sở dữ liệu
+
+| Cơ sở dữ liệu | Chứa gì | Quyền |
+|---|---|---|
+| Dataset của BTC (SQLite) | Hồ sơ, dòng tiền, hóa đơn, sản phẩm vay | Chỉ đọc |
+| `var/app.db` (SQLite, tự tạo khi chạy) | Bốn bảng: `dong_y` khách đồng ý, `loi_hua` lời hứa của nhà cung cấp, `ban_duyet` quyết định của RM, `nhat_ky` mọi thao tác | Đọc và ghi |
+
+- `nhat_ky` chỉ thêm được: trigger trong cơ sở dữ liệu chặn sửa và xóa.
+- Mỗi thao tác của RM và dòng nhật ký đi kèm nằm trong một giao dịch: lưu hết hoặc không lưu gì.
+- Cấu trúc có số phiên bản (`PRAGMA user_version`). File do bản mới hơn tạo thì không mở, để khỏi ghi hỏng.
+- Không lưu nguyên văn tin nhắn. Tên khách và nhà cung cấp được thay bằng mã trước khi lưu.
+- Đổi nơi lưu bằng biến `XOAYKIP_APP_DB`. Sao lưu: dừng máy chủ rồi chép file `app.db`.
+
+Giới hạn: SQLite hợp với bản demo một máy chủ. Triển khai thật cho nhiều RM cần đăng nhập, phân quyền và cơ sở dữ liệu máy chủ như PostgreSQL.
+
+### API
+
+| Đường dẫn (sau `/api`) | Việc |
+|---|---|
+| `GET /suc-khoe` | Máy chủ, dataset và cơ sở dữ liệu có sẵn sàng không |
+| `GET /viec-hom-nay` | Danh sách khách cần gọi, xếp theo hạn |
+| `POST /ho-so/{ma}/dong-y` | Ghi nhận khách đồng ý (giả lập) |
+| `GET /ho-so/{ma}/ke-hoach` | Kế hoạch dòng tiền, phương án và khuyến nghị |
+| `GET /ho-so/{ma}/phep-tinh/{ma_so}` | Công thức và nguồn của một con số |
+| `POST /ho-so/{ma}/doc-tin` | Đọc tin trả lời của nhà cung cấp |
+| `POST /ho-so/{ma}/loi-hua` | RM nhập tay kết quả |
+| `POST /ho-so/{ma}/loi-hua/{id}/xac-nhan`, `.../bo` | RM nhận hoặc bỏ lời hứa, kế hoạch tính lại |
+| `POST /ho-so/{ma}/duyet` | RM cho gửi hoặc trả lại |
+| `GET /ho-so/{ma}/ban-cho-khach` | Tờ cho khách, chỉ mở sau khi RM cho gửi |
+| `GET /ho-so/{ma}/nhat-ky` | Nhật ký của hồ sơ |
+
+Chưa ghi nhận đồng ý thì mọi đường dẫn hồ sơ trả lỗi 403. Chi tiết ở `specs/001-xoay-kip-mvp/contracts/api.md`.
+
+## Chạy thử lõi tính
 
 ```bash
 python -m xoaykip_core SME0144                                # kế hoạch đọc được
@@ -99,7 +142,7 @@ Khi tin chưa rõ, `followup.question(ds, sme_id, tin, ket_qua, ledger)` soạn 
 python -m unittest discover -s tests -v
 ```
 
-69 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **69/69 đạt**.
+191 bài kiểm, chạy khoảng 70–170 giây tùy máy (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả ngày 20/12: **191/191 đạt**.
 
 **Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
 

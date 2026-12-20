@@ -77,11 +77,12 @@ def _save(ds: Dataset, sme_id: str, kq: dict, status: str, nguon: str, advice: d
     kq = guard.to_codes(kq, ds, sme_id)
     luc = _luc()
     st = get_store()
-    row = st.ghi_loi_hua(sme_id, kq["ma_hoa_don"], kq["ngay_gian_them"], kq["phu_phi_pct"], kq["dieu_kien"],
-                         kq["trich_nguyen_van"], kq["do_chac"], nguon, status, None, luc)
     bo_doc = "nhap_tay" if nguon == "nhap_tay" else _mode()
-    st.them_nhat_ky(sme_id, "doc_tin" if nguon == "ai" else "nhap_tay",
-                    {"loi_hua_id": row["id"], "bo_doc": bo_doc, "trang_thai": status}, RM_GIA_LAP, luc)
+    with st.giao_dich():
+        row = st.ghi_loi_hua(sme_id, kq["ma_hoa_don"], kq["ngay_gian_them"], kq["phu_phi_pct"], kq["dieu_kien"],
+                             kq["trich_nguyen_van"], kq["do_chac"], nguon, status, None, luc)
+        st.them_nhat_ky(sme_id, "doc_tin" if nguon == "ai" else "nhap_tay",
+                        {"loi_hua_id": row["id"], "bo_doc": bo_doc, "trang_thai": status}, RM_GIA_LAP, luc)
     if kq["loai_tra_loi"] == "dong_y_co_dieu_kien" and status == "cho_rm_xac_nhan":
         errors = [*errors, CAUTION]
     return guard.to_codes({"id": row["id"], "sme_id": sme_id, "bo_doc": bo_doc, "trang_thai": status,
@@ -155,8 +156,9 @@ def _promise(sme_id: str, row: dict) -> dict:
 
 def _change(sme_id: str, loi_hua_id: int, status: str, action: str) -> dict:
     st = get_store()
-    row = st.doi_trang_thai_loi_hua(loi_hua_id, sme_id, status, RM_GIA_LAP)
-    st.them_nhat_ky(sme_id, action, {"loi_hua_id": loi_hua_id}, RM_GIA_LAP, _luc())
+    with st.giao_dich():
+        row = st.doi_trang_thai_loi_hua(loi_hua_id, sme_id, status, RM_GIA_LAP)
+        st.them_nhat_ky(sme_id, action, {"loi_hua_id": loi_hua_id}, RM_GIA_LAP, _luc())
     return row
 
 
@@ -171,11 +173,13 @@ async def xac_nhan(sme_id: str, loi_hua_id: int):
     if row["trang_thai"] != "cho_rm_xac_nhan":
         raise ApiError(409, "loi_hua_khong_cho", "Chỉ xác nhận được lời hứa đang chờ. Nhập tay kết quả nếu RM đã hỏi rõ.")
     _bill(ds, sme_id, row["ma_hoa_don"])
-    if row["ngay_gian_them"]:  # kế hoạch cộng dồn mọi lời hứa đã xác nhận: không để một hóa đơn bị dời hai lần
-        for old in get_store().doc_loi_hua(sme_id):
-            if old["ma_hoa_don"] == row["ma_hoa_don"] and old["trang_thai"] == "da_xac_nhan":
-                _change(sme_id, old["id"], "da_bo", "bo_loi_hua")
-    return _promise(sme_id, _change(sme_id, loi_hua_id, "da_xac_nhan", "xac_nhan_loi_hua"))
+    with get_store().giao_dich():  # bỏ lời cũ và nhận lời mới cùng lúc: lỗi giữa chừng thì lời cũ vẫn còn
+        if row["ngay_gian_them"]:  # kế hoạch cộng dồn mọi lời hứa đã xác nhận: không để một hóa đơn bị dời hai lần
+            for old in get_store().doc_loi_hua(sme_id):
+                if old["ma_hoa_don"] == row["ma_hoa_don"] and old["trang_thai"] == "da_xac_nhan":
+                    _change(sme_id, old["id"], "da_bo", "bo_loi_hua")
+        new = _change(sme_id, loi_hua_id, "da_xac_nhan", "xac_nhan_loi_hua")
+    return _promise(sme_id, new)
 
 
 @router.post("/ho-so/{sme_id}/loi-hua/{loi_hua_id}/bo")

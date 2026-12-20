@@ -13,6 +13,7 @@ import contextlib
 import json
 import os
 import sqlite3
+import threading
 from pathlib import Path
 
 DEFAULT_PATH = Path(__file__).resolve().parent.parent / "var" / "app.db"
@@ -89,6 +90,11 @@ BEGIN
 END;
 """
 
+# Phiên bản cấu trúc, lưu trong ``PRAGMA user_version``. Đổi bảng thì tăng cả hai dòng này và thêm bước vào ``NANG_CAP``.
+PHIEN_BAN = 1
+DAT_PHIEN_BAN = "PRAGMA user_version = 1"
+NANG_CAP: dict[int, str] = {}  # {phiên bản đích: câu SQL đưa từ bản liền trước lên}
+
 BANG = ("dong_y", "loi_hua", "ban_duyet", "nhat_ky")
 
 _store: "Store | None" = None
@@ -119,11 +125,48 @@ class Store:
     def __init__(self, path: str | os.PathLike | None = None):
         self.path = Path(path) if path is not None else db_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._luong = threading.local()
         with self._con() as con:
-            con.executescript(SCHEMA)
+            self._dung_cau_truc(con)
+
+    @staticmethod
+    def _dung_cau_truc(con: sqlite3.Connection) -> None:
+        co = con.execute("PRAGMA user_version").fetchone()[0]
+        if co > PHIEN_BAN:  # file do bản mới hơn tạo: không đoán, không ghi đè
+            raise RuntimeError(f"app.db ở phiên bản {co}, mới hơn bản đang chạy ({PHIEN_BAN}).")
+        for v in range(co + 1, PHIEN_BAN + 1) if co else ():
+            con.executescript(NANG_CAP[v])
+        con.executescript(SCHEMA)
+        con.execute(DAT_PHIEN_BAN)
+
+    def tinh_trang(self) -> dict:
+        """Cho ``/api/suc-khoe``: mở được file, đúng phiên bản, không hỏng."""
+        with self._con() as con:
+            return {"phien_ban": con.execute("PRAGMA user_version").fetchone()[0],
+                    "nguyen_ven": con.execute("PRAGMA quick_check").fetchone()[0] == "ok"}
+
+    @contextlib.contextmanager
+    def giao_dich(self):
+        """Gộp nhiều lần ghi thành một: hoặc lưu hết, hoặc không lưu gì.
+
+        Dùng khi một việc của RM ghi nhiều dòng (đổi lời hứa kèm nhật ký), để dữ liệu và nhật ký không lệch nhau."""
+        if getattr(self._luong, "con", None) is not None:  # đang ở trong một giao dịch: nhập chung
+            yield self
+            return
+        with self._con() as con:
+            con.execute("BEGIN IMMEDIATE")
+            self._luong.con = con
+            try:
+                yield self
+            finally:
+                self._luong.con = None
 
     @contextlib.contextmanager
     def _con(self):
+        chung = getattr(getattr(self, "_luong", None), "con", None)
+        if chung is not None:  # trong ``giao_dich``: lưu hay bỏ do giao dịch quyết định
+            yield chung
+            return
         con = sqlite3.connect(self.path, timeout=5)
         con.row_factory = sqlite3.Row
         try:

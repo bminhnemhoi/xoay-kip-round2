@@ -4,13 +4,15 @@ import type { ViecHomNayItem } from "../../api/types";
 import { Canh } from "../../app/Canh";
 import { BaoLoi, Cuon, DangTai, tt, Vong } from "../../components/chung";
 import { Icon, type TenIcon } from "../../components/Icon";
-import { cach, cong, HOM_NAY, ngay, so } from "../../lib/dinh-dang";
+import { cach, cong, hoa, HOM_NAY, ngay, so } from "../../lib/dinh-dang";
 import { itDong, MAU, nay, no } from "../../lib/hat";
 import { useDanhSach } from "../../lib/tai";
 
 type Khach = ViecHomNayItem & { han: string; con: number };
 type Nhom = "nay" | "sau" | "on";
 const hinhViec = (v: string): TenIcon => /giãn/i.test(v) ? "gian" : /giấy/i.test(v) ? "giay" : /hồ sơ|vay/i.test(v) ? "vay" : "goi";
+/** Danh sách đã có mã khách, nên bỏ đoạn "Gọi ai:" ở đầu việc; thẻ lớn bên trên vẫn ghi đủ. */
+const gon = (v: string) => hoa(v.replace(/^Gọi [^:]{1,60}: /, ""));
 const THU = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 
 export function Today() {
@@ -75,7 +77,7 @@ export function Today() {
           {loc.length > 0 && <div className="luoi">{loc.map((k) => (
             <button type="button" className="k" key={k.sme_id} data-m={k.sme_id} aria-current={k === xem ? "true" : undefined} onClick={() => chonKhach(k.sme_id)}>
               <Vong d={k.con} gap={k.con <= HOM_NAY} /><span className="m">{k.sme_id}</span><span className="t td">{so(k.so_tien_thieu)} tr</span>
-              <span className="v"><Icon n={hinhViec(k.viec_can_lam)} /><span>{k.viec_can_lam}</span></span><span className="h">hạn {ngay(k.han)}</span>
+              <span className="v"><Icon n={hinhViec(k.viec_can_lam)} /><span>{gon(k.viec_can_lam)}</span></span><span className="h">hạn {ngay(k.han)}</span>
             </button>))}</div>}
           {locYen.length > 0 && <div className="yen">{locYen.map((k) => <Link className="the xanh" key={k.sme_id} to={`/ho-so/${k.sme_id}/ke-hoach`}>{k.sme_id}</Link>)}</div>}
           {maLa ? <p className="trong">{maLa} ngoài danh sách của bạn. <Link to={`/ho-so/${maLa}/ke-hoach`}>Mở hồ sơ {maLa}</Link></p>
@@ -108,7 +110,7 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
       const dat: { x: number; y: number; c: number }[] = [];
       let cao = 0;
       for (const k of [...K].sort((a, b) => b.so_tien_thieu - a.so_tien_thieu)) {
-        const c = Math.max(nho ? 24 : 28, Math.sqrt(k.so_tien_thieu / 1e6) * he), x = (Math.max(0, Math.min(D, k.con)) / D) * w;
+        const c = Math.max(nho ? 30 : 32, Math.sqrt(k.so_tien_thieu / 1e6) * he), x = (Math.max(0, Math.min(D, k.con)) / D) * w;
         let y = c / 2;
         while (dat.some((p) => Math.hypot(p.x - x, Math.max(0, Math.abs(p.y - y) - 9)) < (p.c + c) / 2 + 3)) y += 2;
         dat.push({ x, y, c });
@@ -130,6 +132,7 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
   const vach = `${((HOM_NAY + 0.5) / D) * 100}%`;
   return (
     <div ref={r} className="bai" role="group" aria-label="Khách theo ngày đến hạn. Đồng xu càng to, thiếu càng nhiều">
+      <p className="chuxu" aria-hidden="true">Xu càng to, thiếu càng nhiều (triệu đồng)</p>
       <div className="nen1" style={{ width: vach }} />
       <div className="vach1" style={{ left: vach }}><span className="b1">Gọi hôm nay<b className="td">{soNay}</b></span><span className="b2">Theo dõi<b className="td">{K.length - soNay}</b></span></div>
       {K.map((k) => { const p = vt.get(k.sme_id); return p && p.y > 2 ? <i key={k.sme_id} className={`cong${k.con <= HOM_NAY ? " gap" : ""}`} style={{ left: `${vi(k.con) * 100}%`, height: p.y + 6 }} /> : null; })}
