@@ -81,22 +81,6 @@ Bộ đọc trả một đối tượng JSON cho mỗi tin của nhà cung cấp
 
 Lõi đọc lại được: số ngày (`7 ngày`, `2 tuần`, `nửa tháng`, `bảy ngày`, `đến 15/12`), phụ thu (`1%`, `0,5 phần trăm`, `nửa phần trăm`, `6 triệu`, `6tr`, `6 củ`, `miễn phí`), tin có dấu và không dấu. Kết quả hợp lệ vẫn ở trạng thái `cho_rm_xac_nhan`: lời hứa chưa phải là tiền, chỉ `confirm(...)` của RM mới đưa nó vào kế hoạch.
 
-### Chạy bộ đọc (`xoaykip_ai/reader.py`, Hiếu)
-
-```bash
-XOAYKIP_READER=luat    # mặc định: bộ luật từ khóa, không cần mạng
-XOAYKIP_READER=local   # mô hình tại máy qua cổng kiểu OpenAI (Ollama), XOAYKIP_LOCAL_URL, XOAYKIP_MODEL
-XOAYKIP_READER=api     # Claude qua Messages API, cần XOAYKIP_API_KEY (không commit)
-```
-
-Qua API (T032): `POST /api/ho-so/{sme_id}/doc-tin` đọc tin, `/loi-hua` cho RM nhập tay, `/loi-hua/{id}/xac-nhan` và
-`/bo`. Kế hoạch chỉ đổi sau khi RM xác nhận. AI hỏng hay hết giờ thì trả 503 `ai_khong_san_sang` để nhập tay. Với
-`local` và `api`, tin chỉ được coi là chắc khi mô hình và bộ luật đọc ra giống nhau.
-
-Khi tin chưa rõ, `followup.question(ds, sme_id, tin, ket_qua, ledger)` soạn câu hỏi lại chỉ về điều còn thiếu (mẫu cố định, qua `guard`); tin đã rõ thì trả `None`.
-
-`reader.read(ds, sme_id, tin, ma_hoa_don)` trả 7 trường để đưa thẳng vào `intake.read_reply`. Bản AI che tên, mã số thuế, số tài khoản trước khi gửi (`guard.mask`), mở nhãn lại trong đoạn trích, giới hạn `XOAYKIP_AI_TIMEOUT` giây (mặc định 20). Mạng lỗi, hết giờ hoặc trả lời không phải JSON thì ném `ReaderUnavailable`, không âm thầm đổi sang bộ luật: API trả 503 để RM nhập tay.
-
 ## Testing
 
 ```bash
@@ -104,8 +88,6 @@ python -m unittest discover -s tests -v
 ```
 
 69 bài kiểm, chạy khoảng 60–80 giây (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả hiện tại: **69/69 đạt**.
-
-Có cài `requirements.txt` thì chạy thêm bài kiểm API: 55 bài của khung API (Tiến) và 10 bài của endpoint kế hoạch (`tests/test_api_plan.py`). Cả hai cùng chạy: **134/134 đạt**, khoảng 75 giây.
 
 **Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
 
@@ -117,48 +99,6 @@ Có cài `requirements.txt` thì chạy thêm bài kiểm API: 55 bài của khu
 | Danh sách sản phẩm trong phạm vi tư vấn | Khớp |
 | B(k) tự tính khớp `so_du_cuoi_vnd` ở cả 1.350 hồ sơ × 26 tuần | Khớp (hàm tự báo lỗi nếu lệch) |
 
-**Đối chiếu QA ngày 19/12/2026**
-
-Lõi `4245c1f` có 42 bài kiểm. Thêm 3 ca biên dưới đây, bản `111be66` đạt **45/45**. Mốc này chưa bao gồm API và web.
-
-Để chạy riêng các ca biên và bộ đối chiếu của BTC, đặt `H4B_DATASET` như trên rồi chạy từ `xoay-kip/`.
-
-```bash
-python -X utf8 -m unittest tests.test_plan_edges tests.test_practice_set -v
-```
-
-**Ba ca biên** (`tests/test_plan_edges.py`)
-
-| Đầu vào | Kết quả kiểm tra | Lý do |
-|---|---|---|
-| SME0003, không cần vốn | Nhu cầu bằng 0, kết luận `khong_can_von` | Số dư thấp nhất vẫn đạt mức an toàn. |
-| SME0006, có nhu cầu vốn nhưng nợ quá hạn | Cả luật tham chiếu và rút đúng ngày đều không chọn khoản vay. Phần đàm phán chuyển RM, không báo giá trần. | Không sản phẩm nào đủ điều kiện. Có lý do loại `c2_overdue`. |
-| SME0009, lần lượt bỏ một tuần hoặc tăng số dư cuối tuần đầu thêm 1 đồng trên bản sao trong bộ nhớ | Cả hai lần đều dừng lập kế hoạch và báo `ValueError` | Phải có đủ 26 tuần và số dư tính lại phải khớp. Dữ liệu gốc giữ nguyên. |
-
-Với SME0006, cổng 5 tín hiệu vẫn trả `co_the_vay`. Cần kiểm tra thêm điều kiện từng sản phẩm trước khi đưa ra khuyến nghị.
-
-**Đối chiếu 4 hồ sơ demo ở mức lõi** tại `111be66`, với `--cic-tu 3` và cách đếm `lich_co_giay`. Phần xác nhận của RM và tính lại trên web sẽ kiểm tra khi tích hợp.
-
-| Hồ sơ và đầu vào | Kết quả quan sát | Căn cứ |
-|---|---|---|
-| SME0009, giãn 7 ngày +1% | Cần 5.306 triệu đồng, trả giá. Có lựa chọn VPBank đủ điều kiện. | Thiếu thực tế khoảng 4.960 triệu và đệm khoảng 346 triệu. Phụ thu vượt giá trần. |
-| SME1091, phạm vi chỉ VPBank | Cần 4.035 triệu đồng, bao thanh toán đứng đầu theo luật tham chiếu. | Thiếu thực tế khoảng 3.158 triệu. Tất cả sản phẩm đủ điều kiện đều thuộc VPBank. |
-| SME0007, kiểm tra khả năng trả nợ | Cổng đánh giá trả `khong_nen_vay`, phần đàm phán chuyển RM. | Ba tín hiệu bật gồm hệ số trả lãi dưới 1, lỗ cơ cấu và không trả nổi gốc. |
-| SME0144, giãn 7 ngày +1% | Cần 610 triệu đồng, khuyên nhận. | Thiếu 2 giấy, tiền về trễ 1 ngày. Phụ thu nằm trong giá trần. |
-
-Khi đổi cách tính giá trần, chạy lại hai đề nghị dưới đây trước khi chốt lời thoại demo. Ở `111be66`, cả hai đề nghị đều cho kết quả `tra_gia` với SME0009 và `nhan` với SME0144.
-
-```python
-from xoaykip_core.data import Dataset
-from xoaykip_core.negotiation import advise
-
-ds = Dataset()
-for ma in ("SME0009", "SME0144"):
-    for ngay, phi in ((7, 1.0), (30, 2.0)):
-        print(ma, ngay, phi, advise(ds, ma, ngay, phi).action)
-ds.con.close()
-```
-
 **Khớp số đội đã công bố** (`tests/test_features.py`). Lõi tính lại độc lập với code phân tích của Hiếu và phải ra đúng các số trong báo cáo đề xuất tính năng:
 
 | Tính năng | Bài kiểm | Kết quả |
@@ -168,7 +108,7 @@ ds.con.close()
 | F2 | RM sửa số ngày từng giấy: SME0144 đủ giấy thì kịp, báo cáo tài chính mất 5 ngày thì trễ 4 ngày; không cộng dồn; mã giấy sai bị báo lỗi | Đạt |
 | F3 | SME0007 và SME1326 ra "không nên vay"; bắt đủ 25/25 lỗ cơ cấu; 28/50 hộ kinh doanh có EBITDA thấp hơn lãi | Khớp |
 | F3 | Ngưỡng CIC: từ nhóm 2 thì 140 hồ sơ "không nên vay", có SME0144; từ nhóm 3 thì 78 hồ sơ, SME0144 "có thể vay" | Đạt |
-| F4 | "Một tin nhắn, hai lời khuyên": 7 ngày +1% → SME0144 nhận, SME0009 trả giá về 30 ngày 0%, lùi 0,5%. Giá trần của SME0144 cho 30 ngày là 3,64% (45,9%/năm), bằng chi phí khoản vay nhanh mà phần giãn cứu được (T009) | Khớp |
+| F4 | "Một tin nhắn, hai lời khuyên": 7 ngày +1% → SME0144 nhận, SME0009 trả giá về 30 ngày 0%, lùi 0,5% | Khớp |
 | F4 | Phụ thu 1% cho 7 hoặc 15 ngày không lần nào rẻ hơn khoản vay về kịp (lãi tính như tham chiếu): 0/1.155 | Khớp |
 | F6 | Rút đúng ngày có lợi ở 945/1.155 hồ sơ, tổng khoảng 7,0 tỷ, không đổi sản phẩm | Khớp |
 | F5 | Cụm cấm, số không có mã phép tính, che và mở lại thông tin định danh, lõi không import thư viện gửi tin hay gọi mạng | Đạt |
@@ -192,11 +132,6 @@ ds.con.close()
 | #29 | Điều kiện rỗng, đổi số (30% → 50%), đổi đơn vị (30% → 30 triệu), đảo "trước" thành "sau": chuyển RM; điều kiện đúng vẫn chờ RM xác nhận | Đạt |
 | #24 | "mùng 10 tháng sau", "thứ Sáu tuần sau", "sau ngày 15", "từ ngày 10" không thành số ngày giãn; "sáu ngày", "chậm thêm 10 tháng", "nửa tháng" vẫn đọc đúng | Đạt |
 | #18 | `phu_phi_pct = null` mà tin có nhắc phụ thu (kể cả nhét vào điều kiện) thì chuyển RM; "trả trước 30%" không bị coi là phụ thu; đọc được `6.000.000đ`, `6.000.000 đồng` | Đạt |
-| T008 | `GET /api/ho-so/SME0009/ke-hoach` ra đúng kế hoạch của lõi, `plan_hash` trùng `build()` và không đổi khi gọi lại; `giay=to_khai_thue:9` đổi hash; mã giấy sai, thiếu số ngày, số âm trả 422; chưa đồng ý trả 403; số vô hạn thành `null` | Đạt |
-| T008, T031 | Lời hứa trong `app.db`: chưa xác nhận thì kế hoạch không đổi; xác nhận 7 ngày +1% thì hạn SME0144 sang 12/12/2026 và hash đổi; bỏ lời hứa thì về như cũ | Đạt |
-| T014 | JSON kế hoạch, phép tính `xin_gian.*`, danh sách hôm nay của 4 hồ sơ không có tên doanh nghiệp, đối tác, mã số thuế | Đạt |
-| T023 | Duyệt đúng `plan_hash` rồi mới mở bản cho khách; bản của 4 hồ sơ qua chốt chặn của `routes_review`, có "chưa phải phê duyệt khoản vay" | Đạt |
-| T039 | `GET /api/viec-hom-nay`: 10 khách, có 4 hồ sơ demo, xếp theo hạn, mỗi dòng có `ly_do_uu_tien`, không có nhóm nợ CIC; `api/portfolio.json` chỉ chứa mã | Đạt |
 
 Chi phí giãn trước và sau cũng được đối chiếu với code của Hiếu ở 2.310 cặp (hồ sơ × 7/30 ngày): khớp 2.310/2.310.
 
