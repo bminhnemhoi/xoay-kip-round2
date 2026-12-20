@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {x}")
     k = d["khuyen_nghi"]
     print(f"\nKhuyến nghị: {k['hanh_dong']}" + (f" {k['phuong_an']} {vnd(k['so_tien'])}" if k["phuong_an"] else ""))
-    for field, head in (("ly_do", "Lý do"), ("dieu_kien", "Điều kiện"), ("rui_ro", "Rủi ro"), ("loi_ich", "Lợi ích"),
+    for field, head in (("ly_do", "Lý do"), ("cac_dieu_kien", "Điều kiện"), ("rui_ro", "Rủi ro"), ("loi_ich", "Lợi ích"),
                         ("viec_thay_the", "Việc thay thế"), ("cau_hoi_rm", "RM cần hỏi"),
                         ("dieu_kien_noi_bo", "Chỉ cho RM")):
         for x in k[field]:
