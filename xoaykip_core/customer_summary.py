@@ -19,6 +19,32 @@ DISCLAIMER = ("Đây là gợi ý để anh/chị cân nhắc, chưa phải phê
 INTERNAL = ("dam_phan.", "xin_gian.")
 
 
+def doi_ma(cau: str, phuong_an: list[dict]) -> str:
+    """Đổi mã sản phẩm trong câu thành tên người đọc được ("P-MB-WC" → "MB").
+
+    Web tự đổi (``thayMa``) ở màn có kế hoạch; bản in cho khách và màn Hôm nay thì không."""
+    for p in sorted(phuong_an, key=lambda p: -len(p["ma"])):  # mã ghép "A+B" trước mã đơn
+        if p["loai"] in ("vay", "vay_ghep"):
+            ncc = p.get("nha_cung_cap")
+            cau = cau.replace(p["ma"], ncc if ncc and "đối tác" not in ncc.lower() else p["ten"])
+    return cau
+
+
+def _cau(x: str) -> str:
+    return x if x.endswith((".", "?")) else x + "."
+
+
+def _buoc(lines: list[str]) -> list[str]:
+    """Web đánh số từng phần tử: gộp các gạch đầu dòng vào câu dẫn, để tiêu đề và ý con không thành bước."""
+    out: list[str] = []
+    for x in lines:
+        if x.startswith("- ") and out:
+            out[-1] += (" " if out[-1].endswith((":", ".")) else "; ") + x[2:].rstrip(".")
+        else:
+            out.append(x)
+    return [_cau(x) for x in out]
+
+
 def build_summary(plan) -> dict:
     """``plan``: ``plan.Plan``. Trả ``{tieu_de, dong, van_ban, hop_le, vi_pham, ma_phep_tinh}``."""
     d, L = plan.data, plan.ledger
@@ -71,14 +97,15 @@ def build_summary(plan) -> dict:
     if missing:
         lines.append("Giấy tờ cần bổ sung: " + "; ".join(say(f"{{chuan_bi_ho_so.con_thieu.{m['ma']}.ten}}")
                                                        for m in missing) + ".")
-    steps = list(lines)
+    n_buoc = len(lines)
     risks = [r for r in kn["rui_ro"] if "dataset" not in r and "nội bộ" not in r]
     if risks:
         lines.append("Cần lưu ý:")
         lines += [f"- {x}" for x in risks[:4]]
     lines.append(DISCLAIMER)
 
-    text = "\n".join([title, *lines])
+    shown = [doi_ma(x, d["phuong_an"]) for x in lines]  # ``lines`` giữ nguyên để tra mã phép tính bên dưới
+    text = "\n".join([title, *shown])
     final = check_text(text, L)
     violations = say.errors + final.violations
     used = list(say.used)
@@ -87,5 +114,6 @@ def build_summary(plan) -> dict:
             if u not in used:
                 used.append(u)
     violations += [f"dùng số nội bộ: {u}" for u in used if u.startswith(INTERNAL) or "gia_tran" in u]
-    return {"tieu_de": title, "dong": lines, "van_ban": text, "hop_le": not violations, "vi_pham": violations,
-            "ma_phep_tinh": used, "cac_buoc": steps, "luu_y": risks[:4], "cam_ket": DISCLAIMER}
+    return {"tieu_de": title, "dong": shown, "van_ban": text, "hop_le": not violations, "vi_pham": violations,
+            "ma_phep_tinh": used, "cac_buoc": _buoc(shown[:n_buoc]),
+            "luu_y": [_cau(doi_ma(r, d["phuong_an"])) for r in risks[:4]], "cam_ket": DISCLAIMER}

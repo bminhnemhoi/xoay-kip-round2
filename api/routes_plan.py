@@ -20,7 +20,7 @@ from fastapi import APIRouter, Query
 
 from xoaykip_core import guard
 from xoaykip_core.clock import D0, DEFAULT_CLOCK
-from xoaykip_core.customer_summary import build_summary
+from xoaykip_core.customer_summary import build_summary, doi_ma
 from xoaykip_core.data import Dataset
 from xoaykip_core.plan import Plan, build
 from xoaykip_core.simulate import extension_curve
@@ -176,7 +176,7 @@ def _dong_viec(plan: Plan) -> dict:
     if say.errors:
         raise RuntimeError(f"{plan.sme_id}: {say.errors}")
     return {"sme_id": plan.sme_id, "han": nn["han"] if nn else pt.get("thieu_tu"), "so_tien_thieu": pt["thieu_thuc_te"],
-            "viec_can_lam": todo, "ly_do_uu_tien": why, "hanh_dong": action, "plan_hash": plan.plan_hash}
+            "viec_can_lam": doi_ma(todo, d["phuong_an"]), "ly_do_uu_tien": why, "hanh_dong": action, "plan_hash": plan.plan_hash}
 
 
 def viec_hom_nay_json() -> dict:
