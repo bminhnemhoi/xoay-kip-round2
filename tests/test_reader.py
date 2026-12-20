@@ -263,6 +263,13 @@ class ReaderTest(unittest.TestCase):
                     self.assertRaises(reader.ReaderUnavailable):
                 reader.read(self.ds, SME, "x", BILL, "local")
 
+    def test_prompt_document_matches_code(self):
+        """T049: tài liệu câu lệnh phải chép đúng câu lệnh và tên mô hình đang chạy."""
+        doc = (Path(__file__).resolve().parents[2] / "round2" / "deliverables" / "prompt_engineering.md").read_text(encoding="utf-8")
+        self.assertIn(reader.PROMPT, doc.replace("\r\n", "\n"))
+        for model in reader.DEFAULT_MODEL.values():
+            self.assertIn(f"`{model}`", doc)
+
     def test_env_switch_and_default_offline(self):
         with mock.patch.dict(os.environ, {"XOAYKIP_READER": "luat"}):
             self.assertEqual(reader.read(self.ds, SME, "Cho chậm 7 ngày, thêm 1%", BILL)["ngay_gian_them"], 7)
