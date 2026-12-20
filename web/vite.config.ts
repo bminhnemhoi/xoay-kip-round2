@@ -188,15 +188,16 @@ function mauApi(): Plugin {
           const { plan: banHienTai } = await keHoachHienTai();
           const kn = banHienTai.khuyen_nghi;
           st.nhatKy.push({ id: ++seq, sme_id: sme, hanh_dong: "mo_ban_cho_khach", chi_tiet: "Mở trang tóm tắt cho khách", rm_id: "RM01", luc: new Date().toISOString() });
+          const buoc: string[] = (kn.viec_thay_the.length ? kn.viec_thay_the : [
+            kn.dieu_kien, banHienTai.giay_thieu.length ? `Đưa cho ngân hàng: ${banHienTai.giay_thieu.map((g: any) => g.ten.toLowerCase()).join(", ")}.` : null, banHienTai.canh_bao_no_goc.cau_hoi,
+          ]).filter(Boolean).slice(0, 3);
           return gui(res, 200, {
             sme_id: sme, plan_hash: hashHienTai, cam_ket: "Đây là gợi ý, chưa phải phê duyệt khoản vay.", hanh_dong: kn.hanh_dong,
             tieu_de: kn.hanh_dong === "khong_vay" ? "Nên xử lý theo hướng không vay mới" : kn.hanh_dong === "gian_no" ? "Đề nghị nhà cung cấp giãn nợ" : "Phương án vay đề xuất",
-            cac_buoc: (kn.viec_thay_the.length ? kn.viec_thay_the : [
-              kn.dieu_kien, banHienTai.giay_thieu.length ? `Đưa cho ngân hàng: ${banHienTai.giay_thieu.map((g: any) => g.ten.toLowerCase()).join(", ")}.` : null, banHienTai.canh_bao_no_goc.cau_hoi,
-            ]).filter(Boolean).slice(0, 3),
+            cac_buoc: buoc, nhom_viec: buoc.map((viec) => ({ viec, y_con: [] })),
             luu_y: ["Dự báo chưa gồm tiền gốc của nợ cũ."], ngay: banHienTai.ngay_danh_gia,
             so_tien_thieu: banHienTai.phan_tich.thieu_thuc_te, thieu_tu: banHienTai.phan_tich.thieu_tu, thieu_den: banHienTai.phan_tich.thieu_den,
-            khoan_tra: banHienTai.phan_tich.nguyen_nhan, so_du_tuan: banHienTai.phan_tich.tuan.slice(0, 10).map((w: any) => ({ tu: w.tu, so_du: w.so_du })),
+            khoan_tra: banHienTai.phan_tich.nguyen_nhan,
           });
         }
 

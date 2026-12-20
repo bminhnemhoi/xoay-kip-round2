@@ -188,7 +188,7 @@ class DemoPlanTests(unittest.TestCase):
             out = build_summary(build(self.dataset, code))
             if not out["hop_le"]:
                 bad.append((code, out["vi_pham"][0]))
-            bad += [(code, x) for x in out["dong"] + out["luu_y"] if internal.search(x)]
+            bad += [(code, x) for x in out["dong"] + out["cac_buoc"] + out["luu_y"] if internal.search(x)]
         self.assertEqual(bad[:5], [])
 
     def test_customer_sheet_states_the_new_due_date_after_a_confirmed_extension(self) -> None:

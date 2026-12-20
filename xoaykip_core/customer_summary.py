@@ -40,6 +40,48 @@ def for_customer(text: str) -> str:
     return text
 
 
+def doi_ma(cau: str, phuong_an: list[dict]) -> str:
+    """Đổi mã sản phẩm trong câu thành tên người đọc được ("P-MB-WC" → "MB"; sau chữ "qua" thì ghi đủ tên gói, vì
+    một nơi có thể cho vay nhiều gói). Tên gói có chữ số thì chỉ ghi nơi cho vay, để số không có trong sổ không lọt ra.
+
+    Web tự đổi (``thayMa``) ở màn có kế hoạch; bản in cho khách và màn Hôm nay thì không."""
+    for p in sorted(phuong_an, key=lambda p: -len(p["ma"])):  # mã ghép "A+B" trước mã đơn
+        if p["loai"] in ("vay", "vay_ghep"):
+            ncc = p.get("nha_cung_cap")
+            ten = p["ten"]
+            if p["loai"] == "vay" and not any(c.isdigit() for c in ten):
+                noi = "" if not ncc or ncc in ten else f" ({ncc.replace(' (', ', ').rstrip(')')})"
+                cau = cau.replace(f"qua {p['ma']}", f"qua gói {ten}{noi}")
+            cau = cau.replace(p["ma"], ncc if ncc and "đối tác" not in ncc.lower() else ten)
+    return cau
+
+
+def _cau(x: str) -> str:
+    return x if x.endswith((".", "?")) else x + "."
+
+
+def _buoc(lines: list[str]) -> list[str]:
+    """Web đánh số từng phần tử: gộp các gạch đầu dòng vào câu dẫn, để tiêu đề và ý con không thành bước."""
+    out: list[str] = []
+    for x in lines:
+        if x.startswith("- ") and out:
+            out[-1] += (" " if out[-1].endswith((":", ".")) else "; ") + x[2:].rstrip(".")
+        else:
+            out.append(x)
+    return [_cau(x) for x in out]
+
+
+def _nhom(lines: list[str]) -> list[dict]:
+    """Cùng nội dung với ``_buoc`` nhưng giữ ý con riêng, để tờ in xếp thành gạch đầu dòng dưới việc chính."""
+    out: list[dict] = []
+    for x in lines:
+        if x.startswith("- ") and out:
+            out[-1]["y_con"].append(x[2:])
+        else:
+            out.append({"viec": x, "y_con": []})
+    return out
+
+
 def build_summary(plan) -> dict:
     """``plan``: ``plan.Plan``. Trả ``{tieu_de, dong, van_ban, hop_le, vi_pham, ma_phep_tinh}``."""
     d, L = plan.data, plan.ledger
@@ -55,7 +97,6 @@ def build_summary(plan) -> dict:
         out = [f"- {for_customer(x)}" for x in sentences]
         origin.update(zip(out, sentences))
         return out
-
 
     if d["dong_tien"]["nhu_cau_von"]:
         if d["phan_tich"]["thieu_thuc_te"]:
@@ -111,7 +152,7 @@ def build_summary(plan) -> dict:
     if missing:
         lines.append("Giấy tờ cần bổ sung: " + "; ".join(say(f"{{chuan_bi_ho_so.con_thieu.{m['ma']}.ten}}")
                                                        for m in missing) + ".")
-    steps = lines[forecast:]
+    end = len(lines)
     risks = [r for r in kn["rui_ro"] if "dataset" not in r and "nội bộ" not in r]
     notes = reuse(risks[:4])
     if notes:
@@ -119,7 +160,8 @@ def build_summary(plan) -> dict:
         lines += notes
     lines.append(DISCLAIMER)
 
-    text = "\n".join([title, *lines])
+    shown = [doi_ma(x, d["phuong_an"]) for x in lines]  # ``lines`` giữ nguyên để tra mã phép tính bên dưới
+    text = "\n".join([title, *shown])
     final = check_text(text, L)
     violations = say.errors + final.violations
     used = list(say.used)
@@ -128,5 +170,7 @@ def build_summary(plan) -> dict:
             if u not in used:
                 used.append(u)
     violations += [f"dùng số nội bộ: {u}" for u in used if u.startswith(INTERNAL) or "gia_tran" in u]
-    return {"tieu_de": title, "dong": lines, "van_ban": text, "hop_le": not violations, "vi_pham": violations,
-            "ma_phep_tinh": used, "cac_buoc": steps, "luu_y": [x.removeprefix("- ") for x in notes], "cam_ket": DISCLAIMER}
+    todo = shown[forecast:end]
+    return {"tieu_de": title, "dong": shown, "van_ban": text, "hop_le": not violations, "vi_pham": violations,
+            "ma_phep_tinh": used, "cac_buoc": _buoc(todo), "nhom_viec": _nhom(todo),
+            "luu_y": [_cau(doi_ma(x, d["phuong_an"]).removeprefix("- ")) for x in notes], "cam_ket": DISCLAIMER}

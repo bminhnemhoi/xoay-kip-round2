@@ -20,7 +20,7 @@ from fastapi import APIRouter, Query
 
 from xoaykip_core import guard
 from xoaykip_core.clock import D0, DEFAULT_CLOCK
-from xoaykip_core.customer_summary import build_summary
+from xoaykip_core.customer_summary import build_summary, doi_ma
 from xoaykip_core.data import Dataset
 from xoaykip_core.plan import Plan, build
 from xoaykip_core.simulate import extension_curve
@@ -136,7 +136,7 @@ def ban_cho_khach(sme_id: str, ke_hoach) -> dict:
     pt = data["phan_tich"]
     return _finite({
         "sme_id": sme_id, "cam_ket": out["cam_ket"], "hanh_dong": data["khuyen_nghi"]["hanh_dong"],
-        "tieu_de": out["tieu_de"], "cac_buoc": out["cac_buoc"], "luu_y": out["luu_y"],
+        "tieu_de": out["tieu_de"], "cac_buoc": out["cac_buoc"], "nhom_viec": out["nhom_viec"], "luu_y": out["luu_y"],
         "dong": out["dong"], "van_ban": out["van_ban"], "ngay": data["ngay_danh_gia"],
         "so_tien_thieu": pt["thieu_thuc_te"], "thieu_tu": pt.get("thieu_tu"), "thieu_den": pt.get("thieu_den"),
         "khoan_tra": pt.get("nguyen_nhan"),
@@ -178,7 +178,7 @@ def _dong_viec(plan: Plan) -> dict:
     if say.errors:
         raise RuntimeError(f"{plan.sme_id}: {say.errors}")
     return {"sme_id": plan.sme_id, "han": nn["han"] if nn else pt.get("thieu_tu"), "so_tien_thieu": pt["thieu_thuc_te"],
-            "viec_can_lam": todo, "ly_do_uu_tien": why, "hanh_dong": action, "plan_hash": plan.plan_hash}
+            "viec_can_lam": doi_ma(todo, d["phuong_an"]), "ly_do_uu_tien": why, "hanh_dong": action, "plan_hash": plan.plan_hash}
 
 
 def viec_hom_nay_json() -> dict:

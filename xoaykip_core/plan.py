@@ -89,7 +89,8 @@ def build(ds: Dataset, sme_id: str, clock: Clock = DEFAULT_CLOCK, *, cic_from: i
             "muc_an_toan": pos.buffer,
             "nhu_cau_von": pos.need,
         },
-        "san_pham": [dataclasses.asdict(v) for v in evaluate_case(ds, sme_id)],
+        "san_pham": [{**dataclasses.asdict(v), "ten": ds.products[v.product]["ten_san_pham"],
+                      "nha_cung_cap": ds.products[v.product]["nha_cung_cap"]} for v in evaluate_case(ds, sme_id)],
         "giay_thieu": [{"ma": r["ma_ho_so"], "ten": r["ten_ho_so"]} for r in ds.missing_docs(sme_id)],
     }
     data["phan_tich"] = phan_tich(ds, sme_id, pos, led, say, {p["ma_hoa_don"] for p in kept})

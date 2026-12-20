@@ -108,6 +108,9 @@ export interface PhanTich {
 export interface SanPhamKetQua {
   sme_id: string;
   product: string;
+  /** Dữ liệu mẫu cũ chưa có hai trường này. */
+  ten?: string;
+  nha_cung_cap?: string;
   eligible: boolean;
   condition: number | null;
   code: string;
@@ -461,6 +464,7 @@ export interface BanChoKhach {
   hanh_dong: HanhDongKhuyenNghi;
   tieu_de: string;
   cac_buoc: string[];
+  nhom_viec: { viec: string; y_con: string[] }[];
   luu_y: string[];
   ngay: string;
   so_tien_thieu?: number;

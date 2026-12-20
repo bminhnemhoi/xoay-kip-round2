@@ -128,6 +128,7 @@ class PlanApi(unittest.TestCase):
         self.assertEqual(due, sorted(due))
         self.assertTrue(all(x["han"] is None for x in rows[len(due):]))
         self.assertTrue(all(x["ly_do_uu_tien"] and x["viec_can_lam"] for x in rows))
+        self.assertNotRegex(" ".join(x["viec_can_lam"] for x in rows), r"\bP-[A-Z]")  # màn Hôm nay không lộ mã sản phẩm
         self.assertNotIn("cic", r.text.lower())
         self.assertNotIn("nhom_no", r.text)
         # Hóa đơn chính đến hạn trước khi tài khoản âm: câu nói ngày bắt đầu thiếu, không gán số thiếu cho hóa đơn đó.

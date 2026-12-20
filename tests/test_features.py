@@ -550,6 +550,9 @@ class PlanBlocks(Shared):
             self.assertIn("chưa phải phê duyệt khoản vay", out["van_ban"])
             self.assertFalse(any(u.startswith(("dam_phan.", "xin_gian.")) for u in out["ma_phep_tinh"]), s)
             self.assertTrue(guard.check_text(out["van_ban"], p.ledger).ok, s)
+            self.assertNotRegex(out["van_ban"] + str(out["cac_buoc"] + out["luu_y"]), r"\bP-[A-Z]", s)  # không lộ mã sản phẩm
+            for cau in out["cac_buoc"] + out["luu_y"]:  # mỗi phần tử là một câu trọn, không phải gạch đầu dòng rời
+                self.assertTrue(cau.endswith((".", "?")) and not cau.startswith("- "), (s, cau))
         # câu có giá trần lọt vào bản gửi khách thì bị chặn
         p = build(self.ds, "SME0009")
         p.data["khuyen_nghi"]["viec_thay_the"].append(p.data["khuyen_nghi"]["dieu_kien_noi_bo"][0])
