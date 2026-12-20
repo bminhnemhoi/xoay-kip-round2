@@ -19,7 +19,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).parent.parent / "eval"))
 import baseline  # noqa: E402
 from xoaykip_ai import followup, reader
-from xoaykip_core import intake
+from xoaykip_core import intake, negotiation
 from xoaykip_core.data import Dataset
 from xoaykip_core.ledger import Ledger
 from xoaykip_core.negotiation import find_bill
@@ -412,6 +412,13 @@ class ReaderApiTest(unittest.TestCase):
         self.assertEqual((res.status_code, res.json()["ma"]), (503, "ai_khong_san_sang"))
         self.assertNotIn("127.0.0.1", res.text)
         self.assertEqual(self.plan()["plan_hash"], before)
+
+    def test_reply_without_annual_rate(self):
+        """T009 trả lãi năm None khi số ngày giãn không vượt cầu nối (tin "1 ngày" với SME0144): API không được sập."""
+        with mock.patch.object(negotiation.Ceiling, "annual_pct", None):
+            res = self.read("Cho chậm 7 ngày, thêm 1%")
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertIsNone(res.json()["loi_khuyen"]["gia_tran_noi_bo"]["lai_nam_tuong_duong_pct"])
 
     def test_only_a_confirmed_promise_changes_the_plan(self):
         before = self.plan()
