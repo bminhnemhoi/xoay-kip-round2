@@ -14,7 +14,7 @@ const CACH = ["tham_chieu", "lich_co_giay", "than_trong"] as const;
 export function CacHop({ kh, mo, dong, query, doi, dang }: Props) {
   const cb = kh.chuan_bi_ho_so, kn = kh.khuyen_nghi, th = kh.co_nen_vay, v = kh.vpbank_gan_nhat;
   const t = (l: string[]) => l.map((x) => thayMa(x, kh));
-  const loai = [...kh.phuong_an.filter((p) => !p.ap_dung_duoc).map((p) => [p.ten, p.ly_do_khong_ap_dung ?? "Không áp dụng được"]), ...kh.san_pham.filter((s) => !s.eligible).map((s) => [s.product, s.reason])] as [string, string][];
+  const loai = [...kh.phuong_an.filter((p) => !p.ap_dung_duoc).map((p) => [p.ten, p.ly_do_khong_ap_dung ?? "Không áp dụng được"]), ...kh.san_pham.filter((s) => !s.eligible).map((s) => [s.ten ?? s.product, s.reason])] as [string, string][];
   return (
     <>
       <Hop mo={mo === "giay"} tieuDe={kh.giay_thieu.length ? `Còn thiếu ${kh.giay_thieu.length} giấy` : "Giấy tờ"} onDong={dong}>
@@ -26,7 +26,7 @@ export function CacHop({ kh, mo, dong, query, doi, dang }: Props) {
         </>}
         {kh.dong_ho_han && kn.hanh_dong !== "khong_vay" && <><h3>Hạn nộp theo từng cách đếm</h3><ul>{CACH.map((c) => kh.dong_ho_han!.tom_tat[c]).filter(Boolean).map((c) => <li key={c.cach_dem}><b>{c.cach_dem}</b><br />{thayMa(c.cau.replace(/ \([^)]*\)\.?$/, "."), kh)}</li>)}</ul></>}
         <DS t="Khách đưa" l={cb.khach_dua} /><DS t="Ngân hàng tự lấy" l={cb.ngan_hang_tu_lay} />
-        {cb.dieu_kien_kem && <p className="luuy">{cb.dieu_kien_kem}</p>}
+        {cb.dieu_kien_kem && <p className="luuy">{thayMa(cb.dieu_kien_kem, kh)}</p>}
       </Hop>
       <Hop mo={mo === "canh"} tieuDe={th ? `${th.so_tin_hieu} trên ${th.tin_hieu.length} cảnh báo` : "Cảnh báo"} onDong={dong}>
         {th && <p>Từ {th.nguong} cảnh báo trở lên thì không nên vay thêm.</p>}

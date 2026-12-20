@@ -67,6 +67,8 @@ class PlanApi(unittest.TestCase):
         self.assertEqual(p["mo_phong_gian"][0]["goi_y"], "P-MB-WC")
         self.assertIsInstance(p["chuan_bi_ho_so"]["khach_dua"][0], str)
         self.assertEqual(p["loi_chot_chan"], [])
+        for s in DEMO:  # hộp "So tất cả" hiện tên sản phẩm, không hiện mã
+            self.assertTrue(all(x["ten"] and x["product"] not in x["ten"] for x in self.plan(s)["san_pham"]), s)
 
     def test_consent_is_required(self):
         r = self.c.get("/api/ho-so/SME0006/ke-hoach")

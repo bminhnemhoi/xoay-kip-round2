@@ -108,6 +108,7 @@ export interface PhanTich {
 export interface SanPhamKetQua {
   sme_id: string;
   product: string;
+  ten?: string;
   eligible: boolean;
   condition: number | null;
   code: string;
