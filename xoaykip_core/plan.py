@@ -364,7 +364,7 @@ def _advice(a) -> dict:
     out = {k: v for k, v in dataclasses.asdict(a).items() if k != "ceiling"}
     if a.ceiling is not None:
         c = a.ceiling
-        out["gia_tran_noi_bo"] = {"vnd": c.vnd, "pct": round(c.pct, 3), "lai_nam_tuong_duong_pct": round(c.annual_pct, 2),
+        out["gia_tran_noi_bo"] = {"vnd": c.vnd, "pct": round(c.pct, 3), "lai_nam_tuong_duong_pct": None if c.annual_pct is None else round(c.annual_pct, 2),
                                   "chi_phi_vay_khong_gian": c.cost_now, "chi_phi_vay_sau_gian": c.cost_after,
                                   "bien_gop_lo_hang": c.lot_margin, "ngay_cau_noi": c.bridge_days,
                                   "ma_hoa_don": c.bill.bill_id}
