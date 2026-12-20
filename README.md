@@ -117,6 +117,48 @@ Có cài `requirements.txt` thì chạy thêm bài kiểm API: 55 bài của khu
 | Danh sách sản phẩm trong phạm vi tư vấn | Khớp |
 | B(k) tự tính khớp `so_du_cuoi_vnd` ở cả 1.350 hồ sơ × 26 tuần | Khớp (hàm tự báo lỗi nếu lệch) |
 
+**Đối chiếu QA ngày 19/12/2026**
+
+Lõi `4245c1f` có 42 bài kiểm. Thêm 3 ca biên dưới đây, bản `111be66` đạt **45/45**. Mốc này chưa bao gồm API và web.
+
+Để chạy riêng các ca biên và bộ đối chiếu của BTC, đặt `H4B_DATASET` như trên rồi chạy từ `xoay-kip/`.
+
+```bash
+python -X utf8 -m unittest tests.test_plan_edges tests.test_practice_set -v
+```
+
+**Ba ca biên** (`tests/test_plan_edges.py`)
+
+| Đầu vào | Kết quả kiểm tra | Lý do |
+|---|---|---|
+| SME0003, không cần vốn | Nhu cầu bằng 0, kết luận `khong_can_von` | Số dư thấp nhất vẫn đạt mức an toàn. |
+| SME0006, có nhu cầu vốn nhưng nợ quá hạn | Cả luật tham chiếu và rút đúng ngày đều không chọn khoản vay. Phần đàm phán chuyển RM, không báo giá trần. | Không sản phẩm nào đủ điều kiện. Có lý do loại `c2_overdue`. |
+| SME0009, lần lượt bỏ một tuần hoặc tăng số dư cuối tuần đầu thêm 1 đồng trên bản sao trong bộ nhớ | Cả hai lần đều dừng lập kế hoạch và báo `ValueError` | Phải có đủ 26 tuần và số dư tính lại phải khớp. Dữ liệu gốc giữ nguyên. |
+
+Với SME0006, cổng 5 tín hiệu vẫn trả `co_the_vay`. Cần kiểm tra thêm điều kiện từng sản phẩm trước khi đưa ra khuyến nghị.
+
+**Đối chiếu 4 hồ sơ demo ở mức lõi** tại `111be66`, với `--cic-tu 3` và cách đếm `lich_co_giay`. Phần xác nhận của RM và tính lại trên web sẽ kiểm tra khi tích hợp.
+
+| Hồ sơ và đầu vào | Kết quả quan sát | Căn cứ |
+|---|---|---|
+| SME0009, giãn 7 ngày +1% | Cần 5.306 triệu đồng, trả giá. Có lựa chọn VPBank đủ điều kiện. | Thiếu thực tế khoảng 4.960 triệu và đệm khoảng 346 triệu. Phụ thu vượt giá trần. |
+| SME1091, phạm vi chỉ VPBank | Cần 4.035 triệu đồng, bao thanh toán đứng đầu theo luật tham chiếu. | Thiếu thực tế khoảng 3.158 triệu. Tất cả sản phẩm đủ điều kiện đều thuộc VPBank. |
+| SME0007, kiểm tra khả năng trả nợ | Cổng đánh giá trả `khong_nen_vay`, phần đàm phán chuyển RM. | Ba tín hiệu bật gồm hệ số trả lãi dưới 1, lỗ cơ cấu và không trả nổi gốc. |
+| SME0144, giãn 7 ngày +1% | Cần 610 triệu đồng, khuyên nhận. | Thiếu 2 giấy, tiền về trễ 1 ngày. Phụ thu nằm trong giá trần. |
+
+Khi đổi cách tính giá trần, chạy lại hai đề nghị dưới đây trước khi chốt lời thoại demo. Ở `111be66`, cả hai đề nghị đều cho kết quả `tra_gia` với SME0009 và `nhan` với SME0144.
+
+```python
+from xoaykip_core.data import Dataset
+from xoaykip_core.negotiation import advise
+
+ds = Dataset()
+for ma in ("SME0009", "SME0144"):
+    for ngay, phi in ((7, 1.0), (30, 2.0)):
+        print(ma, ngay, phi, advise(ds, ma, ngay, phi).action)
+ds.con.close()
+```
+
 **Khớp số đội đã công bố** (`tests/test_features.py`). Lõi tính lại độc lập với code phân tích của Hiếu và phải ra đúng các số trong báo cáo đề xuất tính năng:
 
 | Tính năng | Bài kiểm | Kết quả |
