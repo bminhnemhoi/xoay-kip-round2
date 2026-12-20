@@ -213,8 +213,8 @@ def advise(ds: Dataset, sme_id: str, days: int, surcharge_pct: float, *, bill: B
     if c.still_short_after:
         return OfferAdvice("chua_du_ngay", f"Giãn {days} ngày vẫn chưa có kênh vay về kịp; cần xin thêm ngày.",
                            days, surcharge_pct, sur, c, *_counter(ds, sme_id, bill, clock))
-    bridge = (f" Khách tự xoay được {c.own_days} ngày, nên chỉ cần giãn {c.bridge_days} ngày là khoản vay về kịp."
-              if c.bridge_days else "")
+    own = f"tự xoay được {c.own_days} ngày" if c.own_days else "không tự xoay được ngày nào"
+    bridge = f" Khách {own}, nên chỉ cần giãn {c.bridge_days} ngày là khoản vay về kịp." if c.bridge_days else ""
     if sur <= c.vnd:
         return OfferAdvice("nhan", "Phụ thu không vượt giá trần nội bộ: giãn không đắt hơn cách khác." + bridge,
                            days, surcharge_pct, sur, c)
