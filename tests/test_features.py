@@ -13,6 +13,8 @@ import re
 import unittest
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 from xoaykip_core import deadline, drawdown, gate, guard, intake, negotiation, reference
 from xoaykip_core.clock import CLOCKS, LICH_CO_GIAY, THAM_CHIEU, THAN_TRONG
@@ -160,11 +162,37 @@ class F3Gate(Shared):
 
 class F4Negotiation(Shared):
     def test_one_message_two_advices(self):
-        """Cùng lời đề nghị 7 ngày +1%: SME0144 nhận, SME0009 trả giá về 30 ngày 0%, lùi 0,5%."""
-        a = negotiation.advise(self.ds, "SME0144", 7, 1.0)
-        b = negotiation.advise(self.ds, "SME0009", 7, 1.0)
+        """Cùng lời đề nghị 30 ngày +2%: SME0144 nhận, SME0009 trả giá về 30 ngày 0%, lùi 0,5%."""
+        a = negotiation.advise(self.ds, "SME0144", 30, 2.0)
+        b = negotiation.advise(self.ds, "SME0009", 30, 2.0)
         self.assertEqual(a.action, "nhan")
         self.assertEqual((b.action, b.counter_days, b.counter_pct, b.fallback_pct), ("tra_gia", 30, 0.0, 0.5))
+
+    def test_bridge_ceiling(self):
+        """T009: chưa kênh nào kịp thì trần là chi phí khoản vay mà phần giãn cứu được, không phải biên gộp lô."""
+        c30 = negotiation.ceiling(self.ds, "SME0144", 30)
+        self.assertEqual(c30.bridge_days, 1)
+        self.assertLess(c30.annual_pct, 50)  # trước T009: 11,173% cho 30 ngày, khoảng 153%/năm
+        self.assertEqual(c30.vnd, c30.cost_now)  # bằng đúng chi phí khoản vay tránh được
+        self.assertEqual(negotiation.ceiling(self.ds, "SME0144", 1).vnd, c30.vnd)  # đúng số ngày cầu nối cũng vậy
+        # Tiêu chí của thẻ việc: "7 ngày, thêm 1%" thì SME0144 nhận, SME0009 trả giá.
+        a, b = (negotiation.advise(self.ds, s, 7, 1.0) for s in ("SME0144", "SME0009"))
+        self.assertEqual((a.action, b.action), ("nhan", "tra_gia"))
+        self.assertIn("1 ngày", a.reason)
+
+    def test_ceiling_against_fast_channel(self):
+        """Ví dụ của mentor (#22): có kênh nhanh kịp hạn thì trần = chi phí kênh nhanh − chi phí giãn rồi vay kênh
+        rẻ. 5 tỷ, 110 ngày, 22% phí 2% so với 9,8% phí 0,8% ra khoảng 4,9%."""
+        amount = 5_000_000_000
+        cost = lambda rate, fee: round(amount * (rate * 110 / 365 + fee))  # noqa: E731
+        fast, slow = (SimpleNamespace(need=1, capital_cost=c, choice=SimpleNamespace(timely=True))
+                      for c in (cost(0.22, 0.02), cost(0.098, 0.008)))
+        bill = negotiation.Bill("AP-VD", "NCC", dt.date(2026, 12, 10), amount)
+        with mock.patch.object(negotiation, "_jit", side_effect=[fast, slow]), \
+                mock.patch.object(negotiation, "lot_margin", return_value=amount):
+            c = negotiation.ceiling(self.ds, "SME0144", 10, bill=bill)
+        self.assertEqual(c.bridge_days, 0)
+        self.assertAlmostEqual(c.pct, 4.9, delta=0.05)
 
     def test_reference_clock_flips_sme0144(self):
         a = negotiation.advise(self.ds, "SME0144", 7, 1.0, clock=THAM_CHIEU)
