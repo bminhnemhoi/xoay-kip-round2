@@ -14,7 +14,7 @@ const CACH = ["tham_chieu", "lich_co_giay", "than_trong"] as const;
 export function CacHop({ kh, mo, dong, query, doi, dang }: Props) {
   const cb = kh.chuan_bi_ho_so, kn = kh.khuyen_nghi, th = kh.co_nen_vay, v = kh.vpbank_gan_nhat;
   const t = (l: string[]) => l.map((x) => thayMa(x, kh));
-  const loai = [...kh.phuong_an.filter((p) => !p.ap_dung_duoc).map((p) => [p.ten, p.ly_do_khong_ap_dung ?? "Không áp dụng được"]), ...kh.san_pham.filter((s) => !s.eligible).map((s) => [!s.ten ? s.product : !s.nha_cung_cap || s.ten.includes(s.nha_cung_cap) ? s.ten : `${s.ten} (${s.nha_cung_cap})`, thayMa(s.reason, kh)])] as [string, string][];
+  const loai = [...kh.phuong_an.filter((p) => !p.ap_dung_duoc).map((p) => [p.ten, p.ly_do_khong_ap_dung ?? "Không áp dụng được"]), ...kh.san_pham.filter((s) => !s.eligible).map((s) => [s.ten ?? s.product, thayMa(s.reason, kh)])] as [string, string][];
   return (
     <>
       <Hop mo={mo === "giay"} tieuDe={kh.giay_thieu.length ? `Còn thiếu ${kh.giay_thieu.length} giấy` : "Giấy tờ"} onDong={dong}>
