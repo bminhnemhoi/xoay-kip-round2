@@ -27,7 +27,7 @@ from xoaykip_core.intake import ZERO_SURCHARGE, day_values, fold, pct_values
 from xoaykip_core.negotiation import Bill, find_bill
 
 MODES = ("luat", "local", "api")
-TIMEOUT_S = float(os.environ.get("XOAYKIP_AI_TIMEOUT", "20"))
+TIMEOUT_S = float(os.environ.get("XOAYKIP_AI_TIMEOUT", "45"))  # mô hình tại máy đo được 6-16 giây mỗi tin
 LOCAL_URL = os.environ.get("XOAYKIP_LOCAL_URL", "http://localhost:11434/v1/chat/completions")
 API_URL = "https://api.anthropic.com/v1/messages"
 # shortcut: mô hình tại máy mới đo trên tập chỉnh, mô hình API chưa chạy thật (thiếu khóa); đo lại trên tập thử ở T037.
@@ -277,7 +277,8 @@ def read_llm(ds: Dataset, sme_id: str, message: str, bill_id: str, mode: str) ->
         key = os.environ.get("XOAYKIP_API_KEY")
         if not key:
             raise ReaderUnavailable("thiếu XOAYKIP_API_KEY")
-        r = _post(API_URL, {"model": model, "max_tokens": 600, "system": PROMPT,
+        # Haiku 5.5 bật thinking mặc định và thinking tính vào max_tokens: để trần thấp thì cụt trước khi ra JSON.
+        r = _post(API_URL, {"model": model, "max_tokens": 4096, "system": PROMPT,
                             "messages": [{"role": "user", "content": user}]},
                   {"x-api-key": key, "anthropic-version": "2023-06-01"})
     try:
