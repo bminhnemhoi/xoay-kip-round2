@@ -271,6 +271,24 @@ class ReaderTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True), self.assertRaises(reader.ReaderUnavailable):
             reader.read(self.ds, SME, "x", BILL, "api")  # thiếu khóa
 
+    def test_api_mode_request_and_thinking_block(self):
+        """Đường api chưa chạy thật (thiếu khóa): giữ chỗ cho thinking trong max_tokens và bỏ qua khối thinking."""
+        seen, msg = [], "Cho chậm 7 ngày, thêm 1%"
+        answer = json.dumps(dict(loai_tra_loi="dong_y", ngay_gian_them=7, phu_phi_pct=1, dieu_kien=[],
+                                 do_chac="chac", trich_nguyen_van=[msg]))
+
+        def post(url, body, headers):
+            seen.append((url, body, headers))
+            return {"content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": answer}]}
+
+        with mock.patch.object(reader, "_post", post), mock.patch.dict(os.environ, {"XOAYKIP_API_KEY": "k"}):
+            p = reader.read(self.ds, SME, msg, BILL, "api")
+        self.assertEqual((p["ngay_gian_them"], p["phu_phi_pct"], p["do_chac"]), (7, 1, "chac"))
+        url, body, headers = seen[0]
+        self.assertEqual((url, headers["anthropic-version"]), (reader.API_URL, "2023-06-01"))
+        self.assertGreaterEqual(body["max_tokens"], 4000)
+        self.assertNotIn("temperature", body)  # Haiku 5.5 trả 400 nếu gửi temperature khác mặc định
+
     def test_llm_masks_identity_and_unmasks_quotes(self):
         msg = f"Bên {self.supplier} đồng ý cho chậm thêm 7 ngày, phụ phí 1% nhé, mail ke.toan@ncc.vn"
         FakeLLM.seen.clear()
