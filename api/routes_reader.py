@@ -65,7 +65,8 @@ def _advice(a: OfferAdvice) -> dict:
     out = {"hanh_dong": a.action, "ly_do": a.reason}
     c = a.ceiling
     if c is not None:
-        annual = round(c.annual_pct, 2) if math.isfinite(c.annual_pct) else None
+        annual = c.annual_pct  # None: số ngày giãn không vượt số ngày cầu nối (T009)
+        annual = round(annual, 2) if annual is not None and math.isfinite(annual) else None
         out["gia_tran_noi_bo"] = {"vnd": c.vnd, "pct": round(c.pct, 3), "lai_nam_tuong_duong_pct": annual}
     return out
 
