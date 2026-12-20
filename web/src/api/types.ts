@@ -200,7 +200,7 @@ export interface DongHoHan {
 export interface GiaTranNoiBo {
   vnd: number;
   pct: number;
-  lai_nam_tuong_duong_pct: number;
+  lai_nam_tuong_duong_pct: number | null;
   chi_phi_vay_khong_gian: number;
   chi_phi_vay_sau_gian: number;
   bien_gop_lo_hang: number;

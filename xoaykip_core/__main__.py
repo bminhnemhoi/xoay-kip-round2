@@ -80,8 +80,9 @@ def main(argv: list[str] | None = None) -> int:
         if "gia_tran_noi_bo" in a:
             t = a["gia_tran_noi_bo"]
             pct = f"{t['pct']:.2f}".replace(".", ",")
-            year = f"{t['lai_nam_tuong_duong_pct']:.1f}".replace(".", ",")
-            print(f"  Giá trần nội bộ (không gửi nhà cung cấp): {vnd(t['vnd'])} = {pct}% hóa đơn ≈ {year}%/năm")
+            r = t["lai_nam_tuong_duong_pct"]
+            year = "" if r is None else f" ≈ {r:.1f}".replace(".", ",") + "%/năm"
+            print(f"  Giá trần nội bộ (không gửi nhà cung cấp): {vnd(t['vnd'])} = {pct}% hóa đơn{year}")
         if "tin_xin_gian" in d["dam_phan"]:
             m = d["dam_phan"]["tin_xin_gian"]
             state = "qua chốt chặn" if m["hop_le"] else "BỊ CHẶN: " + "; ".join(m["vi_pham"])
@@ -105,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {x}")
     k = d["khuyen_nghi"]
     print(f"\nKhuyến nghị: {k['hanh_dong']}" + (f" {k['phuong_an']} {vnd(k['so_tien'])}" if k["phuong_an"] else ""))
-    for field, head in (("ly_do", "Lý do"), ("dieu_kien", "Điều kiện"), ("rui_ro", "Rủi ro"), ("loi_ich", "Lợi ích"),
+    for field, head in (("ly_do", "Lý do"), ("cac_dieu_kien", "Điều kiện"), ("rui_ro", "Rủi ro"), ("loi_ich", "Lợi ích"),
                         ("viec_thay_the", "Việc thay thế"), ("cau_hoi_rm", "RM cần hỏi"),
                         ("dieu_kien_noi_bo", "Chỉ cho RM")):
         for x in k[field]:

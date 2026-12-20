@@ -179,13 +179,21 @@ class F4Negotiation(Shared):
         a, b = (negotiation.advise(self.ds, s, 7, 1.0) for s in ("SME0144", "SME0009"))
         self.assertEqual((a.action, b.action), ("nhan", "tra_gia"))
         self.assertIn("1 ngày", a.reason)
+        self.assertIn("tự xoay được", a.reason)
+        # Giãn đúng số ngày cầu nối: không quy ra lãi năm (1 ngày sẽ thành vài nghìn %/năm), sổ cũng không ghi.
+        self.assertIsNone(negotiation.ceiling(self.ds, "SME0144", 1).annual_pct)
+        for days, recorded in ((1, False), (30, True)):
+            led = Ledger("SME0144")
+            negotiation.record(led, "SME0144", negotiation.advise(self.ds, "SME0144", days, 0.0))
+            self.assertEqual("dam_phan.gia_tran_lai_nam" in led.entries, recorded, days)
+            self.assertIn("dam_phan.so_ngay_tu_xoay", led.entries)
 
     def test_ceiling_against_fast_channel(self):
         """Ví dụ của mentor (#22): có kênh nhanh kịp hạn thì trần = chi phí kênh nhanh − chi phí giãn rồi vay kênh
         rẻ. 5 tỷ, 110 ngày, 22% phí 2% so với 9,8% phí 0,8% ra khoảng 4,9%."""
         amount = 5_000_000_000
         cost = lambda rate, fee: round(amount * (rate * 110 / 365 + fee))  # noqa: E731
-        fast, slow = (SimpleNamespace(need=1, capital_cost=c, choice=SimpleNamespace(timely=True))
+        fast, slow = (SimpleNamespace(need=1, capital_cost=c, choice=SimpleNamespace(timely=True, coverage=1.0))
                       for c in (cost(0.22, 0.02), cost(0.098, 0.008)))
         bill = negotiation.Bill("AP-VD", "NCC", dt.date(2026, 12, 10), amount)
         with mock.patch.object(negotiation, "_jit", side_effect=[fast, slow]), \

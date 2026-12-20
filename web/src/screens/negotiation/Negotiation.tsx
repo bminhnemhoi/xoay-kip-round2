@@ -119,7 +119,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
 }
 
 /** Thước phụ phí: vạch vàng là giá trần, miếng gạch là mức nhà cung cấp đòi. */
-function Thuoc({ tran, ngayGian, doi, ten, goc }: { tran: { vnd: number; pct: number; lai_nam_tuong_duong_pct: number }; ngayGian: number; doi: number | null; ten: string; goc: boolean }) {
+function Thuoc({ tran, ngayGian, doi, ten, goc }: { tran: { vnd: number; pct: number; lai_nam_tuong_duong_pct: number | null }; ngayGian: number; doi: number | null; ten: string; goc: boolean }) {
   const max = Math.max(tran.pct, doi ?? 0) * 1.4 || 1, x = (v: number) => `${(v / max) * 100}%`, vuot = doi !== null && doi > tran.pct;
   const gach = useRef<HTMLDivElement>(null);
   useEffect(() => { if (doi === null) return; const t = setTimeout(() => { if (gach.current) { nay(gach.current, 0.8); noTu(gach.current, vuot ? MAU.tre : MAU.kip, 16, 0.8); } }, 420); return () => clearTimeout(t); }, [doi, vuot]);
@@ -128,7 +128,9 @@ function Thuoc({ tran, ngayGian, doi, ten, goc }: { tran: { vnd: number; pct: nu
     <section className="thuoc1">
       <header><span className="the vang"><Icon n="khoa" />Chỉ RM thấy</span>
         <h2 className="td">Giá trần {goc ? <TraceValue ma="dam_phan.gia_tran" nhan="giá trần">{so_}</TraceValue> : so_} triệu</h2>
-        <p>Trả thêm quá mức này cho {ngayGian} ngày giãn thì đi vay rẻ hơn. Bằng lãi {pt(tran.lai_nam_tuong_duong_pct, 0)} một năm.</p></header>
+        <p>{tran.lai_nam_tuong_duong_pct === null
+          ? `Giãn ${ngayGian} ngày là mức tối thiểu để vay kịp hạn, nên trần không quy ra lãi năm.`
+          : `Trả thêm quá mức này cho ${ngayGian} ngày giãn thì đi vay rẻ hơn. Bằng lãi ${pt(tran.lai_nam_tuong_duong_pct, 0)} một năm.`}</p></header>
       <div className="do1 thuoc2" role="img" aria-label={`Trần ${pt(tran.pct)}${doi === null ? "" : `, ${ten} đòi ${pt(doi)}, ${vuot ? "vượt trần" : "dưới trần"}`}`}>
         <div className="ray1"><i className="duoi" style={{ width: x(tran.pct) }}><span>Giãn lợi hơn</span></i><i className="tren"><span>Vay rẻ hơn</span></i></div>
         <div className="tran1" style={{ left: x(tran.pct) }}><span>Trần {pt(tran.pct)}</span></div>
