@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { ApiError } from "../api/client";
+import { ngay } from "../lib/dinh-dang";
 import { Icon } from "./Icon";
 
 export const tt = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -29,6 +30,9 @@ export function Cuon({ children, className = "", nhan }: { children: ReactNode; 
   }, []);
   return <div ref={r} className={`cuon ${className}`} tabIndex={0} role="region" aria-label={nhan}><div>{children}</div></div>;
 }
+
+/** Các mốc ngày của một phương án, theo thứ tự thời gian. */
+export const Moc = ({ m }: { m: [iso: string, viec: string][] }) => <ol className="mocs">{[...m].sort((a, b) => a[0].localeCompare(b[0])).map(([d, v]) => <li key={v}><time className="td" dateTime={d}>{ngay(d)}</time><span>{v}</span></li>)}</ol>;
 
 export function Hop({ mo, tieuDe, onDong, children, rong }: { mo: boolean; tieuDe: string; onDong: () => void; children: ReactNode; rong?: boolean }) {
   const r = useRef<HTMLDialogElement>(null);

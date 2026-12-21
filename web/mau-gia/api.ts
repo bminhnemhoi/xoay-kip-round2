@@ -34,6 +34,31 @@ export function taoApiMau() {
     return gui(res, 200, { ...plan, plan_hash: planHash });
   };
 
+  /** Kế hoạch theo đầu vào và lời hứa đã xác nhận. */
+  const dungKeHoach = async (sme: string, vao: { giay?: Record<string, number>; tinh_huong?: string; chon?: string }) => {
+    const cuoi = state(sme).loiHua.filter((x) => x.trang_thai === "da_xac_nhan" && x.ket_qua?.ngay_gian_them).at(-1);
+    return (await nap("bo-sung.mjs")).keHoachMau(sme, {
+      giay: vao.giay ?? {}, tinh_huong: vao.tinh_huong ?? "", chon: vao.chon ?? "",
+      loiHua: cuoi ? { days: Number(cuoi.ket_qua.ngay_gian_them), pct: Number(cuoi.ket_qua.phu_phi_pct ?? 0) } : null,
+    }).plan;
+  };
+  /** Danh sách kèm tình trạng hồ sơ. */
+  const danhSach = async () => {
+    const ds = (await nap("bo-sung.mjs")).danhSachMau(docJson("danh-sach.json"));
+    for (const k of ds.khach) {
+      if (!existsSync(resolve(MAU, `${k.sme_id}.json`))) { k.tinh_trang = k.han ? "can_goi" : "on_dinh"; continue; }
+      const st = state(k.sme_id), d = st.duyet.at(-1), viec = st.nhatKy.map((x) => x.hanh_dong);
+      const gui = viec.lastIndexOf("da_nhan_ncc"), xong = viec.lastIndexOf("xac_nhan_loi_hua");
+      const con = d?.quyet_dinh === "duyet" && (await dungKeHoach(k.sme_id, d.dau_vao)).plan_hash === d.plan_hash;
+      Object.assign(k, {
+        dong_y: !!st.dongY, dau_vao: con ? d.dau_vao : null,
+        tinh_trang: con ? "da_duyet" : !st.dongY ? "can_goi" : gui > xong ? "cho_ncc"
+          : xong < 0 && (await dungKeHoach(k.sme_id, {})).khuyen_nghi.hanh_dong === "gian_no" ? "can_goi" : "cho_duyet",
+      });
+    }
+    return ds;
+  };
+
   return async (req: any, res: any, next: () => void): Promise<void> => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/api/")) return next();
@@ -53,7 +78,7 @@ export function taoApiMau() {
       return gui(res, 200, { so_ho_so: 10, da_noi: ["mau"] });
     }
     if (phan[0] === "viec-hom-nay" && method === "GET") {
-      return gui(res, 200, (await nap("bo-sung.mjs")).danhSachMau(docJson("danh-sach.json")));
+      return gui(res, 200, await danhSach());
     }
     if (phan[0] !== "ho-so" || !phan[1]) {
       return loi(res, 404, "chua_co", "Phần này chưa được nối vào hệ thống.");
@@ -64,14 +89,12 @@ export function taoApiMau() {
     const nguon = phan[2];
     const st = state(sme);
     // Lời hứa đã xác nhận, số ngày giấy và tình huống đều làm kế hoạch đổi, mã băm đổi theo.
+    const dauVao = {
+      giay: Object.fromEntries(url.searchParams.getAll("giay").flatMap((x) => x.split(",")).map((x) => x.split(":")).map(([m, n]) => [m, Number(n)])),
+      tinh_huong: url.searchParams.get("tinh_huong") ?? "", chon: url.searchParams.get("chon") ?? "",
+    };
     const keHoachHienTai = async (): Promise<{ plan: any; hash: string }> => {
-      const { keHoachMau } = await nap("bo-sung.mjs");
-      const cuoi = st.loiHua.filter((x) => x.trang_thai === "da_xac_nhan" && x.ket_qua?.ngay_gian_them).at(-1);
-      const giay = Object.fromEntries(url.searchParams.getAll("giay").flatMap((x) => x.split(",")).map((x) => x.split(":")).map(([m, n]) => [m, Number(n)]));
-      const { plan } = keHoachMau(sme, {
-        giay, tinh_huong: url.searchParams.get("tinh_huong") ?? "",
-        loiHua: cuoi ? { days: Number(cuoi.ket_qua.ngay_gian_them), pct: Number(cuoi.ket_qua.phu_phi_pct ?? 0) } : null,
-      });
+      const plan = await dungKeHoach(sme, dauVao);
       return { plan, hash: plan.plan_hash };
     };
 
@@ -92,6 +115,21 @@ export function taoApiMau() {
 
     if (!coHoSo) return loi(res, 404, "khong_thay_ho_so", `Không có hồ sơ ${sme}. Kiểm tra lại mã.`);
     if (!st.dongY) return loi(res, 403, "chua_dong_y", "Cần ghi nhận khách đồng ý trước khi xem kế hoạch.");
+
+    if (dauVao.chon) {
+      try { await dungKeHoach(sme, dauVao); }
+      catch (e: any) {
+        if (e?.constructor?.name !== "KhongChonDuoc") throw e;
+        return loi(res, 422, "khong_chon_duoc", e.message, { truong: ["chon"] });
+      }
+    }
+
+    // 11. Đã gửi yêu cầu giãn
+    if (nguon === "da-nhan-ncc" && method === "POST") {
+      const luc = new Date().toISOString();
+      st.nhatKy.push({ id: ++seq, sme_id: sme, hanh_dong: "da_nhan_ncc", chi_tiet: "Đã gửi yêu cầu giãn", rm_id: "RM01", luc });
+      return gui(res, 200, { sme_id: sme, luc });
+    }
 
     // 3. Kế hoạch
     if (nguon === "ke-hoach" && method === "GET") {
@@ -157,9 +195,12 @@ export function taoApiMau() {
       if (!body || typeof body.plan_hash !== "string" || !["duyet", "tra_lai"].includes(body.quyet_dinh)) {
         return loi(res, 422, "du_lieu_sai", "Dữ liệu duyệt chưa đúng.", { truong: ["plan_hash", "quyet_dinh", "ghi_chu"] });
       }
-      const { hash: hashHienTai } = await keHoachHienTai();
+      const { plan: keNay, hash: hashHienTai } = await keHoachHienTai();
       if (body.plan_hash !== hashHienTai) {
         return loi(res, 409, "ke_hoach_da_doi", "Kế hoạch đã thay đổi kể từ lúc RM xem. Tải lại kế hoạch rồi duyệt lại.");
+      }
+      if (body.quyet_dinh === "duyet" && keNay.de_xuat.rm_chon_khac && !String(body.ly_do_chon ?? "").trim()) {
+        return loi(res, 422, "thieu_ly_do", "RM chọn phương án khác đề xuất. Cần ghi lý do trước khi duyệt.", { truong: ["ly_do_chon"] });
       }
       const cam = ["đã duyệt", "được duyệt", "được vay", "giải ngân ngay", "cam kết cho vay", "chắc chắn được", "da duyet", "duoc vay", "duoc duyet", "giai ngan ngay", "cam ket cho vay"];
       const note = String(body.ghi_chu ?? "").toLowerCase();
@@ -167,7 +208,7 @@ export function taoApiMau() {
       if (viPham.length) {
         return loi(res, 422, "cau_chu_khong_an_toan", "Ghi chú có câu ngụ ý khoản vay đã được duyệt. Sửa lại trước khi duyệt.", { cau_vi_pham: viPham });
       }
-      const row = { id: ++seq, sme_id: sme, plan_hash: body.plan_hash, quyet_dinh: body.quyet_dinh, ghi_chu: body.ghi_chu ?? "", rm_id: "RM01", luc: new Date().toISOString() };
+      const row = { id: ++seq, sme_id: sme, plan_hash: body.plan_hash, quyet_dinh: body.quyet_dinh, ghi_chu: body.ghi_chu ?? "", ly_do_chon: body.ly_do_chon ?? "", dau_vao: dauVao, rm_id: "RM01", luc: new Date().toISOString() };
       st.duyet.push(row);
       st.nhatKy.push({ id: ++seq, sme_id: sme, hanh_dong: body.quyet_dinh === "duyet" ? "duyet" : "tra_lai", chi_tiet: body.ghi_chu ? `Ghi chú: ${body.ghi_chu}` : "Không có ghi chú", rm_id: "RM01", luc: row.luc });
       return gui(res, 200, row);

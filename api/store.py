@@ -56,7 +56,9 @@ CREATE TABLE IF NOT EXISTS ban_duyet (
     quyet_dinh TEXT    NOT NULL CHECK (quyet_dinh IN ('duyet', 'tra_lai')),
     ghi_chu    TEXT    NOT NULL DEFAULT '',
     rm_id      TEXT    NOT NULL,
-    luc        TEXT    NOT NULL
+    luc        TEXT    NOT NULL,
+    dau_vao    TEXT    NOT NULL DEFAULT '{}',
+    ly_do_chon TEXT    NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_ban_duyet_sme ON ban_duyet (sme_id, id);
 
@@ -91,9 +93,15 @@ END;
 """
 
 # Phiên bản cấu trúc, lưu trong ``PRAGMA user_version``. Đổi bảng thì tăng cả hai dòng này và thêm bước vào ``NANG_CAP``.
-PHIEN_BAN = 1
-DAT_PHIEN_BAN = "PRAGMA user_version = 1"
-NANG_CAP: dict[int, str] = {}  # {phiên bản đích: câu SQL đưa từ bản liền trước lên}
+PHIEN_BAN = 2
+DAT_PHIEN_BAN = "PRAGMA user_version = 2"
+NANG_CAP: dict[int, str] = {  # {phiên bản đích: câu SQL đưa từ bản liền trước lên}, mỗi bước là một giao dịch
+    2: """BEGIN;
+ALTER TABLE ban_duyet ADD COLUMN dau_vao TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE ban_duyet ADD COLUMN ly_do_chon TEXT NOT NULL DEFAULT '';
+PRAGMA user_version = 2;
+COMMIT;""",
+}
 
 BANG = ("dong_y", "loi_hua", "ban_duyet", "nhat_ky")
 
@@ -216,19 +224,21 @@ class Store:
     # --- duyệt ---
 
     def ghi_ban_duyet(self, sme_id: str, plan_hash: str, quyet_dinh: str, ghi_chu: str,
-                      rm_id: str, luc: str) -> dict:
+                      rm_id: str, luc: str, dau_vao: dict | None = None, ly_do_chon: str = "") -> dict:
+        """``dau_vao``: ``{giay, tinh_huong, chon}`` lúc duyệt, để dựng lại đúng kế hoạch đã duyệt."""
         with self._con() as con:
             cur = con.execute(
-                "INSERT INTO ban_duyet (sme_id, plan_hash, quyet_dinh, ghi_chu, rm_id, luc) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (sme_id, plan_hash, quyet_dinh, ghi_chu, rm_id, luc),
+                "INSERT INTO ban_duyet (sme_id, plan_hash, quyet_dinh, ghi_chu, rm_id, luc, dau_vao, ly_do_chon) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (sme_id, plan_hash, quyet_dinh, ghi_chu, rm_id, luc,
+                 json.dumps(dau_vao or {}, ensure_ascii=False, sort_keys=True), ly_do_chon),
             )
             row_id = cur.lastrowid
-        return self._find("SELECT * FROM ban_duyet WHERE id = ?", (row_id,))[0]
+        return _ban_duyet_dict(self._find("SELECT * FROM ban_duyet WHERE id = ?", (row_id,))[0])
 
     def ban_duyet_cuoi(self, sme_id: str) -> dict | None:
         rows = self._find("SELECT * FROM ban_duyet WHERE sme_id = ? ORDER BY id DESC LIMIT 1", (sme_id,))
-        return rows[0] if rows else None
+        return _ban_duyet_dict(rows[0]) if rows else None
 
     # --- lời hứa ---
 
@@ -286,6 +296,11 @@ class Store:
         for row in rows:
             row["chi_tiet"] = json.loads(row["chi_tiet"])
         return rows
+
+
+def _ban_duyet_dict(row: dict) -> dict:
+    row["dau_vao"] = json.loads(row["dau_vao"])
+    return row
 
 
 def _loi_hua_dict(row: dict) -> dict:

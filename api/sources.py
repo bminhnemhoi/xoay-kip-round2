@@ -2,9 +2,10 @@
 
 Thiếu ``plan_hash`` thì vẫn trả 503 đúng dạng lỗi, không cho qua, không tự bịa nội dung:
 
-- ``lay_ke_hoach(sme_id, giay, tinh_huong) -> KeHoach``
+- ``lay_ke_hoach(sme_id, giay, tinh_huong, chon=None) -> KeHoach``
   nhận mã hồ sơ, ``giay`` là dict ``{ma_giay: so_ngay}`` RM nhập (ví dụ ``{"bctc": 5}``),
-  ``tinh_huong`` là tên tình huống (ví dụ ``"tre_1_tuan"``) hoặc ``None``.
+  ``tinh_huong`` là tên tình huống (ví dụ ``"tre_1_tuan"``) hoặc ``None``,
+  ``chon`` là mã cách RM chọn thay cho đề xuất của máy, hoặc ``None``.
   Trả ``KeHoach(data=<dict kế hoạch theo contracts/api.md, có "plan_hash">, ledger=<Ledger>)``.
   Thiếu ``plan_hash`` thì bị coi là chưa sẵn sàng (503), không cho qua.
 
@@ -32,11 +33,11 @@ class KeHoach:
     ledger: Ledger | None = None
 
 
-def lay_ke_hoach(sme_id: str, giay: dict[str, int], tinh_huong: str | None) -> KeHoach:
+def lay_ke_hoach(sme_id: str, giay: dict[str, int], tinh_huong: str | None, chon: str | None = None) -> KeHoach:
     """T008 (Luân): kế hoạch của lõi, gồm lời hứa đã xác nhận trong ``app.db`` và ``mo_phong_gian``."""
     from .routes_plan import dung_ke_hoach, ke_hoach_json
 
-    plan = dung_ke_hoach(sme_id, giay, tinh_huong)
+    plan = dung_ke_hoach(sme_id, giay, tinh_huong, chon)
     return KeHoach(data=ke_hoach_json(plan), ledger=plan.ledger)
 
 

@@ -27,7 +27,14 @@ export interface ViecHomNayItem {
   so_tien_thieu: number;
   viec_can_lam: string;
   ly_do_uu_tien?: string | null;
+  dong_y?: boolean;
+  tinh_trang?: TinhTrang;
+  /** Đầu vào của bản đã duyệt, để mở lại đúng bản đó. */
+  dau_vao?: KeHoachQuery | null;
 }
+
+/** Hồ sơ đang ở bước nào. */
+export type TinhTrang = "can_goi" | "cho_ncc" | "cho_duyet" | "da_duyet" | "on_dinh";
 
 export interface ViecHomNay {
   ngay: string;
@@ -249,7 +256,13 @@ export interface PhuongAn {
   loai: LoaiPhuongAn;
   ten: string;
   nha_cung_cap: string | null;
-  hang: number;
+  hang: number | null;
+  /** Dòng giãn: số ngày cần xin. Dòng giãn rồi vay: thêm mã khoản vay. */
+  so_ngay_gian?: number;
+  kenh?: string;
+  han_moi?: string;
+  /** Chỉ để RM chọn, máy không tự đề xuất. */
+  chi_de_chon?: boolean;
   la_vpbank: boolean;
   ap_dung_duoc: boolean;
   ly_do_khong_ap_dung: string | null;
@@ -301,6 +314,7 @@ export interface KhuyenNghi {
   rui_ro: string[];
   loi_ich: string[];
   viec_thay_the: string[];
+  nop_ho_so_cham_nhat?: string | null;
 }
 
 export interface ChuanBiHoSo {
@@ -357,6 +371,8 @@ export interface KeHoach {
   phuong_an: PhuongAn[];
   vpbank_gan_nhat: VpbankGanNhat | null;
   khuyen_nghi: KhuyenNghi;
+  /** Cách máy đề xuất. `khuyen_nghi` theo cách RM chọn. */
+  de_xuat?: { phuong_an: string | null; hanh_dong: HanhDongKhuyenNghi; rm_chon_khac: boolean };
   chuan_bi_ho_so: ChuanBiHoSo;
   canh_bao_no_goc: CanhBaoNoGoc;
   canh_bao_lech: CanhBaoLech[];
@@ -370,6 +386,8 @@ export interface KeHoachQuery {
   giay?: Record<string, number>;
   /** Tình huống xấu: "tre_1_tuan" | "chi_tra_mot_nua". */
   tinh_huong?: string;
+  /** Mã cách RM chọn; bỏ trống là theo đề xuất. */
+  chon?: string;
 }
 
 // ---------- 4. Phép tính ----------
@@ -441,6 +459,8 @@ export interface DuyetBody {
   plan_hash: string;
   quyet_dinh: QuyetDinhDuyet;
   ghi_chu: string;
+  /** Bắt buộc khi duyệt cách khác đề xuất. */
+  ly_do_chon?: string;
 }
 
 export interface DuyetResult {

@@ -16,7 +16,8 @@ COT = {
     "dong_y": ["id", "sme_id", "dung_du_lieu", "tra_cuu_cic", "rm_id", "luc"],
     "loi_hua": ["id", "sme_id", "ma_hoa_don", "ngay_gian_them", "phu_phi_pct", "dieu_kien", "trich_nguyen_van",
                 "do_chac", "nguon", "trang_thai", "rm_id", "luc"],
-    "ban_duyet": ["id", "sme_id", "plan_hash", "quyet_dinh", "ghi_chu", "rm_id", "luc"],
+    "ban_duyet": ["id", "sme_id", "plan_hash", "quyet_dinh", "ghi_chu", "rm_id", "luc", "dau_vao",
+                  "ly_do_chon"],
     "nhat_ky": ["id", "sme_id", "hanh_dong", "chi_tiet", "rm_id", "luc"],
 }
 

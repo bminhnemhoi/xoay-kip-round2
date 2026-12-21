@@ -21,7 +21,7 @@ function tinhHuong(p, ma) {
   return { ...p, balances };
 }
 
-export function keHoachMau(sme, { giay = {}, tinh_huong = "", loiHua = null } = {}) {
+export function keHoachMau(sme, { giay = {}, tinh_huong = "", loiHua = null, chon = "" } = {}) {
   const goc = HO_SO[sme];
   let p = tinhHuong(goc, tinh_huong);
   if (loiHua) p = { ...p, khuyen_nghi_ep: null };
@@ -78,7 +78,7 @@ export function keHoachMau(sme, { giay = {}, tinh_huong = "", loiHua = null } = 
   if (!khongNen && re && re.ngay_tien_ve > han) {
     const n = diffDays(re.ngay_tien_ve, han);
     plan.phuong_an.push({
-      ...re, ma: `KH-${re.ma}`, loai: "ket_hop", ten: `Xin giãn ${n} ngày rồi vay ${re.nha_cung_cap}`, hang: plan.phuong_an.length + 1, kip_han: true,
+      ...re, ma: "gian_va_vay", kenh: re.ma, so_ngay_gian: n, han_moi: addDays(han, n), chi_de_chon: false, loai: "ket_hop", ten: `Xin giãn ${n} ngày rồi vay ${re.nha_cung_cap}`, hang: plan.phuong_an.length + 1, kip_han: true,
       thanh_phan: [{ ma: "GN-30", so_tien: nn.so_tien }, { ma: re.ma, so_tien: re.so_tien }],
       rui_ro: ["Phụ thuộc nhà cung cấp đồng ý giãn"],
     });
@@ -95,6 +95,8 @@ export function keHoachMau(sme, { giay = {}, tinh_huong = "", loiHua = null } = 
   // Câu viết sẵn có nhắc số cần vay: đổi theo số vừa tính lại.
   kn.rui_ro = kn.rui_ro.map((r) => r.replace(/nhu cầu vay [\d.]+ triệu/, `nhu cầu vay ${trieu(t.nhu_cau)}`));
 
+  chonPhuongAn(plan, { nn, han, khongNen, re, gian, giuDuoc, chon });
+
   // Hết thiếu sau ngày này thì không cần vay nữa.
   const het = t.thieu_den ? addDays(t.thieu_den, 1) : null;
   plan.mo_phong_gian = !t.thieu_tu ? [] : Array.from({ length: 31 }, (_, n) => {
@@ -108,8 +110,36 @@ export function keHoachMau(sme, { giay = {}, tinh_huong = "", loiHua = null } = 
   });
   if (plan.vpbank_gan_nhat) plan.vpbank_gan_nhat.chi_tham_khao = false;
 
-  plan.plan_hash = sha(JSON.stringify([sap(plan), giay, tinh_huong]));
+  plan.plan_hash = sha(JSON.stringify([sap(plan), giay, tinh_huong, chon]));
   return { plan, meta };
+}
+
+export class KhongChonDuoc extends Error {}
+
+// Thêm "giãn 30 ngày rồi vay" để RM chọn, ghi cách máy đề xuất, rồi đổi kế hoạch theo cách RM chọn.
+function chonPhuongAn(plan, { nn, han, khongNen, re, gian, giuDuoc, chon }) {
+  const t = plan.phan_tich, kn = plan.khuyen_nghi, gn = plan.phuong_an.find((a) => a.ma === "GN-30");
+  if (gn) Object.assign(gn, { so_ngay_gian: 30, han_moi: addDays(han, 30) });
+  const thap = Math.min(...gian(30)), can = Math.ceil((Math.max(0, -thap) + t.muc_dem) / 1e6) * 1e6;
+  if (!khongNen && re && gn?.ap_dung_duoc && !plan.phuong_an.some((a) => a.loai === "ket_hop") && thap < 0 && can < re.so_tien) {
+    const phi = Math.round(re.tong_chi_phi * can / re.so_tien);
+    plan.phuong_an.push({
+      ...re, ma: "gian_va_vay", kenh: re.ma, so_ngay_gian: 30, han_moi: addDays(han, 30), chi_de_chon: true, loai: "ket_hop", hang: null,
+      ten: `Giãn 30 ngày rồi vay ${re.nha_cung_cap}`, so_tien: can, tong_chi_phi: phi, loi_rong: giuDuoc === null ? null : giuDuoc - phi,
+      ty_le_phu_pct: 100, con_thieu: 0, kip_han: true, ma_phep_tinh: {}, rui_ro: ["Phụ thuộc nhà cung cấp đồng ý giãn"],
+    });
+  }
+  if (kn.hanh_dong === "gian_no" && !khongNen) kn.phuong_an = plan.phuong_an.find((a) => a.loai === "ket_hop")?.ma ?? "GN-30";
+  const goc = { phuong_an: kn.phuong_an, hanh_dong: kn.hanh_dong }, khac = !!chon && chon !== goc.phuong_an;
+  if (khac) {
+    const p = plan.phuong_an.find((a) => a.ma === chon);
+    if (!p || !p.ap_dung_duoc || (p.loai === "vay" && !p.kip_han) || (khongNen && p.loai !== "khong_vay")) throw new KhongChonDuoc("Phương án này không chọn được với số liệu hiện tại.");
+    Object.assign(kn, {
+      phuong_an: chon, hanh_dong: p.loai === "vay" ? "vay" : "gian_no", so_tien: p.loai === "khong_vay" ? 0 : p.so_tien, neu_khong: null,
+      dieu_kien: p.loai === "vay" ? null : `Nếu ${nn.nha_cung_cap} cho giãn ${p.so_ngay_gian ?? 30} ngày.`, ly_do: [`RM chọn: ${p.ten}.`], rui_ro: p.rui_ro,
+    });
+  }
+  plan.de_xuat = { ...goc, rm_chon_khac: khac };
 }
 
 // Bộ đọc theo luật rất đơn giản, chỉ đủ để thử giao diện.

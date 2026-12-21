@@ -2,18 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { api, ApiError } from "../../api/client";
 import type { NhatKyItem, QuyetDinhDuyet } from "../../api/types";
-import { Canh, KhachTiep } from "../../app/Canh";
+import { Canh, KhachTiep, useKhachTiep } from "../../app/Canh";
 import type { BoHoSo } from "../../app/HoSo";
 import { Cuon, tt } from "../../components/chung";
 import { Icon } from "../../components/Icon";
-import { hoa, ngay, tenNgan, thayMa, trieu } from "../../lib/dinh-dang";
+import { hoa, ngay, tenPA, thayMa, trieu } from "../../lib/dinh-dang";
 import { itDong, MAU, no } from "../../lib/hat";
 import { useTai } from "../../lib/tai";
 import { ToKhach } from "./ToKhach";
 
 const VIEC: Record<string, string> = {
-  xem_ho_so: "Mở hồ sơ", dong_y: "Khách đồng ý", doc_tin: "Đọc tin nhà cung cấp", nhap_tay: "Nhập tay kết quả", nhap_loi_hua: "Nhập tay kết quả", xac_nhan_loi_hua: "Nhận lời hứa",
-  bo_loi_hua: "Bỏ lời hứa", duyet: "Duyệt kế hoạch", tra_lai: "Trả lại kế hoạch", mo_ban_cho_khach: "Mở tờ cho khách",
+  xem_ho_so: "Mở hồ sơ", dong_y: "Khách đồng ý", doc_tin: "Đọc tin nhà cung cấp", nhap_tay: "Nhập tay kết quả", nhap_loi_hua: "Nhập tay kết quả", xac_nhan_loi_hua: "Ghi nhận giãn hạn",
+  bo_loi_hua: "Bỏ phản hồi", duyet: "Duyệt kế hoạch", tra_lai: "Trả lại kế hoạch", mo_ban_cho_khach: "Mở bản cho khách", da_nhan_ncc: "Gửi yêu cầu giãn",
 };
 const hai = (n: number) => String(n).padStart(2, "0");
 const luc = (s: string) => { const d = new Date(s); return `${hai(d.getHours())}:${hai(d.getMinutes())} ngày ${hai(d.getDate())}/${hai(d.getMonth() + 1)}`; };
@@ -21,11 +21,12 @@ const luc = (s: string) => { const d = new Date(s); return `${hai(d.getHours())}
 export function Review({ kh, id, query, taiLai, dang }: BoHoSo) {
   const { search } = useLocation(), khoa = `${id}/${kh.plan_hash}/${JSON.stringify(query)}`;
   const ban = useTai(`ban/${khoa}`, () => api.banChoKhach(id, query)), nk = useTai<NhatKyItem[]>(`nhat-ky/${id}`, () => api.nhatKy(id));
-  const [ghi, datGhi] = useState(""), [gui, datGui] = useState<QuyetDinhDuyet | null>(null), [loi, datLoi] = useState<ApiError | null>(null), [xong, datXong] = useState<QuyetDinhDuyet | null>(null);
+  const [ghi, datGhi] = useState(""), [lyDo, datLyDo] = useState(""), [gui, datGui] = useState<QuyetDinhDuyet | null>(null), [loi, datLoi] = useState<ApiError | null>(null), [xong, datXong] = useState<QuyetDinhDuyet | null>(null);
   const dau = useRef<HTMLDivElement>(null);
   const mo = ban.data, kn = kh.khuyen_nghi, p = kh.phuong_an.find((x) => x.ma === kn.phuong_an), t = kh.phan_tich;
   const hua = kh.loi_hua_da_xac_nhan?.find((x) => x.ngay_gian_them > 0), han = t.nguyen_nhan?.han ?? hua?.han_moi;
-  const viec = kn.hanh_dong === "vay" && p ? hoa(tenNgan(p)) : kn.hanh_dong === "gian_no" ? `Xin ${t.nguyen_nhan?.nha_cung_cap ?? "nhà cung cấp"} giãn` : kn.hanh_dong === "khong_vay" ? "Không vay mới" : hua ? "Trả đúng hạn mới" : "Chưa cần làm gì";
+  const viec = p ? tenPA(p, kh) : kn.hanh_dong === "gian_no" ? "Xin giãn" : kn.hanh_dong === "khong_vay" ? "Không vay mới" : hua ? "Trả đúng hạn mới" : "Không phát sinh nhu cầu vốn";
+  const khac = !!kh.de_xuat?.rm_chon_khac, dx = kh.phuong_an.find((x) => x.ma === kh.de_xuat?.phuong_an), tiep = useKhachTiep();
 
   useEffect(() => { // con dấu chạm giấy thì nổ hạt, chỉ khi vừa bấm duyệt
     if (xong !== "duyet" || !mo || itDong()) return;
@@ -35,7 +36,7 @@ export function Review({ kh, id, query, taiLai, dang }: BoHoSo) {
 
   const quyet = async (q: QuyetDinhDuyet) => {
     datGui(q); datLoi(null);
-    try { await api.duyet(id, { plan_hash: kh.plan_hash, quyet_dinh: q, ghi_chu: ghi.trim() }, query); datXong(q); datGhi(""); await ban.taiLai(); }
+    try { await api.duyet(id, { plan_hash: kh.plan_hash, quyet_dinh: q, ghi_chu: ghi.trim(), ly_do_chon: khac ? lyDo.trim() : "" }, query); datXong(q); datGhi(""); await ban.taiLai(); }
     catch (e) { datLoi(e instanceof ApiError ? e : new ApiError(0, {})); }
     await nk.taiLai();
     datGui(null);
@@ -43,41 +44,42 @@ export function Review({ kh, id, query, taiLai, dang }: BoHoSo) {
   const doiBan = loi?.ma === "ke_hoach_da_doi", loiBan = ban.loi && ban.loi.status !== 403 ? ban.loi : null;
 
   return (
-    <Canh className="m-duyet" phai={<KhachTiep />}>
+    <Canh className="m-duyet" daDuyet={mo ? true : undefined} phai={!mo && <KhachTiep />}>
       <div className="san">
         <section className="quyet o vao">
-          <header><h1 className="td">{viec}</h1><span className="the xam1">{id}</span></header>
+          <header><h1 className="td">{viec}</h1>{khac && <span className="the vang">RM chọn</span>}</header>
           <Cuon nhan="Tóm tắt kế hoạch">
             <dl className="o2">
               <div><dt>Thiếu</dt><dd className="td">{trieu(t.thieu_thuc_te)}</dd></div><div><dt>Hạn trả</dt><dd className="td">{han ? ngay(han) : "Không có"}</dd></div>
-              {kn.hanh_dong === "vay" && p && <><div><dt>Vay</dt><dd className="td">{trieu(p.so_tien)}</dd></div><div><dt>Phí</dt><dd className="td">{trieu(p.tong_chi_phi)}</dd></div></>}
+              {p && <><div><dt>{(p.loi_rong ?? 0) < 0 ? "Lỗ" : "Lời"} dự kiến</dt><dd className="td">{p.loi_rong == null ? "Chưa tính được" : trieu(Math.abs(p.loi_rong))}</dd></div><div><dt>{p.loai === "khong_vay" ? "Phí" : "Vay"}</dt><dd className="td">{trieu(p.loai === "khong_vay" ? p.tong_chi_phi : p.so_tien)}</dd></div></>}
             </dl>
-            <h2>Kiểm trước khi gửi</h2>
+            <h2>Cần kiểm tra</h2>
             <ul className="kiem">
               {kh.giay_thieu.length > 0 && <li><Icon n="giay" />Thiếu {kh.giay_thieu.map((g) => g.ten.toLowerCase()).join(", ")}</li>}
               {kh.canh_bao_lech.map((c) => <li key={c.noi_dung}><Icon n="canh" />{c.noi_dung}</li>)}
               {kn.rui_ro.slice(0, 2).map((r) => <li key={r}><Icon n="canh" />{thayMa(r, kh)}</li>)}
             </ul>
           </Cuon>
-          <label className="ghi">Ghi chú nội bộ<textarea value={ghi} maxLength={500} rows={2} placeholder="Không bắt buộc" onChange={(e) => datGhi(e.target.value)} /></label>
+          {khac && !mo && <label className="ghi">Lý do không theo đề xuất{dx ? ` (${tenPA(dx, kh)})` : ""}<input value={lyDo} maxLength={300} onChange={(e) => datLyDo(e.target.value)} /></label>}
+          {!mo && <label className="ghi">Ghi chú nội bộ<textarea value={ghi} maxLength={500} rows={2} placeholder="Không bắt buộc" onChange={(e) => datGhi(e.target.value)} /></label>}
           {loi && <div className="loi" role="alert">{loi.thong_bao}{loi.cau_vi_pham.length > 0 && <> Cần bỏ: {loi.cau_vi_pham.map((c) => `“${c}”`).join(", ")}.</>}</div>}
-          {xong === "tra_lai" && !loi && <p className="luuy" role="status">Đã trả lại. Tờ cho khách vẫn khóa.</p>}
+          {xong === "tra_lai" && !loi && <p className="luuy" role="status">Đã trả lại kế hoạch. Bản cho khách đang khóa.</p>}
           <div className="nhomnut">
             {doiBan ? <button type="button" className="nut chinh" onClick={() => { datLoi(null); void taiLai(); }}>Tải kế hoạch mới</button> : <>
               <button type="button" className="nut" disabled={!!gui || dang} onClick={() => void quyet("tra_lai")}>{gui === "tra_lai" ? "Đang lưu" : mo ? "Rút lại" : "Trả lại"}</button>
-              <button type="button" className="nut chinh" disabled={!!gui || dang || !!mo} onClick={() => void quyet("duyet")}>{gui === "duyet" ? <><i className="quay" />Đang lưu</> : <><Icon n="duyet" />{mo ? "Đã cho gửi" : "Cho gửi khách"}</>}</button></>}
+              {mo ? <Link className="nut chinh" viewTransition to={tiep?.toi ?? "/"}>{tiep ? "Khách tiếp theo" : "Về Hôm nay"}<Icon n="toi" /></Link>
+                : <button type="button" className="nut chinh" disabled={!!gui || dang || (khac && !lyDo.trim())} onClick={() => void quyet("duyet")}>{gui === "duyet" ? <><i className="quay" />Đang lưu</> : <><Icon n="duyet" />Duyệt kế hoạch</>}</button>}</>}
           </div>
         </section>
-        <section className={`giay1 vao${mo ? " mo1" : ""}`} style={tt(1)} aria-label="Tờ cho khách">
-          <Cuon nhan="Nội dung tờ cho khách">{mo ? <ToKhach b={mo} kh={kh} /> : <div className="to khoa1"><i /><i className="d" /><i className="d n" /><i className="h" /><i className="d" /><i className="d" /><i className="d n" /></div>}</Cuon>
-          {mo ? <div ref={dau} className={`condau td${xong === "duyet" ? " dong" : ""}`}>Được gửi khách</div>
-            : <div className="khoa2" role="status"><Icon n="khoa" /><b className="td">{loiBan ? "Chưa mở được tờ này" : "Tờ cho khách đang khóa"}</b><p>{loiBan?.thong_bao ?? "Bạn cho gửi thì tờ này mới mở."}</p></div>}
+        <section className={`giay1 vao${mo ? " mo1" : ""}`} style={tt(1)} aria-label="Bản cho khách">
+          <Cuon nhan="Nội dung bản cho khách">{mo ? <><div ref={dau} className={`condau td${xong === "duyet" ? " dong" : ""}`}>Được gửi khách</div><ToKhach b={mo} kh={kh} /></> : <div className="to khoa1"><i /><i className="d" /><i className="d n" /><i className="h" /><i className="d" /><i className="d" /><i className="d n" /></div>}</Cuon>
+          {!mo && <div className="khoa2" role="status"><Icon n="khoa" /><b className="td">{loiBan ? "Chưa mở được bản cho khách" : "Bản cho khách đang khóa"}</b><p>{loiBan?.thong_bao ?? "Mở sau khi duyệt kế hoạch."}</p></div>}
         </section>
         <section aria-label="In và nhật ký" className="ben">
           {mo && <Link className="nut chinh vao" to={`/ho-so/${id}/ban-cho-khach${search}`}><Icon n="in" />In hoặc lưu PDF</Link>}
           <h2 className="td">Nhật ký</h2>
           <Cuon nhan="Nhật ký hồ sơ">{nk.data?.length ? <ol className="nhatky">{[...nk.data].reverse().map((x) => <li key={x.id}><b>{VIEC[x.hanh_dong] ?? hoa(x.hanh_dong.replaceAll("_", " "))}</b><time dateTime={x.luc}>{luc(x.luc)}, {x.rm_id}</time></li>)}</ol>
-            : <p>{nk.loi ? <>{nk.loi.thong_bao} <button type="button" className="lk" onClick={() => void nk.taiLai()}>Thử lại</button></> : nk.dang ? "Đang tải nhật ký" : "Chưa có việc nào."}</p>}</Cuon>
+            : <p>{nk.loi ? <>{nk.loi.thong_bao} <button type="button" className="lk" onClick={() => void nk.taiLai()}>Thử lại</button></> : nk.dang ? "Đang tải nhật ký" : "Chưa có hoạt động."}</p>}</Cuon>
         </section>
       </div>
     </Canh>

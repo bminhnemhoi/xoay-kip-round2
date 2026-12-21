@@ -33,12 +33,13 @@ export const useDanhSach = () => useTai("viec-hom-nay", () => api.viecHomNay());
 export function useThamSo() {
   const [q, datQ] = useSearchParams();
   const giay = Object.fromEntries(q.getAll("giay").map((x) => x.split(":")).filter((x) => x[0] && /^\d+$/.test(x[1] ?? "")).map(([m, n]) => [m!, Number(n)]));
-  const query: KeHoachQuery = { giay, tinh_huong: q.get("tinh_huong") ?? undefined };
+  const query: KeHoachQuery = { giay, tinh_huong: q.get("tinh_huong") ?? undefined, chon: q.get("chon") ?? undefined };
   const doi = (moi: KeHoachQuery) => datQ((c) => {
-    const r = new URLSearchParams(c), g = moi.giay ?? giay, t = "tinh_huong" in moi ? moi.tinh_huong : query.tinh_huong;
-    r.delete("giay"); r.delete("tinh_huong");
+    const r = new URLSearchParams(c), g = moi.giay ?? giay, t = "tinh_huong" in moi ? moi.tinh_huong : query.tinh_huong, h = "chon" in moi ? moi.chon : query.chon;
+    r.delete("giay"); r.delete("tinh_huong"); r.delete("chon");
     for (const [m, n] of Object.entries(g)) r.append("giay", `${m}:${n}`);
     if (t) r.set("tinh_huong", t);
+    if (h) r.set("chon", h);
     return r;
   }, { replace: true });
   return { query, doi };
@@ -47,5 +48,8 @@ export function useThamSo() {
 export function useKeHoach(id: string) {
   const { query, doi } = useThamSo();
   const t = useTai<KeHoach>(`ke-hoach/${id}/${JSON.stringify(query)}`, () => api.keHoach(id, query));
+  // Số liệu đổi làm cách đã chọn không còn dùng được: quay về đề xuất.
+  const hong = t.loi?.ma === "khong_chon_duoc" && !!query.chon;
+  useEffect(() => { if (hong) doi({ chon: undefined }); }, [hong]);
   return { ...t, query, doi };
 }

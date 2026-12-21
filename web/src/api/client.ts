@@ -51,10 +51,11 @@ async function goi<T>(duong: string, init?: RequestInit): Promise<T> {
 const post = <T>(duong: string, body: unknown, method = "POST") =>
   goi<T>(duong, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
-const thamSo = (query: KeHoachQuery) => {
+export const thamSo = (query: KeHoachQuery) => {
   const q = new URLSearchParams();
   for (const [ma, ngay] of Object.entries(query.giay ?? {})) q.append("giay", `${ma}:${ngay}`);
   if (query.tinh_huong) q.set("tinh_huong", query.tinh_huong);
+  if (query.chon) q.set("chon", query.chon);
   const qs = q.toString();
   return qs ? `?${qs}` : "";
 };
@@ -78,8 +79,13 @@ export const api = {
   },
 
   /** 4. Công thức và dữ liệu gốc của một con số. */
-  phepTinh(smeId: string, ma: string): Promise<PhepTinh> {
-    return goi<PhepTinh>(`${hoSo(smeId)}/phep-tinh/${encodeURIComponent(ma)}`);
+  phepTinh(smeId: string, ma: string, query: KeHoachQuery = {}): Promise<PhepTinh> {
+    return goi<PhepTinh>(`${hoSo(smeId)}/phep-tinh/${encodeURIComponent(ma)}${thamSo(query)}`);
+  },
+
+  /** 11. RM đánh dấu đã gửi yêu cầu giãn cho nhà cung cấp. */
+  daNhanNcc(smeId: string): Promise<{ sme_id: string; luc: string }> {
+    return post(`${hoSo(smeId)}/da-nhan-ncc`, undefined);
   },
 
   /** 5. Đọc tin nhà cung cấp (bộ đọc AI hoặc theo luật). */

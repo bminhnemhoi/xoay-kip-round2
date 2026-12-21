@@ -3,6 +3,7 @@
 API không tự tính số nào: mọi số do ``xoaykip_core.plan.build`` tính, kèm sổ phép tính.
 
 * Kế hoạch dựng lại theo đúng đầu vào: mã hồ sơ, số ngày giấy RM nhập (``giay``), tình huống xấu (``tinh_huong``),
+  cách RM chọn (``chon``, bỏ trống là theo đề xuất của máy),
   và các lời hứa **đã được RM xác nhận** trong ``app.db``. Cùng đầu vào thì cùng ``plan_hash``.
 * ``mo_phong_gian`` (giãn 0 đến 30 ngày) tính thêm cho màn Kế hoạch, không vào ``plan_hash``.
 * Không tên doanh nghiệp, đối tác, mã số thuế nào ra khỏi API (T014): lõi đã thay bằng mã; phép tính và việc hôm nay
@@ -23,6 +24,7 @@ from xoaykip_core.clock import D0, DEFAULT_CLOCK
 from xoaykip_core.customer_summary import build_summary, doi_ma
 from xoaykip_core.data import Dataset
 from xoaykip_core.plan import Plan, build
+from xoaykip_core.recommend import KhongChonDuoc
 from xoaykip_core.simulate import extension_curve
 
 from . import deps
@@ -81,20 +83,23 @@ def _remember(store: dict, key, value) -> None:
     store[key] = value
 
 
-def dung_ke_hoach(sme_id: str, giay: dict[str, int], tinh_huong: str | None) -> Plan:
+def dung_ke_hoach(sme_id: str, giay: dict[str, int], tinh_huong: str | None, chon: str | None = None) -> Plan:
     """Kế hoạch của hồ sơ theo đầu vào hiện tại. Đầu vào sai trả 422 đúng dạng lỗi."""
     try:
         DEFAULT_CLOCK.with_doc_days(giay)
     except ValueError as e:
         raise ApiError(422, "du_lieu_sai", str(e), truong=["giay"]) from e
     promises = _confirmed_promises(sme_id)
-    key = (sme_id, tuple(sorted(giay.items())), tinh_huong, promises)
+    key = (sme_id, tuple(sorted(giay.items())), tinh_huong, promises, chon)
     plan = _plans.get(key)
     if plan is None:
         ds = _scenario(_dataset(), sme_id, tinh_huong)
         try:
             plan = build(ds, sme_id, doc_days=giay, promises=[
-                {"ma_hoa_don": b, "ngay_gian_them": d, "phu_phi_pct": pct, "rm_id": rm} for b, d, pct, rm in promises])
+                {"ma_hoa_don": b, "ngay_gian_them": d, "phu_phi_pct": pct, "rm_id": rm} for b, d, pct, rm in promises],
+                chon=chon)
+        except KhongChonDuoc as e:
+            raise ApiError(422, "khong_chon_duoc", str(e), truong=["chon"]) from e
         except ValueError as e:
             raise ApiError(422, "du_lieu_sai", f"Lời hứa đã xác nhận không dùng được: {e}", truong=["loi_hua"]) from e
         _remember(_plans, key, plan)
@@ -181,10 +186,37 @@ def _dong_viec(plan: Plan) -> dict:
             "viec_can_lam": doi_ma(todo, d["phuong_an"]), "ly_do_uu_tien": why, "hanh_dong": action, "plan_hash": plan.plan_hash}
 
 
+def _tinh_trang(plan: Plan) -> dict:
+    """Hồ sơ đang ở bước nào, suy từ ``app.db``: ``can_goi``, ``cho_ncc``, ``cho_duyet``, ``da_duyet``, ``on_dinh``.
+
+    Duyệt chỉ còn hiệu lực khi dựng lại đúng đầu vào lúc duyệt mà ``plan_hash`` không đổi."""
+    st, sme_id = get_store(), plan.sme_id
+    action, consent = plan.data["khuyen_nghi"]["hanh_dong"], st.da_dong_y(sme_id)
+    out = {"dong_y": consent, "tinh_trang": "can_goi", "dau_vao": None}
+    last = st.ban_duyet_cuoi(sme_id)
+    if consent and last and last["quyet_dinh"] == "duyet":
+        dv = last["dau_vao"]
+        try:
+            same = dung_ke_hoach(sme_id, dv.get("giay") or {}, dv.get("tinh_huong"), dv.get("chon")).plan_hash
+        except ApiError:
+            same = None
+        if same == last["plan_hash"]:
+            return {**out, "tinh_trang": "da_duyet", "dau_vao": dv}
+    if action == "khong_can_lam_gi":
+        return {**out, "tinh_trang": "on_dinh"}
+    if not consent:
+        return out
+    asked = [r["hanh_dong"] for r in st.doc_nhat_ky(sme_id) if r["hanh_dong"] in ("da_nhan_ncc", "xac_nhan_loi_hua")]
+    if asked and asked[-1] == "da_nhan_ncc":
+        return {**out, "tinh_trang": "cho_ncc"}
+    return {**out, "tinh_trang": "can_goi" if action == "gian_no" and not asked else "cho_duyet"}
+
+
 def viec_hom_nay_json() -> dict:
     ds = _dataset()
     ids = [s for s in json.loads(PORTFOLIO.read_text(encoding="utf-8"))["khach"] if s in ds.cases]
-    rows = [guard.to_codes(_dong_viec(dung_ke_hoach(s, {}, None)), ds, s) for s in ids]
+    plans = [dung_ke_hoach(s, {}, None) for s in ids]
+    rows = [{**guard.to_codes(_dong_viec(p), ds, p.sme_id), **_tinh_trang(p)} for p in plans]
     rows.sort(key=lambda r: (r["han"] is None, r["han"] or "", -r["so_tien_thieu"], r["sme_id"]))
     return {"ngay": D0.isoformat(), "khach": rows}
 
@@ -205,18 +237,18 @@ async def viec_hom_nay():
 
 @router.get("/ho-so/{sme_id}/ke-hoach")
 async def ke_hoach(sme_id: str, giay: list[str] | None = Query(default=None),
-                   tinh_huong: str | None = Query(default=None)):
+                   tinh_huong: str | None = Query(default=None), chon: str | None = Query(default=None)):
     """Endpoint 3 (T008): kế hoạch và ``plan_hash``."""
     await require_case(sme_id)
-    return ke_hoach_json(dung_ke_hoach(sme_id, _giay(giay), tinh_huong or None))
+    return ke_hoach_json(dung_ke_hoach(sme_id, _giay(giay), tinh_huong or None, chon or None))
 
 
 @router.get("/ho-so/{sme_id}/phep-tinh/{ma}")
 async def phep_tinh(sme_id: str, ma: str, giay: list[str] | None = Query(default=None),
-                    tinh_huong: str | None = Query(default=None)):
+                    tinh_huong: str | None = Query(default=None), chon: str | None = Query(default=None)):
     """Endpoint 4: công thức, đầu vào và nguồn của một con số, trên cùng kế hoạch với endpoint 3."""
     await require_case(sme_id)
-    plan = dung_ke_hoach(sme_id, _giay(giay), tinh_huong or None)
+    plan = dung_ke_hoach(sme_id, _giay(giay), tinh_huong or None, chon or None)
     if ma not in plan.ledger.entries:
         raise ApiError(404, "khong_thay_phep_tinh", f"Kế hoạch không có phép tính {ma}.")
     return _finite(guard.to_codes(plan.ledger.to_dict(ma), _dataset(), sme_id))

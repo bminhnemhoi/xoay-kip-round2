@@ -193,7 +193,8 @@ class ApprovalTest(Base):  # endpoint 8
         log = self.log()
         self.assertEqual([e["hanh_dong"] for e in log], ["dong_y", "duyet"])
         entry = log[-1]
-        self.assertEqual(entry["chi_tiet"], {"plan_hash": h, "co_ghi_chu": True})
+        self.assertEqual(entry["chi_tiet"], {"plan_hash": h, "co_ghi_chu": True, "phuong_an": None,
+                                             "khac_de_xuat": False})
         raw = json.dumps(log, ensure_ascii=False)
         self.assertNotIn("sao kê", raw)
         self.assertNotIn("tháng chín", raw)

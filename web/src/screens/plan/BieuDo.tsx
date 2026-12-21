@@ -58,7 +58,8 @@ export function BieuDo(p: Props) {
       for (const e of $$(".nen")) e.setAttribute("d", `${noi(k)}L${X((n - 1) * 7)} ${y0}L${X(0)} ${y0}Z`);
       const lech = Math.min(1, Math.max(...k.map((v, i) => Math.abs(v - G[i]!))) / ((hi - lo) * 0.08));
       const cu = $(".cu"); cu.setAttribute("d", noi(G)); cu.style.opacity = String(lech);
-      const kep = (x: number) => Math.max(L + 60, Math.min(w - 66, x)), xThap = kep(X(m.thap * 7)), yThap = Math.min(h - B - 30, Y(k[m.thap]!) + 16);
+      // Nửa bề rộng nhãn ước theo số chữ, khỏi đo lại bố cục ở từng khung hình.
+      const kep = (x: number, s: string) => { const r = (D.querySelector(s)?.textContent?.length ?? 0) * 4.6 + 8; return Math.max(L + r - 20, Math.min(w - r, x)); }, xThap = kep(X(m.thap * 7), ".n-thap"), yThap = Math.min(h - B - 30, Y(k[m.thap]!) + 16);
       // Chữ "Nếu không làm gì" nằm dưới đường cũ, ở tuần thiếu nào không chạm nhãn "Thấp nhất".
       const choCu = G.slice(0, moi.current.soTuan - 1).map((v, i) => ({ v, x: Math.max(L + 60, Math.min(w - 70, X(i * 7))), y: Math.min(h - B - 6, Y(v) + 24) }))
         .filter((o) => o.v < 0 && (Math.abs(o.x - xThap) > 158 || o.y < yThap - 6 || o.y > yThap + 46)).sort((a, b) => Number(Math.abs(b.x - xThap) > 158) - Number(Math.abs(a.x - xThap) > 158))[0];
@@ -84,9 +85,13 @@ export function BieuDo(p: Props) {
       const dat = (s: string, x: number, y: number) => { const e = D.querySelector<HTMLElement>(s); if (e) e.style.transform = `translate(${x}px,${y}px)`; };
       const xt = X(hanVe), d1 = $(".doc1");
       if (d1) { d1.setAttribute("d", `M${xt} ${T - 8}V${h - B}`); d1.style.opacity = hien < 1 || xt > w ? "0" : "1"; }
-      dat(".n-tra", Math.max(L + 74, Math.min(w - 78, xt)), 0);
+      const xTra = kep(xt, ".n-tra b"); dat(".n-tra", xTra, 0);
       dat(".n-thap", xThap, yThap);
-      if (m.het > 0) dat(".n-het", kep(X(m.het * 7)), Math.max(0, Y(k[m.het]!) - (gon ? 42 : 62)));
+      if (m.het > 0) {
+        // Chạm nhãn "Trả ..." thì "Hết thiếu" dạt sang phải nhãn đó.
+        const y = Math.max(0, Y(k[m.het]!) - (gon ? 42 : 62)), x = kep(X(m.het * 7), ".n-het"), can = (D.querySelector(".n-tra b")?.textContent?.length ?? 0) * 4.6 + 62;
+        dat(".n-het", y < (gon ? 30 : 54) && Math.abs(x - xTra) < can ? Math.min(w - 46, xTra + can) : x, y);
+      }
       const l = $(".loe"); l.setAttribute("cx", String(X(m.thap * 7))); l.setAttribute("cy", String(Y(k[m.thap]!))); l.style.visibility = hien < 1 ? "hidden" : "";
     };
     const nhip = (t: number) => {
@@ -178,7 +183,7 @@ export function BieuDo(p: Props) {
         <text className="tcu" textAnchor="middle">Nếu không làm gì</text>
       </svg>
       {c.het > 0 && <div className="nhan n-het" style={tt(2)}><span>Hết thiếu<small>{ngay(cong(bat, c.het * 7))}</small></span></div>}
-      {khoan && <div className="nhan n-tra" style={tt(0)}><span>Trả {khoan.ten}<small>{ngay(cong(bat, han))}, {khoan.tien}</small></span></div>}
+      {khoan && <div className="nhan n-tra" style={tt(0)}><span><b>Trả {khoan.ten}</b><small>{ngay(cong(bat, han))}, {khoan.tien}</small></span></div>}
       <div className={`nhan n-thap${thap < 0 ? "" : " tot"}`} style={tt(1)}><span>{thap < 0 ? `−${tr(-thap)}` : `Thấp nhất ${tr(thap)}`} triệu</span></div>
       <div className="doc" aria-hidden="true"><span><small /><b className="td" /><small /></span></div>
     </div>

@@ -13,7 +13,7 @@ const man = (M: (b: BoHoSo) => ReactNode, ten: string) => function Man() {
   const { id = "" } = useParams();
   return <><title>{`${ten} ${id}, Xoay Kịp`}</title><HoSo key={id} id={id}>{(b) => <M {...b} />}</HoSo></>;
 };
-const ManKe = man(Plan, "Kế hoạch"), ManDam = man(Negotiation, "Đàm phán"), ManDuyet = man(Review, "Duyệt");
+const ManKe = man(Plan, "Kế hoạch"), ManDam = man(Negotiation, "Xin giãn"), ManDuyet = man(Review, "Duyệt");
 const KhongCo = () => <main><Canh><div className="giua"><div className="o baoloi"><h1 className="td">Không có trang này</h1><Link className="nut chinh" to="/">Về Hôm nay</Link></div></div></Canh></main>;
 
 const router = createBrowserRouter([

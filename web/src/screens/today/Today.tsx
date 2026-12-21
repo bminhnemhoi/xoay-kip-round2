@@ -1,17 +1,24 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import type { ViecHomNayItem } from "../../api/types";
-import { Canh } from "../../app/Canh";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { thamSo } from "../../api/client";
+import type { TinhTrang, ViecHomNayItem } from "../../api/types";
+import { BUOC, Canh } from "../../app/Canh";
+import { DongY } from "../../app/HoSo";
 import { BaoLoi, Cuon, DangTai, tt, Vong } from "../../components/chung";
 import { Icon, type TenIcon } from "../../components/Icon";
 import { cach, cong, hoa, HOM_NAY, ngay, so } from "../../lib/dinh-dang";
+import { doDang } from "../../lib/do-dang";
 import { itDong, MAU, nay, no } from "../../lib/hat";
 import { useDanhSach } from "../../lib/tai";
 
 type Khach = ViecHomNayItem & { han: string; con: number };
-type Nhom = "nay" | "sau" | "on";
+type Nhom = Exclude<TinhTrang, "on_dinh">;
+const NHOM: [Nhom, string, string][] = [["can_goi", "Cần gọi", "Cần gọi"], ["cho_ncc", "Chờ nhà cung cấp", "Chờ NCC"], ["cho_duyet", "Chờ duyệt", "Chờ duyệt"], ["da_duyet", "Đã duyệt", "Đã duyệt"]];
+const nhomCua = (k: ViecHomNayItem): Nhom => k.tinh_trang && k.tinh_trang !== "on_dinh" ? k.tinh_trang : "can_goi";
 /** API trả việc cần làm bằng câu dài; màn này chỉ cần nhãn ngắn: làm gì, trước ngày nào, còn thiếu gì. */
-function viecNgan({ viec_can_lam: v, ly_do_uu_tien: l }: ViecHomNayItem): { n: TenIcon; ten: string; phu: string } {
+function viecNgan({ viec_can_lam: v, ly_do_uu_tien: l, tinh_trang }: ViecHomNayItem): { n: TenIcon; ten: string; phu: string } {
+  if (tinh_trang === "da_duyet") return { n: "duyet", ten: "Đã duyệt kế hoạch", phu: "" };
+  if (tinh_trang === "cho_ncc") return { n: "cho", ten: "Chờ phản hồi nhà cung cấp", phu: "" };
   const giay = `${v} ${l ?? ""}`.match(/thiếu (\d+) giấy/)?.[1], nop = `${v} ${l ?? ""}`.match(/chậm nhất (\d\d\/\d\d)/)?.[1];
   const phu = [nop && `muộn nhất ${nop}`, giay && `thiếu ${giay} giấy`].filter(Boolean).join(", ");
   if (/không nên vay/i.test(v)) return { n: "canh", ten: "Không nên vay", phu: "" };
@@ -24,17 +31,17 @@ const THU = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm",
 export function Today() {
   const { data, loi, taiLai } = useDanhSach();
   const nav = useNavigate();
-  const [tab, datTab] = useState<Nhom>("nay"), [tu, datTu] = useState(""), [chon, datChon] = useState("");
+  const [q] = useSearchParams(), [tabChon, datTab] = useState<Nhom | null>(null), [tu, datTu] = useState(""), [chon, datChon] = useState(q.get("khach") ?? "");
   const the = useRef<HTMLElement>(null);
   const { K, yen } = useMemo(() => ({
     K: (data?.khach ?? []).filter((k): k is ViecHomNayItem & { han: string } => !!k.han).map((k): Khach => ({ ...k, con: cach(k.han, data!.ngay) })).sort((a, b) => a.con - b.con),
     yen: (data?.khach ?? []).filter((k) => !k.han),
   }), [data]);
-  const nhom = { nay: K.filter((k) => k.con <= HOM_NAY), sau: K.filter((k) => k.con > HOM_NAY) };
-  const xem = K.find((k) => k.sme_id === chon) ?? K[0];
-  const viec = xem && viecNgan(xem);
+  const nhom = Object.fromEntries(NHOM.map(([m]) => [m, K.filter((k) => nhomCua(k) === m)])) as Record<Nhom, Khach[]>;
+  const xem = K.find((k) => k.sme_id === chon) ?? nhom.can_goi[0] ?? nhom.cho_duyet[0] ?? K[0];
+  const tab = tabChon ?? (xem ? nhomCua(xem) : "can_goi"), viec = xem && viecNgan(xem);
   const t = tu.trim().toLowerCase(), hop = (k: ViecHomNayItem) => k.sme_id.toLowerCase().includes(t);
-  const loc = t ? K.filter(hop) : tab === "on" ? [] : nhom[tab], locYen = t ? yen.filter(hop) : tab === "on" ? yen : [];
+  const loc = t ? K.filter(hop) : nhom[tab], locYen = t ? yen.filter(hop) : [];
   const maLa = /^sme\d{3,}$/.test(t) && !loc.some((k) => k.sme_id.toLowerCase() === t) && !locYen.some((k) => k.sme_id.toLowerCase() === t) ? t.toUpperCase() : "";
 
   const chonKhach = (m: string, bong?: HTMLElement) => {
@@ -45,7 +52,7 @@ export function Today() {
     const r = bong.getBoundingClientRect();
     no(r.left + r.width / 2, r.top + r.height / 2, k.con <= HOM_NAY ? MAU.gap : MAU.thuong, 14, 0.8);
     datTu("");
-    datTab(k.con <= HOM_NAY ? "nay" : "sau");
+    datTab(nhomCua(k));
     setTimeout(() => {
       const e = document.querySelector<HTMLElement>(`.k[data-m="${m}"]`), c = e?.closest<HTMLElement>(".cuon");
       if (e && c && innerWidth > 760) c.scrollTo({ top: e.offsetTop - c.clientHeight / 2 + e.offsetHeight / 2, behavior: itDong() ? "auto" : "smooth" });
@@ -57,23 +64,22 @@ export function Today() {
   return (
     <>
       <title>Hôm nay, Xoay Kịp</title>
-      <Canh className="m-nay" chon={xem?.sme_id} phai={<span className="tron ngay">{THU[new Date(`${data.ngay}T00:00:00Z`).getUTCDay()]}, {ngay(data.ngay)}</span>}>
+      <Canh className="m-nay" phai={<span className="tron ngay">{THU[new Date(`${data.ngay}T00:00:00Z`).getUTCDay()]}, {ngay(data.ngay)}</span>}>
         <div className="trai">
-          <h1 className="td vao">{nhom.nay.length ? `${nhom.nay.length} khách cần gọi hôm nay` : "Hôm nay không ai cần gọi gấp"}</h1>
+          <h1 className="td vao">{nhom.can_goi.length ? `${nhom.can_goi.length} khách cần gọi` : "Không còn khách cần gọi"}</h1>
           {xem && <section ref={the} className="goi o vao" style={tt(1)} aria-live="polite">
-            <div className="ai"><Vong d={xem.con} /><div><h2 className="td">{xem.sme_id}</h2><p>Còn {xem.con} ngày</p></div></div>
+            <div className="ai"><Vong d={xem.con} gap={xem.con <= HOM_NAY} /><div><h2 className="td">{xem.sme_id}</h2><p>Còn {xem.con} ngày tới hạn trả</p></div></div>
             <dl className="o2"><div><dt>Đang thiếu</dt><dd className="td">{so(xem.so_tien_thieu)} triệu</dd></div><div><dt>Hạn trả</dt><dd className="td">{ngay(xem.han)}</dd></div></dl>
             <p className="viec"><Icon n={viec!.n} /><span>{viec!.ten}{viec!.phu && <small>{hoa(viec!.phu)}</small>}</span></p>
-            <Link className="nut chinh" viewTransition to={`/ho-so/${xem.sme_id}/ke-hoach`}><Icon n="ke" />Mở kế hoạch</Link>
+            {xem.dong_y === false ? <DongY key={xem.sme_id} id={xem.sme_id} xong={() => nav(`/ho-so/${xem.sme_id}/ke-hoach`, { viewTransition: true })} /> : <MoHoSo k={xem} />}
           </section>}
         </div>
-        <Bong K={K} bat={data.ngay} chon={xem?.sme_id} soNay={nhom.nay.length} onChon={chonKhach} />
+        <Bong K={K} bat={data.ngay} chon={xem?.sme_id} soNay={K.filter((k) => k.con <= HOM_NAY).length} onChon={chonKhach} />
       </Canh>
       <section className="mat m-nay">
         <div className="dau">
-          <div className="tab" role="group" aria-label="Nhóm khách">
-            {([["nay", "Hôm nay", nhom.nay.length], ["sau", "Theo dõi", nhom.sau.length], ["on", "Ổn", yen.length]] as const).map(([m, n, c]) =>
-              <button type="button" key={m} aria-pressed={!t && tab === m} onClick={() => { datTab(m); datTu(""); }}>{n}<b className="td">{c}</b></button>)}
+          <div className="tab" role="group" aria-label="Tình trạng hồ sơ">
+            {NHOM.map(([m, n, gon]) => <button type="button" key={m} aria-pressed={!t && tab === m} onClick={() => { datTab(m); datTu(""); }}><span className="day">{n}</span><span className="gon1">{gon}</span><b className="td">{nhom[m].length}</b></button>)}
           </div>
           <form className="tim" role="search" onSubmit={(e) => { e.preventDefault(); const m = maLa || loc[0]?.sme_id || locYen[0]?.sme_id; if (t && m) void nav(`/ho-so/${m}/ke-hoach`); }}>
             <Icon n="kinh" /><label className="sr-only" htmlFor="tim">Tìm mã khách</label>
@@ -88,12 +94,21 @@ export function Today() {
             </button>))}</div>}
           {locYen.length > 0 && <div className="yen">{locYen.map((k) => <Link className="the xanh" key={k.sme_id} to={`/ho-so/${k.sme_id}/ke-hoach`}>{k.sme_id}</Link>)}</div>}
           {maLa ? <p className="trong">{maLa} ngoài danh sách của bạn. <Link to={`/ho-so/${maLa}/ke-hoach`}>Mở hồ sơ {maLa}</Link></p>
-            : !loc.length && !locYen.length && <p className="trong">{t ? "Không thấy mã này. Nhập đủ mã, ví dụ SME0144." : "Nhóm này chưa có khách."}</p>}
+            : !loc.length && !locYen.length && <p className="trong">{t ? "Không có mã này trong danh sách. Nhập đủ mã để tìm hồ sơ khác." : "Chưa có hồ sơ nào."}</p>}
         </Cuon>
+        {!t && yen.length > 0 && <p className="ondinh"><b>{yen.length} khách ổn định</b>{yen.map((k) => <Link key={k.sme_id} to={`/ho-so/${k.sme_id}/ke-hoach`}>{k.sme_id}</Link>)}</p>}
         <p className="sr-only" role="status">{loc.length + locYen.length} khách</p>
       </section>
     </>
   );
+}
+
+/** Mở lại đúng bước đang làm dở; bản đã duyệt thì mở đúng đầu vào lúc duyệt. */
+function MoHoSo({ k }: { k: ViecHomNayItem }) {
+  const cu = doDang(k.sme_id), i = BUOC.findIndex(([d]) => d === cu?.buoc);
+  if (k.tinh_trang === "da_duyet") return <Link className="nut chinh" viewTransition to={`/ho-so/${k.sme_id}/duyet${thamSo(k.dau_vao ?? {})}`}><Icon n="duyet" />Xem bản đã duyệt</Link>;
+  return i > 0 ? <Link className="nut chinh" viewTransition to={`/ho-so/${k.sme_id}/${cu!.buoc}${cu!.tim}`}><Icon n="toi" />Tiếp tục: {BUOC[i]![1]}</Link>
+    : <Link className="nut chinh" viewTransition to={`/ho-so/${k.sme_id}/ke-hoach${cu?.tim ?? ""}`}><Icon n="ke" />Mở kế hoạch</Link>;
 }
 
 function ViecDong({ k }: { k: ViecHomNayItem }) {
@@ -143,9 +158,9 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
   if (vuong(yMeo)) yMeo = yGoc;
   const vach = `${((HOM_NAY + 0.5) / D) * 100}%`;
   return (
-    <div ref={r} className="bai" role="group" aria-label="Khách theo ngày đến hạn. Đồng xu càng to, thiếu càng nhiều">
+    <div ref={r} className="bai" role="group" aria-label="Khách theo ngày đến hạn trả">
       <div className="nen1" style={{ width: vach }} />
-      <div className="vach1" style={{ left: vach }}><span className="b1">Gọi hôm nay<b className="td">{soNay}</b></span><span className="b2">Theo dõi<b className="td">{K.length - soNay}</b></span></div>
+      <div className="vach1" style={{ left: vach }}><span className="b1">Trong {HOM_NAY} ngày<b className="td">{soNay}</b></span><span className="b2">Sau {HOM_NAY} ngày<b className="td">{K.length - soNay}</b></span></div>
       {K.map((k) => { const p = vt.get(k.sme_id); return p && p.y > 2 ? <i key={k.sme_id} className={`cong${k.con <= HOM_NAY ? " gap" : ""}`} style={{ left: `${vi(k.con) * 100}%`, height: p.y + 6 }} /> : null; })}
       {K.map((k, i) => {
         const p = vt.get(k.sme_id);

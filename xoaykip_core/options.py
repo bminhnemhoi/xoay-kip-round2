@@ -462,28 +462,39 @@ def owner_row() -> dict:
 
 
 def bridge_row(ctx: Ctx, ranked: list[Option], bill: Bill | None) -> dict | None:
-    """Giãn cầu nối: không kênh phủ từ 70% nào về kịp, thì xin giãn ít nhất k ngày để một kênh kịp, rồi vay kênh đó."""
+    """Giãn rồi vay.
+
+    * Không kênh phủ từ 70% nào về kịp: xin giãn ít nhất k ngày để một kênh kịp, rồi vay kênh đó (cầu nối).
+    * Đã có kênh kịp: xin giãn mức mặc định của F4 rồi vay phần còn thiếu, để RM so với hai cách kia. Dòng này có
+      ``chi_de_chon`` = True: ``recommend`` không tự đề xuất, chỉ dùng khi RM chọn. Giãn không giảm nhu cầu, hoặc giãn
+      là đủ và không cần vay nữa, thì không có dòng này."""
     full = [o for o in ranked if o.coverage >= FULL_COVER]
-    if bill is None or not full or any(o.timely for o in full):
+    if bill is None or not full:
         return None
+    optional = any(o.timely for o in full)
     ds, L, say = ctx.ds, ctx.led, ctx.say
     k = "phuong_an.gian_va_vay"
     rows = channel_clocks(ds, ctx.sme_id, ctx.clock, FULL_COVER)
     start = max(1, min((c.days_short for c in rows), default=1))
-    for days in range(start, MAX_BRIDGE_DAYS + 1):
+    for days in (DEFAULT_ASK_DAYS,) if optional else range(start, MAX_BRIDGE_DAYS + 1):
         ov, sh = shift_payable(ds, ctx.sme_id, bill.bill_id, days)
         pos2 = cash_position(ov, ctx.sme_id)
+        if optional and not 0 < pos2.need < ctx.need:
+            return None
         dec = decide(ov, ctx.sme_id, clock=ctx.clock, draw_date=need_date(pos2.balances, pos2.buffer))
         o = dec.choice
         if o is not None and o.timely and o.coverage >= FULL_COVER:
             break
     else:
+        if optional:
+            return None
         L.put(f"{k}.so_ngay_toi_da", MAX_BRIDGE_DAYS, "ngày", "số ngày giãn tối đa đã thử")
         return _not_applicable("gian_va_vay", "gian_va_vay", "Giãn cầu nối rồi vay", say(
             f"Giãn đến {{{k}.so_ngay_toi_da}} ngày vẫn không có kênh vay phủ đủ về kịp"))
     src = Source("accounts_payable", bill.bill_id, "con_lai_vnd, han_thanh_toan")
     ids = {"ma_hoa_don": L.put(f"{k}.ma_hoa_don", bill.bill_id, "", "hóa đơn chính gây thiếu tiền", sources=(src,)),
            "so_ngay_gian": L.put(f"{k}.so_ngay_gian", days, "ngày",
+                                 "câu xin mặc định của F4" if optional else
                                  "số ngày giãn ít nhất để có kênh phủ từ 70% về kịp (thử từ số ngày trễ của F2)"),
            "kenh": L.put(f"{k}.kenh", o.product, "", "kênh hạng 1 sau khi giãn")}
     ids["han_moi"] = L.put(f"{k}.han_moi", sh.new_date.isoformat(), "", "max(hạn hóa đơn, 03/12/2026) + số ngày giãn",
@@ -526,10 +537,13 @@ def bridge_row(ctx: Ctx, ranked: list[Option], bill: Bill | None) -> dict | None
         "han_can_tien": o.deadline, "kip_han": True, "ky_han_ngay": o.tenor, "bat_dau_cham_nhat": latest,
         "tai_san": COLLATERAL.get(p["yeu_cau_tsbd"], p["yeu_cau_tsbd"]),
         "giay_to": _missing_doc_names(ctx), "loi_giu_duoc": kept, "loi_rong": net,
-        "rui_ro": [say(f"Không giãn được {{{k}.so_ngay_gian}} ngày thì khoản vay về trễ; lời hứa chỉ vào kế hoạch khi "
-                       "RM xác nhận")],
-        "dieu_kien": [say(f"Chỉ kịp nếu nhà cung cấp đồng ý dời hóa đơn {{{k}.ma_hoa_don}} thêm ít nhất "
-                          f"{{{k}.so_ngay_gian}} ngày, sang {{{k}.han_moi:ngay}}"),
+        "chi_de_chon": optional,
+        "rui_ro": [say(f"Không giãn được {{{k}.so_ngay_gian}} ngày thì " +
+                       ("phải vay đủ nhu cầu ban đầu" if optional else "khoản vay về trễ") +
+                       "; lời hứa chỉ vào kế hoạch khi RM xác nhận")],
+        "dieu_kien": [say(("Số tiền vay này chỉ đủ" if optional else "Chỉ kịp") +
+                          f" nếu nhà cung cấp đồng ý dời hóa đơn {{{k}.ma_hoa_don}} thêm " +
+                          ("" if optional else "ít nhất ") + f"{{{k}.so_ngay_gian}} ngày, sang {{{k}.han_moi:ngay}}"),
                       "Đủ điều kiện hồ sơ theo tiêu chí sản phẩm, chưa phải kết quả thẩm định"],
         "ma_phep_tinh": ids,
     }

@@ -40,6 +40,7 @@ class DuyetBody(BaseModel):
     plan_hash: str = Field(min_length=1)
     quyet_dinh: Literal["duyet", "tra_lai"]
     ghi_chu: str = ""
+    ly_do_chon: str = Field(default="", max_length=300)
 
 
 def _parse_giay(values: list[str] | None) -> dict[str, int]:
@@ -59,8 +60,9 @@ def _parse_giay(values: list[str] | None) -> dict[str, int]:
     return out
 
 
-def _ke_hoach(sme_id: str, giay: dict[str, int], tinh_huong: str | None) -> tuple[sources.KeHoach, str]:
-    kh = sources.lay_ke_hoach(sme_id, giay, tinh_huong or None)
+def _ke_hoach(sme_id: str, giay: dict[str, int], tinh_huong: str | None,
+              chon: str | None) -> tuple[sources.KeHoach, str]:
+    kh = sources.lay_ke_hoach(sme_id, giay, tinh_huong or None, *([chon] if chon else []))
     return kh, sources.plan_hash_cua(kh)
 
 
@@ -102,34 +104,54 @@ async def ghi_nhan_dong_y(sme_id: str, body: DongYBody):
 @router.post("/ho-so/{sme_id}/duyet")
 async def duyet(sme_id: str, body: DuyetBody,
                 giay: list[str] | None = Query(default=None),
-                tinh_huong: str | None = Query(default=None)):
+                tinh_huong: str | None = Query(default=None),
+                chon: str | None = Query(default=None)):
     """Endpoint 8: RM duyệt hoặc trả lại đúng phiên bản kế hoạch hiện tại.
 
-    Hợp đồng chưa nói cách truyền số ngày giấy và tình huống đang xem, nên nhận cùng tham số
-    ``giay``, ``tinh_huong`` như endpoint 3 để dựng lại đúng ``plan_hash`` hiện tại.
+    Nhận cùng tham số ``giay``, ``tinh_huong``, ``chon`` như endpoint 3 để dựng lại đúng ``plan_hash``
+    hiện tại. RM duyệt cách khác đề xuất của máy thì phải có ``ly_do_chon``.
     """
     await require_case(sme_id)
-    kh, hien_tai = _ke_hoach(sme_id, _parse_giay(giay), tinh_huong)
+    dau_vao = {"giay": _parse_giay(giay), "tinh_huong": tinh_huong or None, "chon": chon or None}
+    kh, hien_tai = _ke_hoach(sme_id, **dau_vao)
     if body.plan_hash != hien_tai:
         raise ApiError(409, "ke_hoach_da_doi",
                        "Kế hoạch đã thay đổi so với bản RM đang xem. Tải lại kế hoạch rồi duyệt lại.")
-    vi_pham = _kiem_chu(body.ghi_chu, kh.ledger, sme_id)
+    khac = bool((kh.data.get("de_xuat") or {}).get("rm_chon_khac"))
+    ly_do = body.ly_do_chon.strip() if khac else ""
+    if khac and body.quyet_dinh == "duyet" and not ly_do:
+        raise ApiError(422, "thieu_ly_do", "Phương án khác đề xuất. Cần ghi lý do trước khi duyệt.",
+                       truong=["ly_do_chon"])
+    vi_pham = _kiem_chu(body.ghi_chu, kh.ledger, sme_id) + _kiem_chu(ly_do, kh.ledger, sme_id)
     if vi_pham:
         raise ApiError(422, "cau_chu_khong_an_toan",
                        "Ghi chú có câu chưa an toàn, cần sửa lại trước khi lưu.", vi_pham=vi_pham)
     st, luc = get_store(), _luc()
     with st.giao_dich():
-        row = st.ghi_ban_duyet(sme_id, hien_tai, body.quyet_dinh, body.ghi_chu, RM_GIA_LAP, luc)
+        row = st.ghi_ban_duyet(sme_id, hien_tai, body.quyet_dinh, body.ghi_chu, RM_GIA_LAP, luc,
+                               dau_vao, ly_do)
         # Nhật ký không chép nguyên văn ghi chú, chỉ ghi có ghi chú hay không.
         st.them_nhat_ky(sme_id, body.quyet_dinh,
-                        {"plan_hash": hien_tai, "co_ghi_chu": bool(body.ghi_chu.strip())}, RM_GIA_LAP, luc)
+                        {"plan_hash": hien_tai, "co_ghi_chu": bool(body.ghi_chu.strip()),
+                         "phuong_an": (kh.data.get("khuyen_nghi") or {}).get("phuong_an"),
+                         "khac_de_xuat": khac}, RM_GIA_LAP, luc)
     return row
+
+
+@router.post("/ho-so/{sme_id}/da-nhan-ncc")
+async def da_nhan_ncc(sme_id: str):
+    """RM đánh dấu đã gửi yêu cầu giãn cho nhà cung cấp. Hệ thống không tự gửi tin, chỉ ghi mốc để theo dõi."""
+    await require_case(sme_id)
+    luc = _luc()
+    get_store().them_nhat_ky(sme_id, "da_nhan_ncc", {}, RM_GIA_LAP, luc)
+    return {"sme_id": sme_id, "luc": luc}
 
 
 @router.get("/ho-so/{sme_id}/ban-cho-khach")
 async def ban_cho_khach(sme_id: str,
                         giay: list[str] | None = Query(default=None),
-                        tinh_huong: str | None = Query(default=None)):
+                        tinh_huong: str | None = Query(default=None),
+                        chon: str | None = Query(default=None)):
     """Endpoint 9: bản tóm tắt cho khách. Chỉ mở khi đã duyệt đúng kế hoạch hiện tại."""
     await require_case(sme_id)
     st = get_store()
@@ -138,7 +160,7 @@ async def ban_cho_khach(sme_id: str,
         raise ApiError(403, "chua_duyet", "Kế hoạch chưa được RM duyệt.")
     if quyet["quyet_dinh"] != "duyet":
         raise ApiError(403, "chua_duyet", "Kế hoạch đã bị trả lại, chưa được duyệt.")
-    kh, hien_tai = _ke_hoach(sme_id, _parse_giay(giay), tinh_huong)
+    kh, hien_tai = _ke_hoach(sme_id, _parse_giay(giay), tinh_huong, chon)
     if quyet["plan_hash"] != hien_tai:
         raise ApiError(403, "chua_duyet",
                        "Kế hoạch đã thay đổi sau lần duyệt gần nhất. Cần duyệt lại trước khi mở bản cho khách.")

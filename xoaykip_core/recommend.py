@@ -124,6 +124,9 @@ def _if_refused(ctx: Ctx, top: dict | None) -> str:
     """``neu_khong``: cách làm khi nhà cung cấp không đồng ý giãn (FR-032, góp ý mentor #22)."""
     if top and top["kip_han"]:
         k = f"phuong_an.{slug(top['ma'])}"
+        if top["ty_le_phu_pct"] >= 100:
+            return ctx.say(f"Nếu nhà cung cấp từ chối: vay {top['ma']} {{{k}.so_tien:trieu}}, tiền về "
+                           f"{{{k}.ngay_tien_ve:ngay}}, kịp hạn")
         return ctx.say(f"Nếu nhà cung cấp từ chối: vay {top['ma']} {{{k}.so_tien:trieu}} về kịp nhưng chỉ phủ "
                        f"{{{k}.ty_le_phu_pct:pct}} nhu cầu; phần còn thiếu cần thu tiền khách hoặc vốn chủ")
     return REFUSED_NOTHING
@@ -198,10 +201,50 @@ def _no_loan(ctx: Ctx, rows: list[dict], g: GateResult, loans: list[dict]) -> di
                 neu_khong=refused)
 
 
+def pick(rows: list[dict]) -> tuple[dict | None, str]:
+    """Cách máy đề xuất và hành động của nó (thứ tự 3 ở đầu file). Không xét cổng F3."""
+    loans = sorted(_rows(rows, "vay"), key=lambda r: r["hang"])
+    top = loans[0] if loans else None
+    combo = next(iter(_rows(rows, "vay_ghep")), None)
+    bridge = next((r for r in _rows(rows, "gian_va_vay") if not r["chi_de_chon"]), None)
+    supplier = next((r for r in _rows(rows, "khong_vay") if r["ma"] == "gian_no"), None)
+    if top and top["kip_han"] and top["ty_le_phu_pct"] >= 100 * FULL_COVER:
+        return top, "vay"
+    if combo and (top is None or combo["ty_le_phu_pct"] > top["ty_le_phu_pct"]):
+        return combo, "vay"
+    if bridge:
+        return bridge, "gian_no"
+    if top and top["kip_han"]:
+        return top, "vay"
+    if supplier:
+        return supplier, "gian_no"
+    return None, "khong_vay"
+
+
+class KhongChonDuoc(ValueError):
+    """RM chọn một cách không dùng được cho hồ sơ này. Nội dung là câu báo cho RM."""
+
+
+def rm_pick(rows: list[dict], g: GateResult | None, ma: str) -> tuple[dict, str]:
+    """Cách RM chọn thay cho đề xuất của máy. Chỉ nhận cách áp dụng được và kịp hạn; cổng F3 đóng thì không nhận khoản
+    vay nào (FR-012)."""
+    row = next((r for r in rows if r["ma"] == ma), None)
+    if row is None or (row["loai"] == "khong_vay" and ma != "gian_no"):
+        raise KhongChonDuoc("Hồ sơ này không có cách đã chọn.")
+    if not row["ap_dung_duoc"]:
+        raise KhongChonDuoc("Cách đã chọn không áp dụng được cho hồ sơ này.")
+    if g is not None and g.advise_against and row["loai"] != "khong_vay":
+        raise KhongChonDuoc("Hồ sơ không nên vay thêm nên không chọn được khoản vay.")
+    if not row["kip_han"]:
+        raise KhongChonDuoc("Tiền về sau hạn trả nên không chọn được cách này.")
+    return row, "gian_no" if row["loai"] in ("khong_vay", "gian_va_vay") else "vay"
+
+
 def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: bool,
-              jit_product: str | None) -> dict:
+              jit_product: str | None, chon: tuple[dict, str] | None = None) -> dict:
     """``rows``: bảng ``phuong_an``. ``has_ceiling``: sổ có ``dam_phan.gia_tran`` (giá trần 30 ngày).
-    ``jit_product``: sản phẩm của ``rut_dung_ngay`` (để nêu tiền tiết kiệm khi rút đúng ngày)."""
+    ``jit_product``: sản phẩm của ``rut_dung_ngay`` (để nêu tiền tiết kiệm khi rút đúng ngày).
+    ``chon``: kết quả ``rm_pick`` khi RM chọn khác đề xuất của máy."""
     L, say = ctx.led, ctx.say
     if ctx.need == 0:
         return _out(hanh_dong="khong_can_lam_gi", ly_do=[say(
@@ -212,20 +255,9 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
         return _no_loan(ctx, rows, g, loans)
 
     top = loans[0] if loans else None
-    combo = next(iter(_rows(rows, "vay_ghep")), None)
-    bridge = next(iter(_rows(rows, "gian_va_vay")), None)
     supplier = next((r for r in _rows(rows, "khong_vay") if r["ma"] == "gian_no"), None)
-    if top and top["kip_han"] and top["ty_le_phu_pct"] >= 100 * FULL_COVER:
-        choice, action = top, "vay"
-    elif combo and (top is None or combo["ty_le_phu_pct"] > top["ty_le_phu_pct"]):
-        choice, action = combo, "vay"
-    elif bridge:
-        choice, action = bridge, "gian_no"
-    elif top and top["kip_han"]:
-        choice, action = top, "vay"
-    elif supplier:
-        choice, action = supplier, "gian_no"
-    else:
+    choice, action = chon or pick(rows)
+    if choice is None:
         alt = _alternatives(ctx, rows)
         return _out(hanh_dong="khong_vay",
                     ly_do=["Không có kênh vay nào đủ điều kiện và về kịp; xem lý do từng sản phẩm bị loại"],
@@ -265,9 +297,13 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
         reasons.append(say(f"Không kênh nào phủ đủ một mình; ghép {choice['ma']} phủ {{{ck}.ty_le_phu_pct:pct}} nhu cầu, "
                            f"tổng chi phí {{{ck}.tong_chi_phi:trieu}}"))
     elif choice["loai"] == "gian_va_vay":
-        reasons.append(say(f"Không kênh vay phủ đủ nào về kịp hạn; giãn {{{ck}.so_ngay_gian}} ngày thì {{{ck}.kenh}} về kịp"))
-        depends = say(f"Nếu nhà cung cấp đồng ý dời hóa đơn {{{ck}.ma_hoa_don}} thêm ít nhất {{{ck}.so_ngay_gian}} ngày, "
-                      f"sang {{{ck}.han_moi:ngay}}, thì vay {{{ck}.kenh}} {{{ck}.so_tien:trieu}} về kịp")
+        optional = choice["chi_de_chon"]
+        reasons.append(say(f"Giãn {{{ck}.so_ngay_gian}} ngày thì chỉ cần vay {{{ck}.kenh}} {{{ck}.so_tien:trieu}} thay vì "
+                           "{nhu_cau_von:trieu}") if optional else
+                       say(f"Không kênh vay phủ đủ nào về kịp hạn; giãn {{{ck}.so_ngay_gian}} ngày thì {{{ck}.kenh}} về kịp"))
+        depends = say(f"Nếu nhà cung cấp đồng ý dời hóa đơn {{{ck}.ma_hoa_don}} thêm " + ("" if optional else "ít nhất ") +
+                      f"{{{ck}.so_ngay_gian}} ngày, sang {{{ck}.han_moi:ngay}}, thì vay {{{ck}.kenh}} {{{ck}.so_tien:trieu}} " +
+                      ("là đủ" if optional else "về kịp"))
         cond.append(depends)
         refused = _if_refused(ctx, top)
         days_needed = choice["so_ngay_gian"]
@@ -277,13 +313,15 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
             ids["nop_ho_so_cham_nhat"] = L.put(f"{k}.nop_ho_so_cham_nhat", latest.isoformat(), "",
                                                "như phương án giãn rồi vay", inputs=(f"{ck}.bat_dau_cham_nhat",))
     else:  # chỉ còn xin giãn
-        reasons.append("Không có kênh vay nào đủ điều kiện và về kịp; xin nhà cung cấp giãn là việc làm được ngay")
+        reasons.append(say(f"Giãn {{{ck}.so_ngay}} ngày giảm nhu cầu vốn {{{ck}.so_tien:trieu}}, không phát sinh lãi vay")
+                       if chon and top and top["kip_han"] else
+                       "Không có kênh vay nào đủ điều kiện và về kịp; xin nhà cung cấp giãn là việc làm được ngay")
         depends = next(iter(choice.get("dieu_kien", [])), None)
         refused = _if_refused(ctx, top)
     if L.get("ho_so.so_giay_thieu").value and choice["loai"] != "khong_vay":
         cond.append(say("Cần bổ sung {ho_so.so_giay_thieu} giấy còn thiếu" +
                         ("; bắt đầu làm hồ sơ chậm nhất ngày {khuyen_nghi.nop_ho_so_cham_nhat:ngay}" if latest else "")))
-    cond += [c for c in choice.get("dieu_kien", []) if c not in cond and not c.startswith("Chỉ kịp nếu")]
+    cond += [c for c in choice.get("dieu_kien", []) if c not in cond and not c.startswith(("Chỉ kịp nếu", "Số tiền vay này"))]
     if choice["loai"] != "khong_vay":
         benefit.append(say(f"Lời giữ được {{{ck}.loi_giu_duoc:trieu}}, trừ chi phí còn lời ròng {{{ck}.loi_rong:trieu}}"))
         if supplier and has_ceiling:

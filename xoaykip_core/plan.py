@@ -30,7 +30,7 @@ from .ledger import Ledger, Source
 from .negotiation import advise, draft_ask, key_bill, record as record_negotiation
 from .options import Ctx, table as option_table, vpbank_nearest
 from .overlay import shift_payable
-from .recommend import recommend
+from .recommend import pick, recommend, rm_pick
 from .reconcile import mismatches
 from .reference import STRUCTURAL_GAP, structural_gap
 
@@ -64,12 +64,16 @@ def _ten_san_pham(p: dict) -> str:
 
 
 def build(ds: Dataset, sme_id: str, clock: Clock = DEFAULT_CLOCK, *, cic_from: int = CIC_FROM,
-          doc_days: dict[str, int] | None = None, promises: Iterable = ()) -> Plan:
+          doc_days: dict[str, int] | None = None, promises: Iterable = (), chon: str | None = None) -> Plan:
     """``cic_from``: tín hiệu CIC của F3 bật từ nhóm nợ này. ``doc_days``: số ngày RM nhập cho từng giấy.
 
     ``promises``: lời hứa giãn nợ **đã được RM xác nhận** (T031), mỗi lời hứa là ``intake.ConfirmedPromise`` hoặc
     dict ``{ma_hoa_don, ngay_gian_them, phu_phi_pct}`` (dạng lưu trong ``app.db``). Lõi dời hóa đơn theo lời hứa rồi
-    tính lại toàn bộ kế hoạch trên dự báo mới; lời hứa chưa xác nhận không bao giờ được đưa vào đây."""
+    tính lại toàn bộ kế hoạch trên dự báo mới; lời hứa chưa xác nhận không bao giờ được đưa vào đây.
+
+    ``chon``: mã cách RM chọn trong ``phuong_an``. ``khuyen_nghi``, giấy tờ và bản cho khách soạn theo cách đó, nên
+    ``plan_hash`` cũng đổi; ``de_xuat`` luôn giữ cách máy đề xuất. Chọn đúng cách máy đề xuất thì như không chọn. Cách
+    không dùng được thì báo ``recommend.KhongChonDuoc``."""
     clock = clock.with_doc_days(doc_days or {})
     led = Ledger(sme_id)
     say = Writer(led)
@@ -106,6 +110,7 @@ def build(ds: Dataset, sme_id: str, clock: Clock = DEFAULT_CLOCK, *, cic_from: i
     if pos.need == 0:
         data["ket_luan"] = "khong_can_von"
         data["phuong_an"], data["vpbank_gan_nhat"], data["chuan_bi_ho_so"], data["co_nen_vay"] = [], None, None, None
+        data["de_xuat"] = {"phuong_an": None, "hanh_dong": "khong_vay", "rm_chon_khac": False}
         data["khuyen_nghi"] = recommend(ctx, [], None, has_ceiling=False, jit_product=None)
         return _finish(ds, sme_id, clock, data, led, say)
 
@@ -135,7 +140,12 @@ def build(ds: Dataset, sme_id: str, clock: Clock = DEFAULT_CLOCK, *, cic_from: i
     data["phuong_an"] = rows
     data["vpbank_gan_nhat"] = vpbank_nearest(ctx, rows, g.advise_against)
     jit = dd.just_in_time.choice.product if dd.just_in_time.borrows else None
-    data["khuyen_nghi"] = recommend(ctx, rows, g, has_ceiling="dam_phan.gia_tran" in led.entries, jit_product=jit)
+    picked, action = (None, "khong_vay") if g.advise_against else pick(rows)
+    mine = rm_pick(rows, g, chon) if chon and chon != (picked or {}).get("ma") else None
+    if g.advise_against:  # chỉ còn xin giãn và việc thay thế: đã nằm sẵn trong khuyến nghị không vay
+        mine = None
+    data["de_xuat"] = {"phuong_an": picked["ma"] if picked else None, "hanh_dong": action, "rm_chon_khac": bool(mine)}
+    data["khuyen_nghi"] = recommend(ctx, rows, g, has_ceiling="dam_phan.gia_tran" in led.entries, jit_product=jit, chon=mine)
     data["chuan_bi_ho_so"] = prepare_dossier(ctx, data["khuyen_nghi"], rows)
     return _finish(ds, sme_id, clock, data, led, say)
 
