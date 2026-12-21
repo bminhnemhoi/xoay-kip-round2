@@ -9,9 +9,9 @@ from __future__ import annotations
 import asyncio
 import math
 import os
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from xoaykip_ai import followup, reader
@@ -22,7 +22,8 @@ from xoaykip_core.negotiation import Bill, OfferAdvice, advise, find_bill
 
 from .deps import get_dataset, require_case
 from .errors import ApiError
-from .routes_review import RM_GIA_LAP, _luc
+from .routes_plan import dung_ke_hoach
+from .routes_review import RM_GIA_LAP, _luc, _parse_giay
 from .store import get_store
 
 router = APIRouter()
@@ -91,16 +92,24 @@ def _save(ds: Dataset, sme_id: str, kq: dict, status: str, nguon: str, advice: d
 
 
 @router.post("/ho-so/{sme_id}/doc-tin")
-async def doc_tin(sme_id: str, body: DocTinBody):
+async def doc_tin(
+    sme_id: str,
+    body: DocTinBody,
+    giay: Annotated[list[str] | None, Query()] = None,
+    tinh_huong: str | None = None,
+) -> dict:
     """Endpoint 5: đọc tin nhà cung cấp."""
     await require_case(sme_id)
-    ds = await get_dataset()
+    plan = dung_ke_hoach(sme_id, _parse_giay(giay), tinh_huong or None)
+    ds = plan.view
     _bill(ds, sme_id, body.ma_hoa_don)
     try:  # gọi mô hình ở luồng khác để một lần chờ mạng không treo cả máy chủ
         payload = await asyncio.to_thread(reader.read, ds, sme_id, body.tin_nhan, body.ma_hoa_don)
     except reader.ReaderUnavailable as e:  # không đưa nội dung lỗi ra ngoài
         raise ApiError(503, "ai_khong_san_sang", "Bộ đọc AI chưa đọc được tin. Nhập tay kết quả.") from e
-    result = intake.read_reply(ds, sme_id, body.tin_nhan, payload)
+    result = intake.read_reply(
+        ds, sme_id, body.tin_nhan, payload, clock=plan.clock_used
+    )
     errors, status = list(result.errors), result.status
     try:
         kq = KetQua.model_validate(payload).model_dump()
@@ -119,10 +128,16 @@ async def doc_tin(sme_id: str, body: DocTinBody):
 
 
 @router.post("/ho-so/{sme_id}/loi-hua")
-async def nhap_tay(sme_id: str, body: KetQua):
+async def nhap_tay(
+    sme_id: str,
+    body: KetQua,
+    giay: Annotated[list[str] | None, Query()] = None,
+    tinh_huong: str | None = None,
+) -> dict:
     """Endpoint 6: RM nhập tay, dùng khi AI không đọc được hoặc đã hỏi nhà cung cấp qua điện thoại."""
     await require_case(sme_id)
-    ds = await get_dataset()
+    plan = dung_ke_hoach(sme_id, _parse_giay(giay), tinh_huong or None)
+    ds = plan.view
     bill = _bill(ds, sme_id, body.ma_hoa_don)
     agrees = body.loai_tra_loi.startswith("dong_y")
     if agrees != bool(body.ngay_gian_them):
@@ -131,7 +146,16 @@ async def nhap_tay(sme_id: str, body: KetQua):
     status = "cho_rm_xac_nhan" if body.loai_tra_loi != "hoi_lai" and body.do_chac == "chac" else "hoi_lai"
     advice = None
     if agrees and status == "cho_rm_xac_nhan":
-        advice = _advice(advise(ds, sme_id, body.ngay_gian_them, body.phu_phi_pct or 0.0, bill=bill))
+        advice = _advice(
+            advise(
+                ds,
+                sme_id,
+                body.ngay_gian_them,
+                body.phu_phi_pct or 0.0,
+                bill=bill,
+                clock=plan.clock_used,
+            )
+        )
     return _save(ds, sme_id, body.model_dump(), status, "nhap_tay", advice, None, [])
 
 
