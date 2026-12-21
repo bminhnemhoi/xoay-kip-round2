@@ -39,11 +39,14 @@ export function Today() {
     yen: (data?.khach ?? []).filter((k) => !k.han),
   }), [data]);
   const nhom = Object.fromEntries(NHOM.map(([m]) => [m, K.filter((k) => nhomCua(k) === m)])) as Record<Nhom, Khach[]>;
-  const xem = K.find((k) => k.sme_id === chon) ?? nhom.can_goi[0] ?? nhom.cho_duyet[0] ?? K[0];
+  const t = tu.trim().toLowerCase(), hop = (k: ViecHomNayItem) => k.sme_id.toLowerCase().includes(t), khop = K.filter(hop);
+  // Đang tìm thì thẻ khách chỉ lấy trong kết quả tìm.
+  const xem = t ? khop.find((k) => k.sme_id === chon) ?? khop[0] : K.find((k) => k.sme_id === chon) ?? nhom.can_goi[0] ?? nhom.cho_duyet[0] ?? K[0];
   const tab = tabChon ?? (xem ? nhomCua(xem) : "can_goi"), viec = xem && viecNgan(xem);
-  const t = tu.trim().toLowerCase(), hop = (k: ViecHomNayItem) => k.sme_id.toLowerCase().includes(t);
-  const loc = t ? K.filter(hop) : nhom[tab], locYen = t ? yen.filter(hop) : [];
+  const loc = t ? khop : nhom[tab], locYen = t ? yen.filter(hop) : [];
   const maLa = /^sme\d{3,}$/.test(t) && !loc.some((k) => k.sme_id.toLowerCase() === t) && !locYen.some((k) => k.sme_id.toLowerCase() === t) ? t.toUpperCase() : "";
+  // Cùng một đích cho thẻ khách và phím Enter.
+  const maMo = maLa || xem?.sme_id || locYen[0]?.sme_id || "";
 
   const chonKhach = (m: string, bong?: HTMLElement) => {
     const k = K.find((x) => x.sme_id === m)!;
@@ -82,9 +85,9 @@ export function Today() {
           <div className="tab" role="group" aria-label="Tình trạng hồ sơ">
             {NHOM.map(([m, n, gon]) => <button type="button" key={m} aria-pressed={!t && tab === m} onClick={() => { datTab(m); datTu(""); }}><span className="day">{n}</span><span className="gon1">{gon}</span><b className="td">{nhom[m].length}</b></button>)}
           </div>
-          <form className="tim" role="search" onSubmit={(e) => { e.preventDefault(); const m = maLa || loc[0]?.sme_id || locYen[0]?.sme_id; if (t && m) void nav(`/ho-so/${m}/ke-hoach`); }}>
+          <form className="tim" role="search" onSubmit={(e) => { e.preventDefault(); if (t && maMo) void nav(`/ho-so/${maMo}/ke-hoach`); }}>
             <Icon n="kinh" /><label className="sr-only" htmlFor="tim">Tìm mã khách</label>
-            <input id="tim" type="search" autoComplete="off" placeholder="Mã khách, ví dụ SME0144" value={tu} onChange={(e) => datTu(e.target.value)} />
+            <input id="tim" type="search" autoComplete="off" placeholder="Mã khách, ví dụ SME0144" value={tu} onChange={(e) => { datChon(""); datTu(e.target.value); }} />
           </form>
         </div>
         <Cuon key={t ? "tim" : tab} nhan="Danh sách khách" className="ds">
