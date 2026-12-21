@@ -10,9 +10,15 @@ import { useDanhSach } from "../../lib/tai";
 
 type Khach = ViecHomNayItem & { han: string; con: number };
 type Nhom = "nay" | "sau" | "on";
-const hinhViec = (v: string): TenIcon => /giãn/i.test(v) ? "gian" : /giấy/i.test(v) ? "giay" : /hồ sơ|vay/i.test(v) ? "vay" : "goi";
-/** Danh sách đã có mã khách, nên bỏ đoạn "Gọi ai:" ở đầu việc; thẻ lớn bên trên vẫn ghi đủ. */
-const gon = (v: string) => hoa(v.replace(/^Gọi [^:]{1,60}: /, ""));
+/** API trả việc cần làm bằng câu dài; màn này chỉ cần nhãn ngắn: làm gì, trước ngày nào, còn thiếu gì. */
+function viecNgan({ viec_can_lam: v, ly_do_uu_tien: l }: ViecHomNayItem): { n: TenIcon; ten: string; phu: string } {
+  const giay = `${v} ${l ?? ""}`.match(/thiếu (\d+) giấy/)?.[1], nop = `${v} ${l ?? ""}`.match(/chậm nhất (\d\d\/\d\d)/)?.[1];
+  const phu = [nop && `muộn nhất ${nop}`, giay && `thiếu ${giay} giấy`].filter(Boolean).join(", ");
+  if (/không nên vay/i.test(v)) return { n: "canh", ten: "Không nên vay", phu: "" };
+  if (/xin (?:nhà cung cấp )?(?:giãn|dời)/i.test(v)) { const d = v.match(/ít nhất (\d+) ngày/)?.[1]; return { n: "gian", ten: d ? `Xin giãn từ ${d} ngày` : "Xin giãn hạn trả", phu }; }
+  if (/hồ sơ/i.test(v)) { const noi = v.match(/hồ sơ vay ([^.;,(]+)/)?.[1]?.trim(); return { n: "vay", ten: `Làm hồ sơ vay${noi ? ` ${noi}` : ""}`, phu }; }
+  return { n: "goi", ten: /^Gọi khách/.test(v) ? "Gọi khách" : hoa(v), phu };
+}
 const THU = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 
 export function Today() {
@@ -26,6 +32,7 @@ export function Today() {
   }), [data]);
   const nhom = { nay: K.filter((k) => k.con <= HOM_NAY), sau: K.filter((k) => k.con > HOM_NAY) };
   const xem = K.find((k) => k.sme_id === chon) ?? K[0];
+  const viec = xem && viecNgan(xem);
   const t = tu.trim().toLowerCase(), hop = (k: ViecHomNayItem) => k.sme_id.toLowerCase().includes(t);
   const loc = t ? K.filter(hop) : tab === "on" ? [] : nhom[tab], locYen = t ? yen.filter(hop) : tab === "on" ? yen : [];
   const maLa = /^sme\d{3,}$/.test(t) && !loc.some((k) => k.sme_id.toLowerCase() === t) && !locYen.some((k) => k.sme_id.toLowerCase() === t) ? t.toUpperCase() : "";
@@ -54,9 +61,9 @@ export function Today() {
         <div className="trai">
           <h1 className="td vao">{nhom.nay.length ? `${nhom.nay.length} khách cần gọi hôm nay` : "Hôm nay không ai cần gọi gấp"}</h1>
           {xem && <section ref={the} className="goi o vao" style={tt(1)} aria-live="polite">
-            <div className="ai"><Vong d={xem.con} /><div><h2 className="td">{xem === K[0] ? "Gọi trước: " : ""}{xem.sme_id}</h2><p>{xem.ly_do_uu_tien ?? `Còn ${xem.con} ngày tới hạn trả`}</p></div></div>
+            <div className="ai"><Vong d={xem.con} /><div><h2 className="td">{xem.sme_id}</h2><p>Còn {xem.con} ngày</p></div></div>
             <dl className="o2"><div><dt>Đang thiếu</dt><dd className="td">{so(xem.so_tien_thieu)} triệu</dd></div><div><dt>Hạn trả</dt><dd className="td">{ngay(xem.han)}</dd></div></dl>
-            <p className="viec"><Icon n={hinhViec(xem.viec_can_lam)} /><span>{xem.viec_can_lam}</span></p>
+            <p className="viec"><Icon n={viec!.n} /><span>{viec!.ten}{viec!.phu && <small>{hoa(viec!.phu)}</small>}</span></p>
             <Link className="nut chinh" viewTransition to={`/ho-so/${xem.sme_id}/ke-hoach`}><Icon n="ke" />Mở kế hoạch</Link>
           </section>}
         </div>
@@ -77,7 +84,7 @@ export function Today() {
           {loc.length > 0 && <div className="luoi">{loc.map((k) => (
             <button type="button" className="k" key={k.sme_id} data-m={k.sme_id} aria-current={k === xem ? "true" : undefined} onClick={() => chonKhach(k.sme_id)}>
               <Vong d={k.con} gap={k.con <= HOM_NAY} /><span className="m">{k.sme_id}</span><span className="t td">{so(k.so_tien_thieu)} tr</span>
-              <span className="v"><Icon n={hinhViec(k.viec_can_lam)} /><span>{gon(k.viec_can_lam)}</span></span><span className="h">hạn {ngay(k.han)}</span>
+              <ViecDong k={k} /><span className="h">hạn {ngay(k.han)}</span>
             </button>))}</div>}
           {locYen.length > 0 && <div className="yen">{locYen.map((k) => <Link className="the xanh" key={k.sme_id} to={`/ho-so/${k.sme_id}/ke-hoach`}>{k.sme_id}</Link>)}</div>}
           {maLa ? <p className="trong">{maLa} ngoài danh sách của bạn. <Link to={`/ho-so/${maLa}/ke-hoach`}>Mở hồ sơ {maLa}</Link></p>
@@ -87,6 +94,11 @@ export function Today() {
       </section>
     </>
   );
+}
+
+function ViecDong({ k }: { k: ViecHomNayItem }) {
+  const v = viecNgan(k);
+  return <span className="v"><Icon n={v.n} /><span>{v.ten}{v.phu && `, ${v.phu}`}</span></span>;
 }
 
 /** Độ dày cạnh xu. */
@@ -132,7 +144,6 @@ function Bong({ K, bat, chon, soNay, onChon }: { K: Khach[]; bat: string; chon?:
   const vach = `${((HOM_NAY + 0.5) / D) * 100}%`;
   return (
     <div ref={r} className="bai" role="group" aria-label="Khách theo ngày đến hạn. Đồng xu càng to, thiếu càng nhiều">
-      <p className="chuxu" aria-hidden="true">Xu càng to, thiếu càng nhiều (triệu đồng)</p>
       <div className="nen1" style={{ width: vach }} />
       <div className="vach1" style={{ left: vach }}><span className="b1">Gọi hôm nay<b className="td">{soNay}</b></span><span className="b2">Theo dõi<b className="td">{K.length - soNay}</b></span></div>
       {K.map((k) => { const p = vt.get(k.sme_id); return p && p.y > 2 ? <i key={k.sme_id} className={`cong${k.con <= HOM_NAY ? " gap" : ""}`} style={{ left: `${vi(k.con) * 100}%`, height: p.y + 6 }} /> : null; })}

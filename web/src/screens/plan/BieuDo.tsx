@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import { tt } from "../../components/chung";
-import { cong, ngay } from "../../lib/dinh-dang";
+import { cong, hoa, ngay } from "../../lib/dinh-dang";
 import { itDong } from "../../lib/hat";
 
 export interface BieuDoApi { han: (d: number) => void }
@@ -110,20 +110,44 @@ export function BieuDo(p: Props) {
     lay(); cur = [...tgt]; toc = cur.map(() => 0); ve(); if (!it) di();
     const o = new ResizeObserver(ve); o.observe(D);
 
-    const doc = D.querySelector<HTMLElement>(".doc")!;
+    // Khung chú thích đuổi theo tuần đang chỉ bằng lò xo, nghiêng theo đà rồi đứng lại.
+    const doc = D.querySelector<HTMLElement>(".doc")!, the = doc.firstElementChild as HTMLElement, chu = doc.querySelectorAll("b,small");
+    const lx = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, chay: 0, tc: 0 }; let tuan = -1;
+    const datDoc = () => { doc.style.transform = `translate(${lx.x}px,${lx.y}px)`; the.style.rotate = `${Math.max(-9, Math.min(9, lx.vx * 0.012))}deg`; };
+    const nhay = (t: number) => {
+      const dt = Math.max(0, Math.min(0.024, (t - lx.tc) / 1000)) / 2; lx.tc = t;
+      for (let l = 0; l < 2; l++) { lx.vx += ((lx.tx - lx.x) * 520 - lx.vx * 27) * dt; lx.vy += ((lx.ty - lx.y) * 520 - lx.vy * 27) * dt; lx.x += lx.vx * dt; lx.y += lx.vy * dt; }
+      const xong = Math.abs(lx.tx - lx.x) + Math.abs(lx.ty - lx.y) < 0.4 && Math.abs(lx.vx) + Math.abs(lx.vy) < 6;
+      if (xong) Object.assign(lx, { x: lx.tx, y: lx.ty, vx: 0, vy: 0 });
+      datDoc(); lx.chay = xong ? 0 : requestAnimationFrame(nhay);
+    };
+    /** Nhãn nào vướng khung chú thích thì nhường chỗ, nhãn khác giữ nguyên. */
+    const nhuong = (rong: number, cao: number) => {
+      const b = D.getBoundingClientRect(), x0 = b.left + lx.tx - rong / 2 - 6, y0 = b.top + lx.ty - 6;
+      for (const e of D.querySelectorAll<HTMLElement>(".nhan")) { const r = e.firstElementChild!.getBoundingClientRect(); e.classList.toggle("an", r.right > x0 && r.left < x0 + rong + 12 && r.bottom > y0 && r.top < y0 + cao + 16); }
+    };
     const re = (e: PointerEvent) => {
       const b = D.getBoundingClientRect(), { sau: s, goc: g, bat: t, soTuan: st } = moi.current;
-      const i = Math.max(0, Math.min(st - 1, Math.round((e.clientX - b.left - X(0)) / (X(7) - X(0))))), x = X(i * 7), y = Y(s[i]!);
-      doc.firstElementChild!.textContent = `${ngay(cong(t, i * 7))}: ${noiSo(s[i]!)}`;
-      doc.lastElementChild!.textContent = Math.abs(s[i]! - g[i]!) > 1 ? `Không làm gì: ${noiSo(g[i]!)}` : "";
-      D.classList.add("ro");
-      doc.style.transform = `translate(${Math.max(100, Math.min(b.width - 100, x))}px,${y > 74 ? y - doc.offsetHeight - 16 : y + 18}px)`;
-      cham.forEach((c, j) => { c.style.r = j === i ? "10px" : ""; });
+      const i = Math.max(0, Math.min(st - 1, Math.round((e.clientX - b.left - X(0)) / (X(7) - X(0)))));
+      if (i === tuan) return;
+      const moiVao = tuan < 0; tuan = i;
+      chu[0]!.textContent = `Tuần ${ngay(cong(t, i * 7))}`;
+      chu[1]!.textContent = hoa(noiSo(s[i]!));
+      chu[2]!.textContent = Math.abs(s[i]! - g[i]!) > 1 ? `Không làm gì: ${noiSo(g[i]!)}` : "";
+      const rong = the.offsetWidth, cao = the.offsetHeight, x = Math.max(rong / 2, Math.min(b.width - rong / 2, X(i * 7)));
+      // Tránh cả đoạn đường nằm dưới khung, không chỉ riêng chấm đang chỉ.
+      const tai = (px: number) => { const u = Math.max(0, Math.min(st - 1, (px - X(0)) / (X(7) - X(0)))), l = Math.floor(u); return Y(s[l]! + ((s[l + 1] ?? s[l]!) - s[l]!) * (u - l)); };
+      const quanh = [tai(x - rong / 2), Y(s[i]!), tai(x + rong / 2)], tren = Math.min(...quanh) - cao - 18;
+      lx.tx = x; lx.ty = tren >= 0 ? tren : Math.min(b.height - cao, Math.max(...quanh) + 18);
+      D.classList.add("ro"); nhuong(rong, cao);
+      if (moiVao || it) { Object.assign(lx, { x: lx.tx, y: lx.ty, vx: 0, vy: 0 }); datDoc(); }
+      else if (!lx.chay) { lx.tc = performance.now(); lx.chay = requestAnimationFrame(nhay); }
+      cham.forEach((c, j) => { c.style.r = j === i ? "11px" : ""; });
     };
-    const roi = () => { D.classList.remove("ro"); cham.forEach((c) => { c.style.r = ""; }); };
+    const roi = () => { tuan = -1; D.classList.remove("ro"); D.querySelectorAll(".nhan.an").forEach((e) => e.classList.remove("an")); cham.forEach((c) => { c.style.r = ""; }); };
     D.addEventListener("pointermove", re); D.addEventListener("pointerdown", re); D.addEventListener("pointerleave", roi);
     S.style.opacity = "1";
-    return () => { cancelAnimationFrame(chay); o.disconnect(); may.current = null; D.removeEventListener("pointermove", re); D.removeEventListener("pointerdown", re); D.removeEventListener("pointerleave", roi); };
+    return () => { cancelAnimationFrame(chay); cancelAnimationFrame(lx.chay); o.disconnect(); may.current = null; D.removeEventListener("pointermove", re); D.removeEventListener("pointerdown", re); D.removeEventListener("pointerleave", roi); };
   }, [N]);
   useEffect(() => { moi.current = p; may.current?.dich(); }, [goc, sau, soTuan, bat]);
 
@@ -156,7 +180,7 @@ export function BieuDo(p: Props) {
       {c.het > 0 && <div className="nhan n-het" style={tt(2)}><span>Hết thiếu<small>{ngay(cong(bat, c.het * 7))}</small></span></div>}
       {khoan && <div className="nhan n-tra" style={tt(0)}><span>Trả {khoan.ten}<small>{ngay(cong(bat, han))}, {khoan.tien}</small></span></div>}
       <div className={`nhan n-thap${thap < 0 ? "" : " tot"}`} style={tt(1)}><span>{thap < 0 ? `−${tr(-thap)}` : `Thấp nhất ${tr(thap)}`} triệu</span></div>
-      <div className="doc" aria-hidden="true"><span><b /><small /></span></div>
+      <div className="doc" aria-hidden="true"><span><small /><b className="td" /><small /></span></div>
     </div>
   );
 }
