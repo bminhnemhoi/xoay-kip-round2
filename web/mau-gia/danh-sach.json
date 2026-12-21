@@ -32,6 +32,12 @@
    "viec_can_lam": "Gọi khách: thiếu 640 triệu; kiểm tra hạn nộp hồ sơ."
   },
   {
+   "sme_id": "SME1091",
+   "han": "2026-12-18",
+   "so_tien_thieu": 3158000000,
+   "viec_can_lam": "Gọi khách: thiếu 3.158 triệu cho hóa đơn 3.400 triệu đến hạn 18/12; nộp hồ sơ vay VPBank."
+  },
+  {
    "sme_id": "SME0009",
    "han": "2026-12-25",
    "so_tien_thieu": 4960000000,

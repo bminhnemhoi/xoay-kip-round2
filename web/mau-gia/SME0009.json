@@ -545,7 +545,7 @@
    }
   },
   "tin_xin_gian": {
-   "van_ban": "Chào anh/chị NCC 01, về hóa đơn AP-SME0009-0037 trị giá 5.780 triệu, bên em xin dời ngày thanh toán sang 24/01/2027 (30 ngày), không phụ thu.Khoản 3.900 triệu của [KHACH_HANG_1] dự kiến về ngày 22/01/2027, bên em dùng khoản này để thanh toán. Bên em trân trọng hợp tác lâu dài và sẽ báo ngay nếu tiền về sớm hơn.",
+   "van_ban": "Chào anh/chị NCC 01, về hóa đơn AP-SME0009-0037 trị giá 5.780 triệu, bên em xin dời ngày thanh toán sang 24/01/2027 (30 ngày), không phụ thu. Khoản 3.900 triệu của [KHACH_HANG_1] dự kiến về ngày 22/01/2027, bên em dùng khoản này để thanh toán. Bên em trân trọng hợp tác lâu dài và sẽ báo ngay nếu tiền về sớm hơn.",
    "hop_le": true,
    "vi_pham": [],
    "ma_phep_tinh": [
@@ -779,5 +779,5 @@
   "cau_hoi": "Lịch trả gốc các khoản vay hiện tại là ngày nào, mỗi lần bao nhiêu?"
  },
  "canh_bao_lech": [],
- "plan_hash": "ea4ebf3fd6db2e312a4301046b5db88dafbdf63d6dce1031675511266af5f309"
+ "plan_hash": "aeb72d95b15ee499847b24f29149fc88316fd4e51885a1a44aaf0cf2334f41cd"
 }

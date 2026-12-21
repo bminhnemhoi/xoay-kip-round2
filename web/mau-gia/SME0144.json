@@ -511,7 +511,7 @@
    }
   },
   "tin_xin_gian": {
-   "van_ban": "Chào anh/chị NCC 03, về hóa đơn AP-SME0144-0035 trị giá 2.400 triệu, bên em xin dời ngày thanh toán sang 10/01/2027 (30 ngày), không phụ thu.Bên em trân trọng hợp tác lâu dài và sẽ báo ngay nếu tiền về sớm hơn.",
+   "van_ban": "Chào anh/chị NCC 03, về hóa đơn AP-SME0144-0035 trị giá 2.400 triệu, bên em xin dời ngày thanh toán sang 10/01/2027 (30 ngày), không phụ thu. Bên em trân trọng hợp tác lâu dài và sẽ báo ngay nếu tiền về sớm hơn.",
    "hop_le": true,
    "vi_pham": [],
    "ma_phep_tinh": [
@@ -707,5 +707,5 @@
   "cau_hoi": "Khoản vay 480 triệu hiện trả gốc vào ngày nào, mỗi kỳ bao nhiêu?"
  },
  "canh_bao_lech": [],
- "plan_hash": "1a4d49c3d8c3270ab046907a4c6a78edb1fc6a0303dd8a36a08e5b69579b05a9"
+ "plan_hash": "3acd05fd65562903f7be7043e9a14066cee5587cb910bd3e2b3ed4e420e8c5d7"
 }

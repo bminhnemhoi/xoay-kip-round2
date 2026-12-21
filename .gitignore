@@ -11,5 +11,7 @@ __pycache__/
 web/.fixtures/
 web/node_modules/
 web/dist/
+web/dist-app/
+web/dist-mau/
 var/
 .venv/

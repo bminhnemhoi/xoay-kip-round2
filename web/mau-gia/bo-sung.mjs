@@ -174,7 +174,7 @@ const VIEC = {
   SME0517: ["Nộp hồ sơ vay", "Hạn gần nhất, chỉ còn 5 ngày"], SME0144: ["Xin giãn nợ", "Chưa khoản vay nào kịp hạn"],
   SME0312: ["Nộp hồ sơ vay", "Thiếu nhiều nhất trong tuần"], SME0007: ["Xin giãn nợ", "Không nên vay, phải gọi nhà cung cấp"],
   SME0826: ["Xem hạn nộp hồ sơ", "Còn kịp nếu nộp trong tuần"], SME0009: ["Xin giấy còn thiếu", "Thiếu 2 giấy, nộp trễ nhất 18/12"],
-  SME0975: ["Hỏi lịch trả nợ cũ", "Chưa rõ ngày trả gốc"],
+  SME1091: ["Nộp hồ sơ vay", "Chỉ xét sản phẩm VPBank"], SME0975: ["Hỏi lịch trả nợ cũ", "Chưa rõ ngày trả gốc"],
 };
 export const danhSachMau = (ds) => ({ ...ds, khach: ds.khach.map((k) => ({
   ...k, viec_can_lam: VIEC[k.sme_id]?.[0] ?? "Không cần làm gì", ly_do_uu_tien: VIEC[k.sme_id]?.[1] ?? null })) });

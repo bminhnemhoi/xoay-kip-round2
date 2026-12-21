@@ -4,7 +4,7 @@ import type {
   LoiApi, LoiHuaResult, NhatKyItem, NhapLoiHuaBody, PhepTinh, ViecHomNay,
 } from "./types";
 
-const GOC = "/api";
+const GOC = __XOAY_KIP_API__;
 
 export class ApiError extends Error {
   readonly ma: string;
@@ -33,7 +33,7 @@ async function goi<T>(duong: string, init?: RequestInit): Promise<T> {
       headers: { Accept: "application/json", ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers },
     });
   } catch {
-    throw new ApiError(0, { ma: "loi_mang", thong_bao: "Không kết nối được máy chủ. Kiểm tra máy chủ đã chạy chưa." });
+    throw new ApiError(0, { ma: "loi_mang", thong_bao: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại." });
   }
   const text = await res.text();
   let data: unknown = null;

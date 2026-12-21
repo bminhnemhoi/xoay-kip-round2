@@ -1,4 +1,4 @@
-// Hồ sơ giả cho 4 mã demo + danh mục 10 khách. Số tự bịa, KHÔNG phải dataset BTC.
+// Hồ sơ giả cho 4 mã demo + danh mục 11 khách. Số tự bịa, KHÔNG phải dataset BTC.
 import { M, money } from "./lib.mjs";
 
 const trieuList = (arr) => arr.map((x) => (Number.isInteger(x) ? money(x) : Math.round(x * M)));
@@ -9,6 +9,7 @@ export const KHACH = [
   { sme_id: "SME0312", han: "2026-12-11", so_tien_thieu: 1_450_000_000, viec_can_lam: "Gọi khách: thiếu 1.450 triệu cho hóa đơn đến hạn 11/12." },
   { sme_id: "SME0007", han: "2026-12-15", so_tien_thieu: 1_240_000_000, viec_can_lam: "Gọi khách: không nên vay (lỗ cơ cấu); xin giãn hóa đơn 1.150 triệu và thu hồi công nợ." },
   { sme_id: "SME0826", han: "2026-12-18", so_tien_thieu: 640_000_000, viec_can_lam: "Gọi khách: thiếu 640 triệu; kiểm tra hạn nộp hồ sơ." },
+  { sme_id: "SME1091", han: "2026-12-18", so_tien_thieu: 3_158_000_000, viec_can_lam: "Gọi khách: thiếu 3.158 triệu cho hóa đơn 3.400 triệu đến hạn 18/12; nộp hồ sơ vay VPBank." },
   { sme_id: "SME0009", han: "2026-12-25", so_tien_thieu: 4_960_000_000, viec_can_lam: "Gọi khách: thiếu 4.960 triệu cho hóa đơn 5.780 triệu đến hạn 25/12; nộp hồ sơ chậm nhất 18/12." },
   { sme_id: "SME0975", han: "2027-01-05", so_tien_thieu: 310_000_000, viec_can_lam: "Gọi khách: thiếu 310 triệu cho hóa đơn đến hạn 05/01; hỏi lịch trả nợ cũ." },
   { sme_id: "SME0458", han: null, so_tien_thieu: 0, viec_can_lam: "Không cần làm gì: dòng tiền không xuống dưới mức an toàn trong 26 tuần." },

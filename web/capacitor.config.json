@@ -1,0 +1,18 @@
+{
+  "appId": "vn.xoaykip.rm",
+  "appName": "Xoay Kịp",
+  "webDir": "dist-app",
+  "backgroundColor": "#123023",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_nhac",
+      "iconColor": "#2F7D55"
+    },
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

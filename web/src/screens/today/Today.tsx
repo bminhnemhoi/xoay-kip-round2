@@ -9,6 +9,7 @@ import { Icon, type TenIcon } from "../../components/Icon";
 import { cach, cong, hoa, HOM_NAY, ngay, so } from "../../lib/dinh-dang";
 import { doDang } from "../../lib/do-dang";
 import { itDong, MAU, nay, no } from "../../lib/hat";
+import { LA_APP, nhacSangMai } from "../../lib/may";
 import { useDanhSach } from "../../lib/tai";
 
 type Khach = ViecHomNayItem & { han: string; con: number };
@@ -68,7 +69,7 @@ export function Today() {
         <div className="trai">
           <h1 className="td vao">{nhom.can_goi.length ? `${nhom.can_goi.length} khách cần gọi` : "Không còn khách cần gọi"}</h1>
           {xem && <section ref={the} className="goi o vao" style={tt(1)} aria-live="polite">
-            <div className="ai"><Vong d={xem.con} gap={xem.con <= HOM_NAY} /><div><h2 className="td">{xem.sme_id}</h2><p>Còn {xem.con} ngày tới hạn trả</p></div></div>
+            <div className="ai"><Vong d={xem.con} gap={xem.con <= HOM_NAY} /><div><h2 className="td">{xem.sme_id}</h2><p>Còn {xem.con} ngày tới hạn trả</p></div>{LA_APP && <Nhac key={`n${xem.sme_id}`} id={xem.sme_id} viec={[viec!.ten, viec!.phu].filter(Boolean).join(", ")} />}</div>
             <dl className="o2"><div><dt>Đang thiếu</dt><dd className="td">{so(xem.so_tien_thieu)} triệu</dd></div><div><dt>Hạn trả</dt><dd className="td">{ngay(xem.han)}</dd></div></dl>
             <p className="viec"><Icon n={viec!.n} /><span>{viec!.ten}{viec!.phu && <small>{hoa(viec!.phu)}</small>}</span></p>
             {xem.dong_y === false ? <DongY key={xem.sme_id} id={xem.sme_id} xong={() => nav(`/ho-so/${xem.sme_id}/ke-hoach`, { viewTransition: true })} /> : <MoHoSo k={xem} />}
@@ -101,6 +102,12 @@ export function Today() {
       </section>
     </>
   );
+}
+
+/** Chỉ có trong app: nhắc việc của khách này lúc 8:00 sáng mai. */
+function Nhac({ id, viec }: { id: string; viec: string }) {
+  const [s, dat] = useState("");
+  return <button type="button" className="nut nhac" onClick={() => void nhacSangMai(id, viec).then((ok) => dat(ok ? "Đã đặt 8:00" : "Chưa có quyền"), () => dat("Chưa đặt được"))}><Icon n={s.startsWith("Đã") ? "duyet" : "chuong"} /><span aria-live="polite">{s || "Nhắc mai"}</span></button>;
 }
 
 /** Mở lại đúng bước đang làm dở; bản đã duyệt thì mở đúng đầu vào lúc duyệt. */

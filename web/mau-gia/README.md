@@ -30,7 +30,7 @@
 ## Tệp
 
 - `SME0009.json`, `SME1091.json`, `SME0007.json`, `SME0144.json` — kế hoạch theo `contracts/api.md`.
-- `danh-sach.json` — 10 khách cho `GET /viec-hom-nay`, xếp theo hạn, không có nhóm nợ CIC.
+- `danh-sach.json` — 11 khách cho `GET /viec-hom-nay`, xếp theo hạn, không có nhóm nợ CIC. API mẫu chỉ trả 4 khách có tệp hồ sơ, để khách nào cũng mở được.
 - `phep-tinh.json` — sổ phép tính theo hồ sơ cho `GET /ho-so/{sme_id}/phep-tinh/{ma}`.
 - `doc-tin.json` — kết quả đọc tin mẫu theo hồ sơ.
 - `nhat-ky.json` — nhật ký ban đầu (một dòng mở hồ sơ).

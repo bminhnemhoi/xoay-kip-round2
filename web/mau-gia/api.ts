@@ -45,8 +45,9 @@ export function taoApiMau() {
   /** Danh sách kèm tình trạng hồ sơ. */
   const danhSach = async () => {
     const ds = (await nap("bo-sung.mjs")).danhSachMau(docJson("danh-sach.json"));
+    // Chỉ liệt kê khách có hồ sơ mẫu, để bấm khách nào cũng mở được kế hoạch.
+    ds.khach = ds.khach.filter((k: any) => existsSync(resolve(MAU, `${k.sme_id}.json`)));
     for (const k of ds.khach) {
-      if (!existsSync(resolve(MAU, `${k.sme_id}.json`))) { k.tinh_trang = k.han ? "can_goi" : "on_dinh"; continue; }
       const st = state(k.sme_id), d = st.duyet.at(-1), viec = st.nhatKy.map((x) => x.hanh_dong);
       const gui = viec.lastIndexOf("da_nhan_ncc"), xong = viec.lastIndexOf("xac_nhan_loi_hua");
       const con = d?.quyet_dinh === "duyet" && (await dungKeHoach(k.sme_id, d.dau_vao)).plan_hash === d.plan_hash;

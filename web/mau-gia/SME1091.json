@@ -518,7 +518,7 @@
    }
   },
   "tin_xin_gian": {
-   "van_ban": "Chào anh/chị NCC 02, về hóa đơn AP-SME1091-0018 trị giá 3.400 triệu, bên em xin dời ngày thanh toán sang 17/01/2027 (30 ngày), không phụ thu.Khoản 4.200 triệu của [KHACH_HANG_1] dự kiến về ngày 15/01/2027, bên em dùng khoản này để thanh toán. Bên em trân trọng hợp tác lâu dài và sẽ báo ngay nếu tiền về sớm hơn.",
+   "van_ban": "Chào anh/chị NCC 02, về hóa đơn AP-SME1091-0018 trị giá 3.400 triệu, bên em xin dời ngày thanh toán sang 17/01/2027 (30 ngày), không phụ thu. Khoản 4.200 triệu của [KHACH_HANG_1] dự kiến về ngày 15/01/2027, bên em dùng khoản này để thanh toán. Bên em trân trọng hợp tác lâu dài và sẽ báo ngay nếu tiền về sớm hơn.",
    "hop_le": true,
    "vi_pham": [],
    "ma_phep_tinh": [
@@ -708,5 +708,5 @@
    "so_b": 121500000000
   }
  ],
- "plan_hash": "bca10ef750bebe94459d6d85c0135d18092fb5abce98deb71e4a31b3961449ab"
+ "plan_hash": "86bdd0413b8c3107cd091b0b905e59ea29417c1625f1a02b046b44486d943319"
 }
