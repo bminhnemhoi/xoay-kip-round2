@@ -20,7 +20,7 @@ function cacHang(kh: KeHoach): Hang[] {
   const t = kh.phan_tich, bat = kh.ngay_danh_gia, han = t.nguyen_nhan?.han;
   if (!han || kh.co_nen_vay?.ket_luan === "khong_nen_vay") return [];
   const vay = kh.phuong_an.filter((p) => p.loai === "vay" && p.ap_dung_duoc && p.ngay_tien_ve).sort((a, b) => a.hang - b.hang);
-  const gian = kh.phuong_an.find((p) => p.loai === "khong_vay" && p.ap_dung_duoc && p.ma.startsWith("GN"));
+  const gian = kh.phuong_an.find((p) => p.loai === "khong_vay" && p.ap_dung_duoc && (p.ma === "gian_no" || p.ma.startsWith("GN"))); // API trả gian_no, số mẫu dùng GN-30
   const het = t.thieu_den ? cach(cong(t.thieu_den, 1), bat) : Infinity, coCho = !!gian && het <= cach(han, bat) + 30;
   const n = coCho ? 2 : 3, lay = vay.slice(0, n), vpb = vay.find((p) => p.la_vpbank);
   if (vpb && !lay.includes(vpb)) lay[n - 1] = vpb;
