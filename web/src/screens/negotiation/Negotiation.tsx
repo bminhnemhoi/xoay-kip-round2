@@ -41,7 +41,7 @@ function ToSang({ tin, trich }: { tin: string; trich: string[] }) {
   return <blockquote>{ra}{tin.slice(c)}</blockquote>;
 }
 
-export function Negotiation({ kh, id, taiLai }: BoHoSo) {
+export function Negotiation({ kh, id, query, taiLai }: BoHoSo) {
   const { search } = useLocation();
   const [tin, datTin] = useState(""), [tinDoc, datTinDoc] = useState(""), [kq, datKq] = useState<KQ | null>(null), [dang, datDang] = useState(""), [loi, datLoi] = useState<ApiError | null>(null);
   const [mo, datMo] = useState(false), [truoc, datTruoc] = useState<{ kh: KeHoach; ngay: number } | null>(null);
@@ -56,7 +56,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
     e.preventDefault();
     if (!tin.trim() || !nn) return;
     datDang("doc"); datLoi(null);
-    try { nhan(await api.docTin(id, { tin_nhan: tin.trim(), ma_hoa_don: nn.ma_hoa_don }), tin.trim()); }
+    try { nhan(await api.docTin(id, { tin_nhan: tin.trim(), ma_hoa_don: nn.ma_hoa_don }, query), tin.trim()); }
     catch (x) { const l = loiCua(x); datLoi(l); if (l.ma === "ai_khong_san_sang") datMo(true); }
     datDang("");
   };
@@ -121,7 +121,7 @@ export function Negotiation({ kh, id, taiLai }: BoHoSo) {
               {!canGian && <div className="nhomnut"><Link className="nut toi" viewTransition to={`/ho-so/${id}/duyet${search}`}>Bỏ qua, sang duyệt</Link></div>}</>}
         </section>
       </div></section>
-      <NhapTay key={`${mo}${kq?.id ?? ""}`} mo={mo} dong={() => datMo(false)} id={id} dau={r} maHD={nn.ma_hoa_don} xong={(k) => { datMo(false); nhan(k, ""); }} />
+      <NhapTay key={`${mo}${kq?.id ?? ""}`} mo={mo} dong={() => datMo(false)} id={id} query={query} dau={r} maHD={nn.ma_hoa_don} xong={(k) => { datMo(false); nhan(k, ""); }} />
     </>
   );
 }
@@ -157,7 +157,7 @@ function TruocSau({ cu, moi, hanMoi }: { cu: KeHoach; moi: KeHoach; hanMoi: stri
   return <section ref={r} className="ts"><div className="o cu1 vao"><h2 className="td">Trước</h2><dl>{D.map(([n, x]) => <div key={n}><dt>{n}</dt><dd className="td">{x}</dd></div>)}</dl></div><Icon n="toi" /><div className="o moi vao" style={tt(4)}><h2 className="td">Sau khi giãn</h2><dl>{D.map(([n, x, y, xau]) => <div key={n} className={x === y ? "" : xau ? "doi xau" : "doi"}><dt>{n}</dt><dd className="td">{y}</dd></div>)}</dl></div></section>;
 }
 
-function NhapTay({ mo, dong, id, dau, maHD, xong }: { mo: boolean; dong: () => void; id: string; dau?: NhapLoiHuaBody; maHD: string; xong: (k: LoiHuaResult) => void }) {
+function NhapTay({ mo, dong, id, query, dau, maHD, xong }: { mo: boolean; dong: () => void; id: string; query: BoHoSo["query"]; dau?: NhapLoiHuaBody; maHD: string; xong: (k: LoiHuaResult) => void }) {
   const [loai, datLoai] = useState<LoaiTraLoi>(dau && dau.loai_tra_loi !== "hoi_lai" ? dau.loai_tra_loi : "dong_y"), [loi, datLoi] = useState(""), [gui, datGui] = useState(false), co = loai !== "tu_choi";
   const luu = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -166,7 +166,7 @@ function NhapTay({ mo, dong, id, dau, maHD, xong }: { mo: boolean; dong: () => v
     if (co && !(p >= 0 && p <= 100)) return datLoi("Phụ phí là số từ 0 đến 100, ví dụ 1,5.");
     datGui(true); datLoi("");
     const dk = String(f.get("dk") ?? "").trim();
-    try { xong(await api.nhapLoiHua(id, { ma_hoa_don: maHD, loai_tra_loi: loai, ngay_gian_them: co ? n : null, phu_phi_pct: co ? p : null, dieu_kien: co && dk ? [dk] : [], trich_nguyen_van: [], do_chac: "chac" })); }
+    try { xong(await api.nhapLoiHua(id, { ma_hoa_don: maHD, loai_tra_loi: loai, ngay_gian_them: co ? n : null, phu_phi_pct: co ? p : null, dieu_kien: co && dk ? [dk] : [], trich_nguyen_van: [], do_chac: "chac" }, query)); }
     catch (x) { datLoi(loiCua(x).thong_bao); datGui(false); }
   };
   return (

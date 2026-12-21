@@ -89,13 +89,13 @@ export const api = {
   },
 
   /** 5. Đọc tin nhà cung cấp (bộ đọc AI hoặc theo luật). */
-  docTin(smeId: string, body: DocTinBody): Promise<DocTinResult> {
-    return post<DocTinResult>(`${hoSo(smeId)}/doc-tin`, body);
+  docTin(smeId: string, body: DocTinBody, query: KeHoachQuery = {}): Promise<DocTinResult> {
+    return post<DocTinResult>(`${hoSo(smeId)}/doc-tin${thamSo(query)}`, body);
   },
 
   /** 6. RM nhập tay kết quả đàm phán. */
-  nhapLoiHua(smeId: string, body: NhapLoiHuaBody): Promise<LoiHuaResult> {
-    return post<LoiHuaResult>(`${hoSo(smeId)}/loi-hua`, body);
+  nhapLoiHua(smeId: string, body: NhapLoiHuaBody, query: KeHoachQuery = {}): Promise<LoiHuaResult> {
+    return post<LoiHuaResult>(`${hoSo(smeId)}/loi-hua${thamSo(query)}`, body);
   },
 
   /** 7a. RM xác nhận lời hứa; web tải lại kế hoạch. */
