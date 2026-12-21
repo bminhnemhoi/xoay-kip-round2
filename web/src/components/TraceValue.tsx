@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { api, ApiError } from "../api/client";
 import type { PhepTinh } from "../api/types";
 import { hoa, ngayDu } from "../lib/dinh-dang";
+import { useThamSo } from "../lib/tai";
 import { Hop } from "./chung";
 import { Icon } from "./Icon";
 
@@ -12,13 +13,14 @@ const giaTri = (p: PhepTinh) => typeof p.gia_tri === "number" ? `${p.gia_tri.toL
 /** Con số bấm được: mở công thức và dòng dữ liệu gốc. Esc để đóng. */
 export function TraceValue({ ma, nhan, children }: { ma?: string; nhan: string; children: ReactNode }) {
   const { id = "" } = useParams();
+  const { query } = useThamSo();
   const [duong, datDuong] = useState<string[]>([]);
   const [p, datP] = useState<PhepTinh | null>(null);
   const [loi, datLoi] = useState("");
   if (!ma) return <>{children}</>;
   const xem = async (d: string[]) => {
     datDuong(d); datP(null); datLoi("");
-    try { datP(await api.phepTinh(id, d.at(-1)!)); } catch (e) { datLoi(e instanceof ApiError ? e.thong_bao : "Chưa tải được."); }
+    try { datP(await api.phepTinh(id, d.at(-1)!, query)); } catch (e) { datLoi(e instanceof ApiError ? e.thong_bao : "Chưa tải được."); }
   };
   return (
     <>
