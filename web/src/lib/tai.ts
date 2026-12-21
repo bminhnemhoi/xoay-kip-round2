@@ -3,11 +3,9 @@ import { useSearchParams } from "react-router";
 import { api, ApiError } from "../api/client";
 import type { KeHoach, KeHoachQuery } from "../api/types";
 
-const nho = new Map<string, unknown>();
-
-/** Tải dữ liệu, giữ số cũ trong lúc tải lại. `khoa` đổi thì tải lại. */
-export function useTai<T>(khoa: string, goi: () => Promise<T>) {
-  const [s, dat] = useState<{ data: T | null; loi: ApiError | null; dang: boolean }>(() => ({ data: (nho.get(khoa) as T) ?? null, loi: null, dang: true }));
+/** Chỉ giữ dữ liệu khi tải lại trong cùng ngữ cảnh. Không dùng lại bản duyệt từ lần mở trước. */
+export function useTai<T>(khoa: string, goi: () => Promise<T>, nhom = khoa) {
+  const [s, dat] = useState<{ nhom: string; data: T | null; loi: ApiError | null; dang: boolean }>({ nhom, data: null, loi: null, dang: true });
   const ham = useRef(goi), luot = useRef(0);
   useEffect(() => { ham.current = goi; });
   const taiLai = useCallback(async () => {
@@ -15,16 +13,15 @@ export function useTai<T>(khoa: string, goi: () => Promise<T>) {
     dat((c) => ({ ...c, dang: true }));
     try {
       const data = await ham.current();
-      nho.set(khoa, data);
-      if (l === luot.current) dat({ data, loi: null, dang: false });
+      if (l === luot.current) dat({ nhom, data, loi: null, dang: false });
     } catch (e) {
       const loi = e instanceof ApiError ? e : new ApiError(0, {});
-      nho.delete(khoa);
-      if (l === luot.current) dat((c) => ({ data: loi.status === 403 || loi.status === 404 ? null : c.data, loi, dang: false }));
+      if (l === luot.current) dat({ nhom, data: null, loi, dang: false });
     }
-  }, [khoa]);
+  }, [khoa, nhom]);
   useEffect(() => { void taiLai(); return () => { luot.current++; }; }, [taiLai]);
-  return { ...s, taiLai };
+  if (s.nhom !== nhom) return { data: null, loi: null, dang: true, taiLai };
+  return { data: s.data, loi: s.loi, dang: s.dang, taiLai };
 }
 
 export const useDanhSach = () => useTai("viec-hom-nay", () => api.viecHomNay());
@@ -46,6 +43,8 @@ export function useThamSo() {
 
 export function useKeHoach(id: string) {
   const { query, doi } = useThamSo();
-  const t = useTai<KeHoach>(`ke-hoach/${id}/${JSON.stringify(query)}`, () => api.keHoach(id, query));
+  // Giữ hộp sửa ngày giấy mở trong lúc tính lại, nhưng ẩn số cũ ngay khi đổi tình huống.
+  const nhom = `ke-hoach/${id}/${query.tinh_huong ?? ""}`;
+  const t = useTai<KeHoach>(JSON.stringify(query), () => api.keHoach(id, query), nhom);
   return { ...t, query, doi };
 }

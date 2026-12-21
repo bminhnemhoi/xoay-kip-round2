@@ -25,10 +25,13 @@ export function Today() {
     yen: (data?.khach ?? []).filter((k) => !k.han),
   }), [data]);
   const nhom = { nay: K.filter((k) => k.con <= HOM_NAY), sau: K.filter((k) => k.con > HOM_NAY) };
-  const xem = K.find((k) => k.sme_id === chon) ?? K[0];
   const t = tu.trim().toLowerCase(), hop = (k: ViecHomNayItem) => k.sme_id.toLowerCase().includes(t);
   const loc = t ? K.filter(hop) : tab === "on" ? [] : nhom[tab], locYen = t ? yen.filter(hop) : tab === "on" ? yen : [];
+  const xem = loc.find((k) => k.sme_id === chon) ?? loc[0];
   const maLa = /^sme\d{3,}$/.test(t) && !loc.some((k) => k.sme_id.toLowerCase() === t) && !locYen.some((k) => k.sme_id.toLowerCase() === t) ? t.toUpperCase() : "";
+
+  // Cùng một đích cho thanh điều hướng, thẻ đang chọn và phím Enter.
+  const maMo = maLa || xem?.sme_id || locYen[0]?.sme_id || "";
 
   const chonKhach = (m: string, bong?: HTMLElement) => {
     const k = K.find((x) => x.sme_id === m)!;
@@ -50,7 +53,7 @@ export function Today() {
   return (
     <>
       <title>Hôm nay, Xoay Kịp</title>
-      <Canh className="m-nay" chon={xem?.sme_id} phai={<span className="tron ngay">{THU[new Date(`${data.ngay}T00:00:00Z`).getUTCDay()]}, {ngay(data.ngay)}</span>}>
+      <Canh className="m-nay" chon={maMo} phai={<span className="tron ngay">{THU[new Date(`${data.ngay}T00:00:00Z`).getUTCDay()]}, {ngay(data.ngay)}</span>}>
         <div className="trai">
           <h1 className="td vao">{nhom.nay.length ? `${nhom.nay.length} khách cần gọi hôm nay` : "Hôm nay không ai cần gọi gấp"}</h1>
           {xem && <section ref={the} className="goi o vao" style={tt(1)} aria-live="polite">
@@ -68,9 +71,9 @@ export function Today() {
             {([["nay", "Hôm nay", nhom.nay.length], ["sau", "Theo dõi", nhom.sau.length], ["on", "Ổn", yen.length]] as const).map(([m, n, c]) =>
               <button type="button" key={m} aria-pressed={!t && tab === m} onClick={() => { datTab(m); datTu(""); }}>{n}<b className="td">{c}</b></button>)}
           </div>
-          <form className="tim" role="search" onSubmit={(e) => { e.preventDefault(); const m = maLa || loc[0]?.sme_id || locYen[0]?.sme_id; if (t && m) void nav(`/ho-so/${m}/ke-hoach`); }}>
+          <form className="tim" role="search" onSubmit={(e) => { e.preventDefault(); if (t && maMo) void nav(`/ho-so/${maMo}/ke-hoach`); }}>
             <Icon n="kinh" /><label className="sr-only" htmlFor="tim">Tìm mã khách</label>
-            <input id="tim" type="search" autoComplete="off" placeholder="Mã khách, ví dụ SME0144" value={tu} onChange={(e) => datTu(e.target.value)} />
+            <input id="tim" type="search" autoComplete="off" placeholder="Mã khách, ví dụ SME0144" value={tu} onChange={(e) => { datChon(""); datTu(e.target.value); }} />
           </form>
         </div>
         <Cuon key={t ? "tim" : tab} nhan="Danh sách khách" className="ds">
