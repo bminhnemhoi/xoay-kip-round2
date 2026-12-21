@@ -142,7 +142,24 @@ Khi tin chưa rõ, `followup.question(ds, sme_id, tin, ket_qua, ledger)` soạn 
 python -m unittest discover -s tests -v
 ```
 
-191 bài kiểm, chạy khoảng 70–170 giây tùy máy (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả ngày 20/12: **191/191 đạt**.
+Ngày 21/12/2026, chạy trên Python 3.13 với dataset BTC và các thư viện trong `requirements.txt`.
+
+| Phạm vi | Kết quả |
+|---|---|
+| Repo nhóm, commit `c7267fb` | **191/191 đạt** trong 45,030 giây. Có cảnh báo kết nối SQLite chưa đóng khi kết thúc. |
+| Bản sao thử chỉ giữ `xoay-kip/` của cùng commit | **190/191 đạt**. Bài `test_prompt_document_matches_code` cần `round2/deliverables/prompt_engineering.md` nằm ngoài thư mục được chép. Cần kiểm lại sau khi điều chỉnh cách đóng gói. |
+
+Để kiểm riêng dữ liệu luyện tập, ba ca biên và bốn hồ sơ demo, chạy từ thư mục chứa `tests/`.
+
+```bash
+python -X utf8 -m unittest tests.test_practice_set tests.test_plan_edges tests.test_recommend -v
+```
+
+| Ca biên | Kết quả và lý do |
+|---|---|
+| SME0003 | Không cần vốn vì số dư thấp nhất vẫn đạt mức an toàn. |
+| SME0006 | Nợ quá hạn khiến mọi sản phẩm bị loại. Cả phương án tham chiếu và rút đúng ngày đều không chọn khoản vay. |
+| SME0009 với bản sao dự báo thiếu một tuần hoặc lệch số dư một đồng | Cả hai lần đều dừng với `ValueError` vì dự báo phải đủ 26 tuần và số dư phải khớp. Dữ liệu gốc giữ nguyên. |
 
 **Khớp dữ liệu luyện tập của BTC** (`tests/test_practice_set.py`)
 
