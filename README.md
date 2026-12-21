@@ -146,8 +146,10 @@ Ngày 21/12/2026, chạy trên Python 3.13 với dataset BTC và các thư việ
 
 | Phạm vi | Kết quả |
 |---|---|
-| Repo nhóm, commit `c7267fb` | **191/191 đạt** trong 45,030 giây. Có cảnh báo kết nối SQLite chưa đóng khi kết thúc. |
-| Bản sao thử chỉ giữ `xoay-kip/` của cùng commit | **190/191 đạt**. Bài `test_prompt_document_matches_code` cần `round2/deliverables/prompt_engineering.md` nằm ngoài thư mục được chép. Cần kiểm lại sau khi điều chỉnh cách đóng gói. |
+| Repo nhóm, commit `72c5d58` | **193/193 đạt** trong 86,129 giây. |
+| Bản sao thử chỉ giữ `xoay-kip/` của cùng commit | **193/193 đạt** trong 86,134 giây. |
+
+Hai lượt chạy song song trên cùng máy, có cảnh báo kết nối SQLite chưa đóng khi kết thúc. T049 đối chiếu câu lệnh, tên mô hình và cụm cấm với [tài liệu đi kèm mã nguồn](docs/prompt_engineering.md). Trong repo nhóm, bài kiểm còn so nội dung với bản ở `round2/deliverables/`. Khi sửa tài liệu cần cập nhật cả hai bản.
 
 Để kiểm riêng dữ liệu luyện tập, ba ca biên và bốn hồ sơ demo, chạy từ thư mục chứa `tests/`.
 
