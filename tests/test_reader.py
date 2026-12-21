@@ -263,10 +263,16 @@ class ReaderTest(unittest.TestCase):
                     self.assertRaises(reader.ReaderUnavailable):
                 reader.read(self.ds, SME, "x", BILL, "local")
 
-    def test_prompt_document_matches_code(self):
+    def test_prompt_document_matches_code(self) -> None:
         """T049: tài liệu câu lệnh phải chép đúng câu lệnh, tên mô hình và các cụm bị chặn đang chạy."""
         from xoaykip_core.guard import FORBIDDEN
-        doc = (Path(__file__).resolve().parents[2] / "round2" / "deliverables" / "prompt_engineering.md").read_text(encoding="utf-8")
+        root = Path(__file__).resolve().parents[1]
+        doc = (root / "docs" / "prompt_engineering.md").read_text(encoding="utf-8")
+        # T006 chỉ nộp xoay-kip/. Trong repo nhóm, hai bản T049 phải khớp nhau.
+        deliverables = root.parent / "round2" / "deliverables"
+        if deliverables.is_dir():
+            original = deliverables / "prompt_engineering.md"
+            self.assertEqual(doc, original.read_text(encoding="utf-8"))
         self.assertIn(reader.PROMPT, doc.replace("\r\n", "\n"))
         for model in reader.DEFAULT_MODEL.values():
             self.assertIn(f"`{model}`", doc)
