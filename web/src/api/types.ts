@@ -270,6 +270,8 @@ export interface PhuongAn {
   tong_chi_phi: number;
   ngay_tien_ve: string | null;
   kip_han: boolean;
+  /** Ngày tiền phải về: hạn trả cộng số ngày khách tự xoay được. */
+  han_can_tien?: string | null;
   ky_han_ngay: number;
   ty_le_phu_pct?: number;
   con_thieu?: number;

@@ -68,8 +68,8 @@ python -X utf8 -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 Nếu đã có pnpm 10, có thể thay `corepack.cmd pnpm@10` hoặc `corepack pnpm@10` bằng `pnpm`. Lần sau chỉ cần đặt lại biến môi trường trong terminal mới, kích hoạt môi trường Python nếu dùng Bash và chạy dòng cuối. Build lại khi mã web thay đổi. Từ đây, trong PowerShell, thay `python` ở các lệnh kiểm thử bằng `.\.venv\Scripts\python.exe`.
 
 1. Kiểm tra [sức khỏe hệ thống](http://127.0.0.1:8000/api/suc-khoe). Nếu thấy `thieu_dataset`, kiểm tra lại đường dẫn và khởi động lại máy chủ. Nếu thấy `chua_build_web` ở trang chủ, kiểm tra bước build và thư mục `web/dist/`.
-2. Mở [Hôm nay](http://127.0.0.1:8000). Chọn hồ sơ, ghi nhận đủ hai mục đồng ý, mở **Kế hoạch**, bấm số tiền để xem phép tính. Trên **Đàm phán**, RM kiểm tra tin và quyết định có xác nhận lời hứa hay không.
-3. Vào **Duyệt**, chọn **Cho gửi khách** rồi **In hoặc lưu PDF**. Thay đổi kế hoạch sau khi duyệt thì phải duyệt lại. Dùng đường dẫn `XOAYKIP_APP_DB` mới khi cần một lượt demo sạch, giữ lại file cũ để đối chiếu.
+2. Mở [Hôm nay](http://127.0.0.1:8000). Chọn khách, tích đủ hai mục đồng ý trên thẻ rồi bấm **Mở kế hoạch**. Bấm số tiền để xem phép tính, bấm một hàng để chọn phương án khác đề xuất. Ở bước **Xin giãn**, RM kiểm tra tin và quyết định có xác nhận lời hứa hay không.
+3. Ở bước **Duyệt**, bấm **Duyệt kế hoạch** rồi **In hoặc lưu PDF**. Nếu chọn khác đề xuất thì phải ghi lý do. Thay đổi kế hoạch sau khi duyệt thì phải duyệt lại. Dùng đường dẫn `XOAYKIP_APP_DB` mới khi cần một lượt demo sạch, giữ lại file cũ để đối chiếu.
 
 ### Phạm vi mô phỏng và giới hạn
 
@@ -201,7 +201,9 @@ Ngày 21/12/2026, chạy trên Python 3.13 với dataset BTC và các thư việ
 | Repo nhóm, commit `72c5d58` | **193/193 đạt** trong 86,129 giây. |
 | Bản sao thử chỉ giữ `xoay-kip/` của cùng commit | **193/193 đạt** trong 86,134 giây. |
 
-Hai lượt chạy song song trên cùng máy, có cảnh báo kết nối SQLite chưa đóng khi kết thúc. T049 đối chiếu câu lệnh, tên mô hình và cụm cấm với [tài liệu đi kèm mã nguồn](docs/prompt_engineering.md). Trong repo nhóm, bài kiểm còn so nội dung với bản ở `round2/deliverables/`. Khi sửa tài liệu cần cập nhật cả hai bản.
+Ngày 22/12/2026, sau khi gộp bản web ba bước và lựa chọn của RM, bộ kiểm có 202 bài: **202/202 đạt** trên Python 3.12.6, chạy trước khi gắn tag đóng băng. Bản dựng web cũng đạt.
+
+Hai lượt ngày 21/12 chạy song song trên cùng máy, có cảnh báo kết nối SQLite chưa đóng khi kết thúc. T049 đối chiếu câu lệnh, tên mô hình và cụm cấm với [tài liệu đi kèm mã nguồn](docs/prompt_engineering.md). Trong repo nhóm, bài kiểm còn so nội dung với bản ở `round2/deliverables/`. Khi sửa tài liệu cần cập nhật cả hai bản.
 
 Để kiểm riêng dữ liệu luyện tập, ba ca biên và bốn hồ sơ demo, chạy từ thư mục chứa `tests/`.
 

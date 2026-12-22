@@ -16,12 +16,17 @@ type Khach = ViecHomNayItem & { han: string; con: number };
 type Nhom = Exclude<TinhTrang, "on_dinh">;
 const NHOM: [Nhom, string, string][] = [["can_goi", "Cần gọi", "Cần gọi"], ["cho_ncc", "Chờ nhà cung cấp", "Chờ NCC"], ["cho_duyet", "Chờ duyệt", "Chờ duyệt"], ["da_duyet", "Đã duyệt", "Đã duyệt"]];
 const nhomCua = (k: ViecHomNayItem): Nhom => k.tinh_trang && k.tinh_trang !== "on_dinh" ? k.tinh_trang : "can_goi";
+/** Hạn nộp hồ sơ (dd/mm) nằm sau hạn trả vì khách tự xoay được vài ngày: thẻ ngắn không đủ chỗ giải thích nên không hiện. */
+const sauHan = (nop: string, han: string) => {
+  const [d, m] = nop.split("/").map(Number), [, m0, d0] = han.split("-").map(Number), x = m! * 31 + d! - (m0! * 31 + d0!);
+  return (x > 186 ? x - 372 : x < -186 ? x + 372 : x) > 0;
+};
 /** API trả việc cần làm bằng câu dài; màn này chỉ cần nhãn ngắn: làm gì, trước ngày nào, còn thiếu gì. */
-function viecNgan({ viec_can_lam: v, ly_do_uu_tien: l, tinh_trang }: ViecHomNayItem): { n: TenIcon; ten: string; phu: string } {
+function viecNgan({ viec_can_lam: v, ly_do_uu_tien: l, tinh_trang, han }: ViecHomNayItem): { n: TenIcon; ten: string; phu: string } {
   if (tinh_trang === "da_duyet") return { n: "duyet", ten: "Đã duyệt kế hoạch", phu: "" };
   if (tinh_trang === "cho_ncc") return { n: "cho", ten: "Chờ phản hồi nhà cung cấp", phu: "" };
   const giay = `${v} ${l ?? ""}`.match(/thiếu (\d+) giấy/)?.[1], nop = `${v} ${l ?? ""}`.match(/chậm nhất (\d\d\/\d\d)/)?.[1];
-  const phu = [nop && `muộn nhất ${nop}`, giay && `thiếu ${giay} giấy`].filter(Boolean).join(", ");
+  const phu = [nop && !(han && sauHan(nop, han)) && `muộn nhất ${nop}`, giay && `thiếu ${giay} giấy`].filter(Boolean).join(", ");
   if (/không nên vay/i.test(v)) return { n: "canh", ten: "Không nên vay", phu: "" };
   if (/xin (?:nhà cung cấp )?(?:giãn|dời)/i.test(v)) { const d = v.match(/ít nhất (\d+) ngày/)?.[1]; return { n: "gian", ten: d ? `Xin giãn từ ${d} ngày` : "Xin giãn hạn trả", phu }; }
   if (/hồ sơ/i.test(v)) { const noi = v.match(/hồ sơ vay ([^.;,(]+)/)?.[1]?.trim(); return { n: "vay", ten: `Làm hồ sơ vay${noi ? ` ${noi}` : ""}`, phu }; }

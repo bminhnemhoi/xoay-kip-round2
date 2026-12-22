@@ -67,12 +67,14 @@ export function Plan({ kh, id, query, doi, dang }: BoHoSo) {
   const deXuat = kh.de_xuat?.phuong_an ?? kn.phuong_an, khac = !!kh.de_xuat?.rm_chon_khac, hangDX = hang.find((h) => h.id === deXuat);
   const chonPA = (h: Hang) => { doi({ chon: h.id === deXuat ? undefined : h.id }); datDaBam(true); datG(soNgayGian(h.p)); };
   const ncc = nn?.nha_cung_cap ?? "nhà cung cấp", hanMoi = ngay(cong(bat, han + g)), nop = kn.nop_ho_so_cham_nhat;
+  // Khách tự xoay được mấy ngày thì hạn nộp hồ sơ có thể sau hạn trả: phải nói rõ, kẻo nhìn như sai.
+  const xoay = chon?.p.loai === "vay" && chon.p.han_can_tien && nn ? Math.max(0, cach(chon.p.han_can_tien, nn.han)) : 0;
   let L: { nhan?: string; t: string; p: string; moc?: [string, string][]; di: "dam-phan" | "duyet" };
   if (khongNen) L = { t: "Không nên vay", p: `${kh.co_nen_vay!.so_tin_hieu} cảnh báo đang bật, ngưỡng là ${kh.co_nen_vay!.nguong}.`, di: kh.phuong_an.some((p) => laGian(p) && p.ap_dung_duoc) ? "dam-phan" : "duyet" };
   else if (thu) {
     const v = hangThu && kh.phuong_an.find((p) => p.ma === goiY);
     L = { nhan: "Đang thử", t: `Giãn ${g} ngày`, di: "dam-phan", p: goiY === KHONG_VAY ? "Hết thiếu tiền trước hạn mới, không cần vay." : v ? `${tenPA(v, kh)} kịp hạn ${hanMoi}.` : `Chưa phương án nào kịp hạn ${hanMoi}.` };
-  } else if (chon?.p.loai === "vay") L = { nhan: khac ? "RM chọn" : "Đề xuất", t: chon.ten, di: "duyet", p: "", moc: [...(nop ? [[nop, "Nộp hồ sơ muộn nhất"] as [string, string]] : []), [chon.p.ngay_tien_ve!, "Tiền về sớm nhất"], [nn!.han, `Trả ${ncc}`]] };
+  } else if (chon?.p.loai === "vay") L = { nhan: khac ? "RM chọn" : "Đề xuất", t: chon.ten, di: "duyet", p: "", moc: [...(nop ? [[nop, `Nộp hồ sơ muộn nhất${xoay ? `, khi khách tự xoay ${xoay} ngày` : ""}`] as [string, string]] : []), [chon.p.ngay_tien_ve!, "Tiền về sớm nhất"], [nn!.han, `Trả ${ncc}`]] };
   else if (chon) L = { nhan: khac ? "RM chọn" : "Đề xuất", t: tenPA(chon.p, kh), di: "dam-phan", p: `Cần ${ncc} đồng ý giãn.`, moc: [[nn!.han, "Hạn trả hiện tại"], [chon.p.han_moi ?? cong(bat, han + gianChon), "Hạn trả mới"], ...(chon.p.loai === "ket_hop" ? [[chon.p.ngay_tien_ve!, "Tiền vay về sớm nhất"] as [string, string]] : [])] };
   else L = { t: "Chưa có phương án kịp hạn", p: `Hạn trả ${ngay(nn?.han ?? bat)}.`, di: "dam-phan" };
   const xemHet = <button type="button" className="lk" onClick={() => datMo("tatca")}><Icon n="bang" />Xem tất cả {kh.phuong_an.filter((p) => p.ap_dung_duoc).length} phương án</button>;

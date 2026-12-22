@@ -62,7 +62,7 @@ export function Review({ kh, id, query, taiLai, dang }: BoHoSo) {
           </Cuon>
           {khac && !mo && <label className="ghi">Lý do không theo đề xuất{dx ? ` (${tenPA(dx, kh)})` : ""}<input value={lyDo} maxLength={300} onChange={(e) => datLyDo(e.target.value)} /></label>}
           {!mo && <label className="ghi">Ghi chú nội bộ<textarea value={ghi} maxLength={500} rows={2} placeholder="Không bắt buộc" onChange={(e) => datGhi(e.target.value)} /></label>}
-          {loi && <div className="loi" role="alert">{loi.thong_bao}{loi.cau_vi_pham.length > 0 && <> Cần bỏ: {loi.cau_vi_pham.map((c) => `“${c}”`).join(", ")}.</>}</div>}
+          {loi && <div className="loi" role="alert">{loi.thong_bao}{loi.cau_vi_pham.length > 0 && <> Cần bỏ: {loi.cau_vi_pham.map((c) => `“${c.replace(/^cụm cấm: '(.*)'$/, "$1")}”`).join(", ")}.</>}</div>}
           {xong === "tra_lai" && !loi && <p className="luuy" role="status">Đã trả lại kế hoạch. Bản cho khách đang khóa.</p>}
           <div className="nhomnut">
             {doiBan ? <button type="button" className="nut chinh" onClick={() => { datLoi(null); void taiLai(); }}>Tải kế hoạch mới</button> : <>
