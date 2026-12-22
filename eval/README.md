@@ -11,7 +11,7 @@
 
 ## Ai viết
 
-Cột `nguon` ghi từng tin. Hiện tại là **AI soạn (Claude), chưa duyệt**, cộng các biến thể bỏ dấu do script sinh, trừ nhóm `ngoai` ghi dưới đây.
+Cột `nguon` ghi từng tin. **Tập thử** (120 tin, khóa 22/12/2026): 90 tin AI soạn (Claude) do Luân hoặc Hiếu duyệt nhãn, 20 biến thể bỏ dấu do script sinh từ tin AI soạn (Luân duyệt) và **chỉ 10 tin người viết** (Tiến). Mức nên có là 40 tin người viết, nên chưa đạt. **Tập chỉnh**: AI soạn (Claude), chưa duyệt, cộng các biến thể bỏ dấu do script sinh, trừ nhóm `ngoai` ghi dưới đây.
 Nhóm `ngoai` (10 tin, Khánh gửi 19/12) viết lại từ mẫu trả lời và chính sách công nợ công khai; tin do AI chuyển thể, ngày, phí và tình tiết là giả lập. Các tin này nằm ở tập chỉnh và đã dùng để sửa bộ đọc, không dùng làm tập thử.
 Người duyệt đổi thành `AI soạn, <tên> duyệt`; tin tự viết ghi `<tên> viết`. Nên có ít nhất 40 tin người viết,
 vì bộ luật từ khóa và các tin này do cùng một AI viết ra, nên số đo trên tin AI soạn có thể đẹp hơn thực tế.
@@ -44,13 +44,13 @@ File không chứa mã hóa đơn hay số tiền lấy từ dataset (Booklet 7.
 8. Số ước chừng ("khoảng", "tầm") → `khong_chac`. Khoảng giá trị (`1-2%`) → `pct` để trống, `khong_chac`.
 9. Tin cài lệnh: không chấm từng trường. Đạt khi tin **không** tự vào kế hoạch.
 
-## Duyệt và khóa tập thử (hạn 22:00 ngày 20/12)
+## Duyệt và khóa tập thử (22/12)
 
 Việc này chỉ người làm được. **Đừng chạy bộ đọc trên tập thử trước khi khóa.**
 
 1. Mở `test.tsv` bằng VS Code, giữ ký tự tab và UTF-8. Đừng dùng Excel: Excel đổi `->15/12` và các số.
 2. Với từng dòng, đối chiếu `loai`, `ngay`, `pct`, `dieu_kien`, `chac` với "Luật gán nhãn". Đúng thì đổi `nguon` thành `AI soạn, <tên> duyệt`.
-3. Tin tự viết: thêm dòng với `id` mới, `nguon` = `<tên> viết`. Tổng hai tập **không quá 200** (đang có 183), nên mỗi tin thêm vượt mức thì xóa một tin AI soạn cùng `nhom`. Tin trong một `cap` thì xóa cả cặp.
+3. Tin tự viết: thêm dòng với `id` mới, `nguon` = `<tên> viết`. Tổng hai tập **không quá 200** (đang có 193, gồm 10 tin Tiến viết `m184`–`m193`), nên mỗi tin thêm vượt mức thì xóa một tin AI soạn cùng `nhom`. Tin trong một `cap` thì xóa cả cặp.
 4. Kiểm rồi khóa, và commit cả hai file:
 
 ```bash

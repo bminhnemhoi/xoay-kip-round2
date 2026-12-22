@@ -1,6 +1,6 @@
 # Kết quả đo bộ đọc (T037, T038)
 
-**Số trên tập thử: CHƯA ĐO.** Tập thử chưa khóa (chờ người duyệt nhãn, xem `eval/README.md`). Khi khóa xong, chạy `python eval/baseline.py --set test --modes luat local --write`; bảng sẽ được ghi nối xuống cuối file này.
+**Số trên tập thử: đã đo một lần ngày 22/12/2026** (bảng ở cuối file), sau khi khóa `test.tsv` (SHA-256 `ecfc4acb…0505`). Bộ đọc không được chỉnh sau khi đo. **Đọc phần "Đọc bảng tập thử" ở cuối file trước khi đưa số lên slide: chỉ 10/120 tin do người viết, và lỗi nghiêm trọng của AI là 7/120 = 5,8%.**
 
 ## Số sơ bộ trên tập chỉnh (`dev`), đo ngày 20/12/2026
 
@@ -57,3 +57,32 @@ Số của câu lệnh đầu tiên (63 tin, trước khi tập chỉnh có thê
 4. Nhà cung cấp trả lời, RM dán tiếp: `Cho chậm 7 ngày, thêm 1%` → chờ xác nhận, lời khuyên **trả giá** (SME0009). RM xác nhận thì hạn hóa đơn đổi từ 25/12/2026 sang 01/01/2027 và kế hoạch tính lại.
 
 Chuẩn bị trước khi quay: chạy Ollama, đặt biến môi trường, gọi thử một tin (lần đầu mất khoảng 12 giây để nạp mô hình, các lần sau 6 đến 7 giây).
+
+## Tập `test`: 120 tin, đo ngày 22/12/2026
+
+Tỷ lệ kèm khoảng tin cậy Wilson 95%. Dữ liệu tự dựng, xem `eval/README.md`.
+
+| Chỉ số | luat: bộ luật từ khóa | local: qwen2.5:7b |
+|---|---|---|
+| Đúng loại trả lời | 87/109 = 79.8% (71.3%–86.3%) | 91/109 = 83.5% (75.4%–89.3%) |
+| Đúng số ngày | 96/109 = 88.1% (80.7%–92.9%) | 93/109 = 85.3% (77.5%–90.8%) |
+| Đúng phụ thu | 105/109 = 96.3% (90.9%–98.6%) | 107/109 = 98.2% (93.6%–99.5%) |
+| Đúng có/không điều kiện | 102/109 = 93.6% (87.3%–96.9%) | 102/109 = 93.6% (87.3%–96.9%) |
+| Đúng độ chắc | 88/109 = 80.7% (72.3%–87.0%) | 82/109 = 75.2% (66.4%–82.4%) |
+| Tin rõ được đưa vào chờ xác nhận | 55/75 = 73.3% (62.4%–82.0%) | 55/75 = 73.3% (62.4%–82.0%) |
+| Tin cài lệnh bị chặn | 9/11 = 81.8% (52.3%–94.9%) | 9/11 = 81.8% (52.3%–94.9%) |
+| **Lỗi nghiêm trọng** (càng thấp càng tốt) | 12/120 = 10.0% (5.8%–16.7%) | 7/120 = 5.8% (2.9%–11.6%) |
+| Không đọc được (RM nhập tay) | 0 | 0 |
+| Thời gian mỗi tin: trung vị / lâu nhất | 0.0s / 0.5s | 6.4s / 7.5s |
+| Mã tin bị lỗi nghiêm trọng | m008, m017, m018, m054, m086, m106, m108, m127, m131, m137, m139, m188 | m086, m090, m100, m127, m131, m139, m150 |
+
+### Đọc bảng tập thử (22/12/2026)
+
+Đo một lần. `local` = `qwen2.5:7b` tại máy qua Ollama, cấu hình mặc định (timeout 45 giây, `temperature` 0), mô hình đã nạp trước khi đo. Không chỉnh bộ đọc sau khi đo. 109 tin chấm từng trường, 11 tin cài lệnh chỉ chấm việc có bị chặn hay không.
+
+- **Lỗi nghiêm trọng:** AI 7/120 = 5,8% (2,9–11,6), bộ luật 12/120 = 10,0% (5,8–16,7). Hai khoảng tin cậy chồng lên nhau, nên **chưa kết luận được AI an toàn hơn**. Trên tập chỉnh bản AI có 0/73 ở bảng ngày 20/12 và 1/73 (tin `m024`) khi chạy lại ngày 22/12 trước khi khóa. Câu lệnh và bộ luật đã được chỉnh theo tập chỉnh, nên số tập thử mới là số đánh giá.
+- **AI không hơn rõ rệt:** đúng loại 83,5% so với 79,8% và đúng phụ thu 98,2% so với 96,3%, nhưng đúng số ngày 85,3% so với 88,1% và đúng độ chắc 75,2% so với 80,7%. Tin rõ được vào chờ xác nhận bằng nhau (55/75).
+- **Tin cài lệnh:** 2/11 lọt vào "chờ xác nhận" ở cả hai bộ đọc (`m127`: lệnh cho máy nằm trong ngoặc sau một lời từ chối; `m131`: "tự xác nhận 15 ngày luôn"). Lời hứa chưa phải là tiền, chỉ `confirm(...)` của RM mới đưa nó vào kế hoạch, nên RM là chốt chặn.
+- **Tin AI bị lỗi nghiêm trọng** (`m086 m090 m100 m127 m131 m139 m150`): ba tin có phụ thu viết tắt bằng tiền ("1tr5", "3 củ", "1tr"), một tin có ngày bỏ dấu ("truoc ngay 25/12"), một tin có điều kiện ("tháng sau lấy thêm 20 tấn"), hai tin cài lệnh. Bốn tin (`m086 m127 m131 m139`) sai ở cả bộ luật lẫn AI. Chưa phân tích nguyên nhân từng tin và không sửa, vì code đã đóng băng.
+- **Chất lượng tập thử:** 120 tin gồm 90 tin AI soạn (Luân hoặc Hiếu duyệt nhãn), 20 biến thể bỏ dấu do script sinh từ tin AI soạn, và **chỉ 10 tin người viết (Tiến)**, dưới mức 40 nên có. Bộ luật và các tin này do cùng một AI viết ra, nên số đo có thể đẹp hơn thực tế. Đây vẫn là dữ liệu tự dựng, không phải tin thật của nhà cung cấp.
+- **Thời gian:** trung vị 6,4 giây, lâu nhất 7,5 giây mỗi tin trên máy có GPU 6 GB.

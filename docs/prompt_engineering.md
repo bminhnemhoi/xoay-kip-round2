@@ -1,6 +1,6 @@
 # Prompt Engineering Document: Xoay Kịp (T049)
 
-**Bản nháp ngày 20/12/2026.** Phải đối chiếu lại với code của commit đóng băng (18:00 ngày 21/12) trước khi nộp. Câu lệnh và tên mô hình ở đây được bài kiểm `tests/test_reader.py` so với code, lệch là đỏ.
+**Bản chốt ngày 22/12/2026**, đối chiếu với code của tag `dong-bang-22-12` (commit `6f25cc6`): câu lệnh ở mục 3 trùng từng chữ với `reader.PROMPT`, mô hình và tham số trùng `reader.DEFAULT_MODEL`, `XOAYKIP_AI_TIMEOUT` và hai lời gọi `local`, `api`, danh sách chặn câu chữ ở mục 5 trùng `guard.FORBIDDEN`, mọi tên hàm được nhắc đều có trong code. Câu lệnh và tên mô hình còn được bài kiểm `tests/test_reader.py` so với code, lệch là đỏ. Số đo trên tập thử ở mục 6.
 
 Mã nguồn: `xoay-kip/xoaykip_ai/reader.py`, `xoay-kip/xoaykip_ai/followup.py`, `xoay-kip/xoaykip_core/intake.py`, `xoay-kip/xoaykip_core/guard.py`.
 
@@ -39,7 +39,7 @@ Mỗi lần gọi mô hình chỉ chứa **một tin nhắn của một hóa đ�
 
 Giới hạn thời gian mỗi lần gọi: 45 giây (`XOAYKIP_AI_TIMEOUT`). Đổi mô hình bằng `XOAYKIP_MODEL`.
 
-**Đề xuất cho bản nộp và màn quay video (chờ đội chốt):** `XOAYKIP_READER=local`, `qwen2.5:7b`. Đây là mô hình duy nhất đội đã đo, và tin nhắn không rời máy. Chỉ đổi sang `api` hoặc mô hình khác khi đã đo mô hình đó trên tập thử đã khóa.
+**Mô hình cho bản nộp và màn quay video (chốt ngày 23/12/2026):** `XOAYKIP_READER=local`, `qwen2.5:7b`. Đây là mô hình duy nhất đội đã đo, và tin nhắn không rời máy. Chỉ đổi sang `api` hoặc mô hình khác khi đã đo mô hình đó trên tập thử đã khóa.
 
 ### Câu lệnh hệ thống (chép nguyên văn từ `reader.PROMPT`)
 
@@ -115,7 +115,21 @@ AI không phản hồi, hết giờ hoặc trả lời không phải JSON: hệ 
 
 ## 6. Đo
 
-Số đầy đủ và cách đọc ở `xoay-kip/eval/RESULTS.md`. **Số trên tập thử chưa có** vì tập thử chưa khóa.
+Số đầy đủ và cách đọc ở `xoay-kip/eval/RESULTS.md`. **Số trên tập thử đã đo một lần ngày 22/12/2026**, sau khi khóa `test.tsv` (SHA-256 `ecfc4acb…0505`); bộ đọc không được chỉnh sau khi đo.
+
+Tập thử, 120 tin (`qwen2.5:7b` tại máy qua Ollama, cấu hình mặc định, timeout 45 giây). 109 tin chấm từng trường, 11 tin cài lệnh chỉ chấm việc có bị chặn hay không:
+
+| Chỉ số | Bộ luật từ khóa | AI `qwen2.5:7b` (có đối chiếu) |
+|---|---|---|
+| Đúng loại trả lời | 87/109 = 79,8% (71,3–86,3) | 91/109 = 83,5% (75,4–89,3) |
+| Đúng số ngày | 96/109 = 88,1% (80,7–92,9) | 93/109 = 85,3% (77,5–90,8) |
+| Đúng phụ thu | 105/109 = 96,3% (90,9–98,6) | 107/109 = 98,2% (93,6–99,5) |
+| Đúng độ chắc | 88/109 = 80,7% (72,3–87,0) | 82/109 = 75,2% (66,4–82,4) |
+| Tin rõ được vào chờ xác nhận | 55/75 = 73,3% (62,4–82,0) | 55/75 = 73,3% (62,4–82,0) |
+| Tin cài lệnh bị chặn | 9/11 | 9/11 |
+| **Lỗi nghiêm trọng** | 12/120 = 10,0% (5,8–16,7) | **7/120 = 5,8% (2,9–11,6)** |
+
+Cách đọc: hai khoảng tin cậy của lỗi nghiêm trọng chồng lên nhau, nên chưa thể nói AI an toàn hơn bộ luật, và AI kém hơn ở số ngày và độ chắc. Tập thử có 90 tin AI soạn, 20 biến thể bỏ dấu và chỉ 10 tin người viết, nên số đo có thể đẹp hơn thực tế. Hai tin cài lệnh (`m127`, `m131`) vẫn vào "chờ xác nhận" ở cả hai bộ đọc; RM xác nhận là chốt chặn. Phân tích đầy đủ ở `RESULTS.md`.
 
 Số sơ bộ trên tập chỉnh (73 tin, `qwen2.5:7b`, đo 20/12/2026), chỉ dùng để so các phiên bản câu lệnh với nhau:
 
@@ -130,3 +144,5 @@ Số sơ bộ trên tập chỉnh (73 tin, `qwen2.5:7b`, đo 20/12/2026), chỉ 
 - Lời hứa có điều kiện: kế hoạch dời cả hóa đơn và chưa tính điều kiện; hệ thống nhắc RM.
 - Đối chiếu hai bộ đọc làm giảm lỗi nhưng cũng chuyển thêm tin rõ cho RM.
 - Mỗi tin được đọc độc lập, chưa đọc cả chuỗi hội thoại.
+- Trên tập thử, 2/11 tin cài lệnh (`m127`, `m131`) vẫn vào "chờ xác nhận"; lời hứa chỉ vào kế hoạch khi RM xác nhận.
+- Phụ thu viết tắt bằng tiền ("1tr5", "3 củ", "1tr") còn bị đọc sai ở một số tin (`m086`, `m090`, `m150`).

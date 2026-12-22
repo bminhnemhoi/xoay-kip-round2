@@ -177,6 +177,31 @@ Khi tin chưa rõ, `followup.question(ds, sme_id, tin, ket_qua, ledger)` soạn 
 
 `reader.read(ds, sme_id, tin, ma_hoa_don)` trả 7 trường để đưa thẳng vào `intake.read_reply`. Bản AI che tên, mã số thuế, số tài khoản trước khi gửi (`guard.mask`), mở nhãn lại trong đoạn trích, giới hạn `XOAYKIP_AI_TIMEOUT` giây (mặc định 45). Mạng lỗi, hết giờ hoặc trả lời không phải JSON thì ném `ReaderUnavailable`, không âm thầm đổi sang bộ luật: API trả 503 để RM nhập tay.
 
+#### Bật AI tại máy cho giám khảo (`qwen2.5:7b`)
+
+Chế độ `local` mặc định dùng `qwen2.5:7b` qua [Ollama](https://ollama.com). Tin nhắn không rời máy và không cần khóa API. Cần khoảng 5 GB ổ đĩa.
+
+**Bước 1.** Tải và nạp mô hình:
+
+```
+ollama pull qwen2.5:7b             # tải một lần, khoảng 4,7 GB
+ollama run qwen2.5:7b "xin chào"   # nạp vào bộ nhớ trước khi demo, để tin đầu không bị chậm
+```
+
+**Bước 2.** Trong khối lệnh ở mục [Chạy cả sản phẩm](#chạy-cả-sản-phẩm), thay `luat` bằng `local` ở dòng `XOAYKIP_READER`, rồi chạy như bình thường. Nếu máy chủ đang chạy thì dừng và khởi động lại, vì biến môi trường chỉ được đọc lúc khởi động.
+
+```powershell
+$env:XOAYKIP_READER = 'local'      # Windows PowerShell
+```
+
+```bash
+export XOAYKIP_READER=local        # macOS hoặc Linux
+```
+
+**Bước 3.** Kiểm tra: ở bước **Xin giãn**, dán một tin rồi bấm **Đọc tin**. Kết quả phải có nhãn **AI trên máy**. Nếu thấy **Đọc theo luật** thì AI chưa được bật, xem lại bước 2.
+
+Thời gian đọc phụ thuộc vào máy và việc mô hình đã được nạp hay chưa. Nếu cần, tăng `XOAYKIP_AI_TIMEOUT` (mặc định 45 giây). Khi Ollama chưa chạy hoặc hết giờ, API trả 503 (`ai_khong_san_sang`) để RM nhập tay. Kế hoạch vẫn giữ nguyên. Xem kết quả từng lần đo trong [bảng kết quả](eval/RESULTS.md).
+
 ## Testing
 
 Chạy riêng bộ đối chiếu dữ liệu, bốn hồ sơ và ba ca biên bằng `python -X utf8 -m unittest tests.test_practice_set tests.test_recommend tests.test_plan_edges -v`.
