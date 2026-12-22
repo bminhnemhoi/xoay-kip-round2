@@ -1,8 +1,12 @@
-# Xoay Kịp: lõi tính (Topic 1, Hack4Biz S1 Vòng 2)
+# Xoay Kịp · Trợ lý tư vấn vốn lưu động
+
+RM dùng web để tìm khoản thiếu, so sánh cách xử lý, đọc phản hồi của nhà cung cấp và duyệt bản tư vấn cho khách. [Chạy sản phẩm](#chay) · [Kiểm thử](#testing) · [Tài liệu bộ đọc](docs/prompt_engineering.md)
+
+## Lõi tính
 
 Phần tính toán của Xoay Kịp: dòng tiền, điều kiện sản phẩm, luật tham chiếu, đồng hồ hạn, cổng "có nên vay", đàm phán giãn nợ, rút vốn đúng ngày, nhận kết quả bộ đọc tin nhắn và chốt chặn an toàn. Đây là code thuần, không gọi LLM; lớp agent gọi vào đây làm công cụ. Mọi con số đều được ghi vào **sổ phép tính** (`ledger.py`) kèm công thức và cột dữ liệu gốc, đúng yêu cầu truy vết ở đề mục 6.4.
 
-Chỉ dùng thư viện chuẩn của Python (3.11 trở lên), không cần cài thêm gì.
+Riêng lõi tính chỉ cần thư viện chuẩn Python 3.11 trở lên. Web và API cần cài các gói bên dưới.
 
 ## Các module
 
@@ -29,23 +33,60 @@ Chỉ dùng thư viện chuẩn của Python (3.11 trở lên), không cần cà
 | `plan.py` | T010, T031 | Gói tất cả thành một kế hoạch JSON cho giao diện: `phan_tich`, các khối trên, lời hứa đã xác nhận, `plan_hash` |
 | `simulate.py` | #31 | `mo_phong_gian`: số dư từng tuần và kênh gợi ý khi xin giãn 0–30 ngày, cho màn Kế hoạch |
 
-## Chuẩn bị dữ liệu
+<a id="chay"></a>
+## Chạy cả sản phẩm
 
-Dataset **không có trong repo** (Booklet Vòng 2, mục 7.2). Giải nén gói dataset của BTC vào `data/dataset_vong2/` (thư mục này đã nằm trong `.gitignore`), hoặc trỏ biến môi trường tới chỗ khác:
+Mở terminal tại thư mục chứa `requirements.txt` và `web/` (trong repo nhóm là `xoay-kip/`). Chuẩn bị Python 3.11 trở lên, Node.js 24 và Corepack hoặc pnpm 10. Cấu hình đã thử trên Windows dùng Python 3.14.3, Node.js 24.14.1 và pnpm 10.34.10. Lần cài đầu cần mạng để lấy thư viện.
 
-```bash
-export H4B_DATASET=/duong/dan/toi/dataset_vong2   # thư mục chứa data/ và practice_set/
+Giải nén dataset do BTC cấp ở ngoài repo. Thay đường dẫn ví dụ bằng thư mục có `data/working_capital.sqlite` và `practice_set/`. Giữ nguyên dữ liệu gốc. Xem [.env.example](.env.example) để biết các biến môi trường. Ứng dụng đọc biến từ tiến trình khi khởi động, không tự nạp tệp này.
+
+**Windows PowerShell**
+
+```powershell
+$env:H4B_DATASET = 'D:\du-lieu\dataset_vong2'
+$env:XOAYKIP_READER = 'luat'
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+corepack.cmd pnpm@10 --dir web install --frozen-lockfile
+corepack.cmd pnpm@10 --dir web build
+.\.venv\Scripts\python.exe -X utf8 -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-## Chạy cả sản phẩm (web, API, cơ sở dữ liệu)
+**macOS hoặc Linux**
 
 ```bash
-pip install -r requirements.txt
-pnpm --dir web install && pnpm --dir web build
-python -X utf8 -m uvicorn api.main:app --port 8000    # đã đặt H4B_DATASET như trên
+export H4B_DATASET=/duong/dan/toi/dataset_vong2
+export XOAYKIP_READER=luat
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+corepack pnpm@10 --dir web install --frozen-lockfile
+corepack pnpm@10 --dir web build
+python -X utf8 -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Mở http://127.0.0.1:8000. Tài liệu API tự sinh ở `/api/docs`, kiểm tra hệ thống ở `/api/suc-khoe`.
+Nếu đã có pnpm 10, có thể thay `corepack.cmd pnpm@10` hoặc `corepack pnpm@10` bằng `pnpm`. Lần sau chỉ cần đặt lại biến môi trường trong terminal mới, kích hoạt môi trường Python nếu dùng Bash và chạy dòng cuối. Build lại khi mã web thay đổi. Từ đây, trong PowerShell, thay `python` ở các lệnh kiểm thử bằng `.\.venv\Scripts\python.exe`.
+
+1. Kiểm tra [sức khỏe hệ thống](http://127.0.0.1:8000/api/suc-khoe). Nếu thấy `thieu_dataset`, kiểm tra lại đường dẫn và khởi động lại máy chủ. Nếu thấy `chua_build_web` ở trang chủ, kiểm tra bước build và thư mục `web/dist/`.
+2. Mở [Hôm nay](http://127.0.0.1:8000). Chọn hồ sơ, ghi nhận đủ hai mục đồng ý, mở **Kế hoạch**, bấm số tiền để xem phép tính. Trên **Đàm phán**, RM kiểm tra tin và quyết định có xác nhận lời hứa hay không.
+3. Vào **Duyệt**, chọn **Cho gửi khách** rồi **In hoặc lưu PDF**. Thay đổi kế hoạch sau khi duyệt thì phải duyệt lại. Dùng đường dẫn `XOAYKIP_APP_DB` mới khi cần một lượt demo sạch, giữ lại file cũ để đối chiếu.
+
+### Phạm vi mô phỏng và giới hạn
+
+- Dữ liệu tình huống do BTC cung cấp. Danh mục 10 khách, danh tính RM, việc ghi nhận đồng ý và tra CIC đều phục vụ mô phỏng. Chưa có đăng nhập hay phân quyền. Mọi phiên dùng chung một file trạng thái nếu trỏ cùng cơ sở dữ liệu.
+- Luồng trên dùng API thật của ứng dụng và bộ đọc theo luật tại máy. `pnpm mau` chỉ phục vụ phát triển web bằng số mẫu. Bản thử không kết nối hệ thống ngân hàng, không tự gửi tin, phê duyệt khoản vay hay giải ngân.
+- Kế hoạch dời cả hóa đơn sau khi xác nhận. Nếu bên bán yêu cầu trả trước một phần, RM cần kiểm tra riêng dòng tiền và làm rõ điều kiện trước khi nhận. Dự báo chưa tính lịch trả gốc của dư nợ cũ.
+
+### Thư viện và giấy phép
+
+Các gói trực tiếp được khai báo trong `requirements.txt` và `web/package.json`. Giữ thông báo bản quyền và giấy phép đi kèm từng gói khi phân phối.
+
+| Thành phần | Giấy phép |
+|---|---|
+| FastAPI, React, React DOM, React Router, Vite, @vitejs/plugin-react, @types/node, @types/react, @types/react-dom | MIT |
+| Uvicorn, HTTPX | BSD-3-Clause |
+| TypeScript | Apache-2.0 |
+| Phông Be Vietnam Pro và Bricolage Grotesque qua Fontsource | SIL OFL-1.1 |
 
 ### Cơ sở dữ liệu
 
@@ -78,7 +119,7 @@ Giới hạn: SQLite hợp với bản demo một máy chủ. Triển khai thậ
 | `GET /ho-so/{ma}/ban-cho-khach` | Tờ cho khách, chỉ mở sau khi RM cho gửi |
 | `GET /ho-so/{ma}/nhat-ky` | Nhật ký của hồ sơ |
 
-Chưa ghi nhận đồng ý thì mọi đường dẫn hồ sơ trả lỗi 403. Chi tiết ở `specs/001-xoay-kip-mvp/contracts/api.md`.
+Trừ thao tác ghi nhận đồng ý, các đường dẫn hồ sơ trả 403 nếu chưa đồng ý đủ hai mục. Khi thay đổi ngày giấy hoặc tình huống, giữ cùng tham số `giay` và `tinh_huong` cho kế hoạch, phép tính, đọc tin, nhập tay, duyệt và bản cho khách. Xem [API đang chạy](http://127.0.0.1:8000/api/docs) hoặc [OpenAPI](http://127.0.0.1:8000/api/openapi.json).
 
 ## Chạy thử lõi tính
 
@@ -138,8 +179,19 @@ Khi tin chưa rõ, `followup.question(ds, sme_id, tin, ket_qua, ledger)` soạn 
 
 ## Testing
 
+Chạy riêng bộ đối chiếu dữ liệu, bốn hồ sơ và ba ca biên bằng `python -X utf8 -m unittest tests.test_practice_set tests.test_recommend tests.test_plan_edges -v`.
+
+| Hồ sơ | Điều cần quan sát |
+|---|---|
+| SME0009 | Có phương án vay và phương án so sánh. Đề nghị giãn 7 ngày thêm 1% dẫn tới trả giá. |
+| SME1091 | Có phương án bao thanh toán và cảnh báo lệch số giữa các nguồn. |
+| SME0007 | Khuyến nghị không vay và có việc thay thế. |
+| SME0144 | Kiểm tra đề nghị 7 ngày thêm 1%, xác nhận rồi so hạn và số dư trước, sau. |
+
+Ba ca biên trong `tests/test_plan_edges.py` kiểm tra khi không cần vốn, khi nợ quá hạn loại mọi kênh và khi bản sao dự báo thiếu tuần hoặc lệch số dư. Chạy toàn bộ bằng lệnh sau.
+
 ```bash
-python -m unittest discover -s tests -v
+python -X utf8 -m unittest discover -s tests -v
 ```
 
 191 bài kiểm, chạy khoảng 70–170 giây tùy máy (bài chạy hết 1.350 hồ sơ chiếm phần lớn). Kết quả ngày 20/12: **191/191 đạt**.
@@ -190,7 +242,7 @@ python -m unittest discover -s tests -v
 
 Chi phí giãn trước và sau cũng được đối chiếu với code của Hiếu ở 2.310 cặp (hồ sơ × 7/30 ngày): khớp 2.310/2.310.
 
-## Quy ước đã chọn (cần đội xác nhận)
+## Giả định và quy ước tính
 
 - **Lời ròng** (góp ý mentor 19/12) = lời gộp giữ được − chi phí vay. Lời giữ được = min(phần phủ, thiếu thực tế) ÷ (1 − g) × (g − chi phí vận hành trên doanh thu): coi chi phí vận hành biến đổi theo doanh thu, giả định thận trọng của đội. `docs/business-context.md` của dataset chỉ ghi "Lợi ích ròng tham chiếu = biên gộp giữ được trừ chi phí vốn". Cách tính này trừ thêm chi phí vận hành, nên hồ sơ lỗ cơ cấu (như SME0007) ra lời ròng âm, khớp câu cùng file: "Hồ sơ lỗ vận hành có biên gộp bảo toàn âm. Đó là bằng chứng để không vay".
 - **Nguồn trả nợ có tên**: nguồn riêng của sản phẩm trước (phải thu đã xác nhận cho bao thanh toán, đơn hàng cho tài trợ đơn hàng), rồi hóa đơn khách và đơn hàng có ngày thu trong (ngày cần tiền, ngày trả], theo ngày, cộng dồn tới số tiền vay. Các khoản này đã nằm trong dự báo; lõi không cộng chúng thêm lần nữa.
@@ -203,7 +255,8 @@ Chi phí giãn trước và sau cũng được đối chiếu với code của H
 - **Mức an toàn** theo luật tham chiếu: `max(14/30 × chi phí vận hành tháng, 30 triệu)`. Thiếu thực tế và nhu cầu vốn có đệm được trả **riêng**, theo đề mục 6.2.
 - **Cách đếm ngày mặc định** là `lich_co_giay`: ngày lịch, cộng 2 ngày nếu hồ sơ còn thiếu giấy (giấy thiếu là dữ kiện có trong `credit_file_items`; số 2 ngày là giả định, RM sửa được cho từng giấy). Luật tham chiếu BTC dùng `tham_chieu`; `than_trong` thêm ngày làm việc và 1 ngày dự phòng. Mỗi kết luận kịp / không kịp đều ghi cách đếm đã dùng.
 - **Chỗ tài liệu BTC không nói rõ** (đội tự chọn cách hiểu, ghi trong `reference.py`): điểm kỳ hạn giảm tuyến tính từ 1 về 0 giữa 1 và 1,5 lần kỳ hạn; "tuần số dư tự vượt mức an toàn" tính từ tuần thấp nhất trở đi; cách chọn ngày nguồn thu về.
-- **F3**: tín hiệu 5 hiện bật từ nhóm nợ CIC 2 (đặc tả ở #7). Ngày 19/12 Luân đề xuất đổi sang từ nhóm 3 (nợ xấu), vì 22/25 sản phẩm nhận CIC 2 và luật tham chiếu đã tính CIC 2 vào lãi suất; đang chờ đội chốt. Đổi bằng `--cic-tu 3` hoặc `cic_from=3`: số hồ sơ "không nên vay" giảm từ 140 xuống 78 và SME0144 chuyển sang "có thể vay".
+- **F3** dùng ngưỡng CIC từ nhóm 3 theo T007. Muốn so với giả định cũ, dùng `--cic-tu 2`. Đây là một trong năm tín hiệu, không quyết định riêng kết quả thẩm định.
+- **F4 · Trần phụ thu nội bộ**. Nếu đã có kênh kịp hạn phủ từ 70% nhu cầu, lấy chi phí vay ngay trừ chi phí vay sau giãn. Nếu phải giãn ít nhất k ngày mới kịp, lấy chi phí vay sau đúng k ngày. Trần không vượt biên gộp lô trừ chi phí vay sau giãn và không âm. Nếu vẫn trễ, xin thêm ngày. Khi chưa đủ hoặc chỉ vừa đủ số ngày cầu nối, bỏ quy đổi năm. Đây là căn cứ thương lượng của RM, không đưa vào tờ cho khách.
 - **F4**: biên gộp lô hàng = giá trị hóa đơn × g / (1 − g) (README dataset: lợi ích là biên gộp của doanh thu sẽ mất). Chi phí so sánh luôn là khoản vay **rút đúng ngày**. Nếu cả hai phía đều rút đúng ngày, phụ thu 1% cho 15 ngày có lợi ở 70/1.155 hồ sơ (lợi hơn 0,1 triệu, cùng ngưỡng với code của Hiếu; trung vị 0,9 triệu), nên câu "giãn có phụ thu không bao giờ rẻ hơn" chỉ đúng khi tính lãi như tham chiếu. Ở mức 0,5% thì ngay cả khi tính như tham chiếu vẫn có hồ sơ có lợi (7 ngày: 1, 15 ngày: 19).
 - **F4**: hồ sơ lỗ cơ cấu hoặc không đủ điều kiện thì không có khoản vay để so, lõi chuyển RM. Không đề xuất giãn khi RM đánh dấu nhà cung cấp nhỏ hơn và đang khó khăn (dữ liệu không có cột này).
 - **F5**: chốt chặn bắt cả câu phủ định như "chưa phải đã duyệt". Đây là chủ ý: tin bị chặn thì viết lại cho rõ, thay vì để lọt.
