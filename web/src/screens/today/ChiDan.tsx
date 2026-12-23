@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** Chỗ chỉ vào, câu nói, phần chừa thêm bên cạnh và phía dưới (nhãn ngày lấn ra ngoài trục). */
 const BUOC: [string, string, number, number][] = [
-  [".m-nay .bai", "Mỗi xu là một khách. Càng to càng thiếu nhiều, càng gần bên trái càng gấp.", 26, 30],
-  [".m-nay .k", "Khách xếp sẵn theo độ gấp. Bấm để xem và mở kế hoạch.", 8, 6],
-  [".m-nay .tab", "Theo dõi hồ sơ đang ở bước nào.", 8, 6],
+  [".m-nay .bai", "Mỗi đồng xu là một khách sắp thiếu tiền. Xu càng to thì thiếu càng nhiều, càng gần bên trái thì càng gấp.", 26, 30],
+  [".m-nay .k", "Danh sách đã xếp theo độ gấp. Bấm vào một khách để xem thiếu bao nhiêu và nên xử lý thế nào.", 8, 6],
+  [".m-nay .tab", "Hồ sơ đi qua bốn mục này: cần gọi, chờ nhà cung cấp, chờ duyệt, đã duyệt.", 8, 6],
 ];
 interface Cho { o: { left: number; top: number; width: number; height: number }; h: { left: number; top: number }; mui: number; tren: boolean }
 
@@ -34,7 +34,7 @@ export function ChiDan({ xong }: { xong: () => void }) {
   }, [b]);
   if (!ds || !b) return null;
   return (
-    <dialog ref={g} className="chi1" aria-label="Chỉ dẫn" onCancel={(e) => { e.preventDefault(); xong(); }}>
+    <dialog ref={g} className="chi1" aria-label="Hướng dẫn" onCancel={(e) => { e.preventDefault(); xong(); }}>
       <i className="roi1" style={c?.o} />
       <div ref={hop} className={`chidan1${c?.tren ? " tren" : ""}`} style={c ? { ...c.h, ["--mui" as string]: `${c.mui}px` } : { opacity: 0 }}>
         <p aria-live="polite">{b[1]}</p>

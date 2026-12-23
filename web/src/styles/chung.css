@@ -113,3 +113,16 @@ main{overflow-x:clip;padding-bottom:calc(96px + var(--duoi))}.dinh{position:stat
 .lat{display:inline-block;overflow:clip;overflow-clip-margin:.08em;vertical-align:bottom;text-decoration:inherit}.lat>span{display:inline-block}.lat.doi>span{animation:lat .5s var(--ra)}@keyframes lat{from{transform:translateY(105%)}}
 @media(prefers-reduced-motion:reduce){*,::before,::after,::view-transition-group(*),::view-transition-image-pair(*),::view-transition-old(*),::view-transition-new(*){transition:none!important;animation:none!important}}
 .nguonve{width:100%;border-collapse:collapse;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:2px}.nguonve th,.nguonve td{padding:5px 12px 5px 0;border-bottom:1px solid var(--ke);text-align:left;font-weight:500}.nguonve td{text-align:right;white-space:nowrap}.nguonve td:last-child{font-weight:700;width:8em;padding-right:0}.nguonve tr:last-child>*{border:0}
+
+/* Cổng cầu: màn chờ lúc mới vào và lúc sang bảng việc. Nửa trên là trời, nửa dưới là nước */
+.g-cong{--p:0;--w:min(88vw,1000px);position:fixed;z-index:999;inset:0;overflow:clip}
+.g-cong>b{position:absolute;left:0;right:0;height:50.1%;background:linear-gradient(#fff,#d6efe1);will-change:transform}.g-cong>b:first-child{top:0}
+.g-cong>b+b{bottom:0;background:repeating-linear-gradient(90deg,#0000 0 46px,#ffffff1f 46px 128px,#0000 128px 190px) 0 34%/190px 3px repeat-x,repeating-linear-gradient(90deg,#0000 0 90px,#ffffff1a 90px 150px,#0000 150px 260px) 0 56%/260px 3px repeat-x,repeating-linear-gradient(90deg,#0000 0 30px,#ffffff14 30px 140px,#0000 140px 340px) 0 80%/340px 4px repeat-x,linear-gradient(#3f9d72,#1f7d57)}
+.g-nhip{position:absolute;left:50%;top:50%;width:var(--w);margin-left:calc(var(--w)/-2)}
+.g-thap{position:absolute;left:0;bottom:100%;width:100%;height:auto;fill:none;clip-path:inset(0 calc(100% - var(--p)*100%) 0 0)}
+.g-dot{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.g-dot i{height:26px;border-radius:3px;background:repeating-linear-gradient(90deg,#0000 0 15px,#0e4a2e55 15px 17px),#1d6a44;border-top:5px solid #a9bbae;box-shadow:0 5px 0 #124a2f;opacity:0;transform:translateY(80px)}
+.g-dot i[data-co]{opacity:1;transform:none;transition:transform .34s cubic-bezier(.2,.9,.3,1),opacity .1s}
+.g-xe{position:absolute;z-index:1;bottom:100%;left:0;width:100%;transform:translateX(calc(var(--p)*100% - 104px))}.g-xe svg{display:block;width:92px;animation:g-nay .32s ease-in-out infinite alternate}@keyframes g-nay{to{transform:translateY(-2px)}}
+@media(max-width:760px){.g-dot i{height:16px;border-top-width:3px}.g-dot{gap:2px}.g-xe{transform:translateX(calc(var(--p)*100% - 52px))}.g-xe svg{width:46px}}
+@media print{.g-cong{display:none}}

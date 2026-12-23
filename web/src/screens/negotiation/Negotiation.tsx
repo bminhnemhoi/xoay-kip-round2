@@ -7,7 +7,7 @@ import type { BoHoSo } from "../../app/HoSo";
 import { Cuon, DongMuc, Hop, Moc, tt } from "../../components/chung";
 import { Icon } from "../../components/Icon";
 import { TraceValue } from "../../components/TraceValue";
-import { cach, cong, hoa, HOM_NAY, ngay, pt, so, tenNgan, tenPA, thayMa, trieu } from "../../lib/dinh-dang";
+import { cach, cong, goi, hoa, HOM_NAY, ngay, pt, so, tenNgan, tenPA, thayMa, trieu } from "../../lib/dinh-dang";
 import { MAU, nay, noTu } from "../../lib/hat";
 import { useDanhSach } from "../../lib/tai";
 
@@ -85,12 +85,12 @@ export function Negotiation({ kh, id, query, taiLai }: BoHoSo) {
       <Canh className="m-dam" phai={<KhachTiep />}>
         <div className="san">
           <section className="xin o">
-            <header><div><h1 className="td"><span className="nw">{nn.nha_cung_cap}</span></h1><p>Trả {trieu(nn.so_tien)}, hạn {ngay(hanMoi)}</p></div><span className={`the ${con <= HOM_NAY ? "do" : "xanh"}`}>Còn {con} ngày</span></header>
-            {truoc ? <p className="luuy">{truoc.ngay ? `Đã ghi nhận ${nn.nha_cung_cap} cho giãn thêm ${truoc.ngay} ngày.` : `Đã ghi nhận câu trả lời của ${nn.nha_cung_cap}.`}</p> : tinXin?.hop_le ? <><Cuon nhan="Tin soạn sẵn" className="tinsan"><p className="bongtin">{thayMa(tinXin.van_ban, kh)}</p></Cuon><div className="nhomnut"><Chep chu={thayMa(tinXin.van_ban, kh)}>Chép tin</Chep>{choNcc ? <span className="the vang"><Icon n="cho" />Chờ phản hồi</span> : <button type="button" className="nut" disabled={!!dang} onClick={() => void daGui()}>{dang === "gui" ? "Đang lưu" : "Đánh dấu đã gửi"}</button>}</div></>
-              : <p className="luuy">Hồ sơ này không có tin soạn sẵn. Liên hệ trực tiếp và nhập kết quả bên dưới.</p>}
+            <header><div><h1 className="td"><span className="nw">{hoa(goi(nn.nha_cung_cap))}</span></h1><p>Trả {trieu(nn.so_tien)}, hạn {ngay(hanMoi)}</p></div><span className={`the ${con <= HOM_NAY ? "do" : "xanh"}`}>Còn {con} ngày</span></header>
+            {truoc ? <p className="luuy">{truoc.ngay ? `Đã ghi nhận ${goi(nn.nha_cung_cap)} cho giãn thêm ${truoc.ngay} ngày.` : `Đã ghi nhận câu trả lời của ${goi(nn.nha_cung_cap)}.`}</p> : tinXin?.hop_le ? <><Cuon nhan="Tin soạn sẵn" className="tinsan"><p className="bongtin">{thayMa(tinXin.van_ban, kh)}</p></Cuon><div className="nhomnut"><Chep chu={thayMa(tinXin.van_ban, kh)}>Chép tin</Chep>{choNcc ? <span className="the vang"><Icon n="cho" />Chờ phản hồi</span> : <button type="button" className="nut" disabled={!!dang} onClick={() => void daGui()}>{dang === "gui" ? "Đang lưu" : "Đánh dấu đã gửi"}</button>}</div></>
+              : <p className="luuy">Hồ sơ này chưa có tin soạn sẵn. Bạn gọi nhà cung cấp rồi nhập kết quả bên dưới.</p>}
           </section>
-          {truoc ? <TruocSau cu={truoc.kh} moi={kh} hanMoi={hanMoi} /> : tran ? <Thuoc tran={tran} ngayGian={ngayTran} doi={dongY ? r?.phu_phi_pct ?? 0 : null} doiVnd={l?.phu_thu_vnd} ten={nn.nha_cung_cap} goc={!kq} />
-            : <section className="kotran vao"><Icon n="khoa" /><h2 className="td">{kq ? "Chưa so được giá" : "Không có giá trần"}</h2><p>{kq ? "Cần số ngày và phụ phí rõ ràng để so với giá trần." : "Hồ sơ không có khoản vay nào để đối chiếu."}</p></section>}
+          {truoc ? <TruocSau cu={truoc.kh} moi={kh} hanMoi={hanMoi} /> : tran ? <Thuoc tran={tran} ngayGian={ngayTran} doi={dongY ? r?.phu_phi_pct ?? 0 : null} doiVnd={l?.phu_thu_vnd} ten={hoa(goi(nn.nha_cung_cap))} goc={!kq} />
+            : <section className="kotran vao"><Icon n="khoa" /><h2 className="td">{kq ? "Chưa so được giá" : "Không có giá trần"}</h2><p>{kq ? "Cần số ngày và phụ phí rõ ràng để so với giá trần." : "Không có khoản vay nào phù hợp để so."}</p></section>}
         </div>
       </Canh>
       <section className="mat m-dam"><div className="hai">
@@ -140,8 +140,8 @@ function Thuoc({ tran, ngayGian, doi, doiVnd, ten, goc }: { doiVnd?: number; tra
       <header><span className="the vang"><Icon n="khoa" />Chỉ RM thấy</span>
         <h2 className="td">Giá trần <span className="nw">{goc ? <TraceValue ma="dam_phan.gia_tran" nhan="giá trần">{so_}</TraceValue> : so_} triệu</span></h2>
         <p>{tran.lai_nam_tuong_duong_pct === null
-          ? `Phụ phí tối đa cho ${ngayGian} ngày giãn, mức tối thiểu để khoản vay kịp hạn.`
-          : `Phụ phí tối đa cho ${ngayGian} ngày giãn, tương đương lãi ${pt(tran.lai_nam_tuong_duong_pct, 0)}/năm.`}</p></header>
+          ? `Mức đòi thêm cao nhất nên nhận cho ${ngayGian} ngày giãn. Có giãn thì khoản vay mới về kịp hạn.`
+          : `Giãn ${ngayGian} ngày mà bị đòi thêm dưới mức này thì vẫn lợi hơn vay. Tương đương lãi ${pt(tran.lai_nam_tuong_duong_pct, 0)}/năm.`}</p></header>
       <div className={`do1 thuoc2${doi === null ? " cho1" : ""}`} role="img" aria-label={`Trần ${pt(tran.pct)}${doi === null ? "" : `, ${ten} đòi ${pt(doi)}, ${vuot ? "vượt trần" : "dưới trần"}`}`}>
         <div className="ray1"><i className="duoi" style={{ width: x(tran.pct) }}><span>Giãn lợi hơn</span></i><i className="tren"><span>Vay rẻ hơn</span></i></div>
         <div className="tran1" style={{ left: x(tran.pct) }}><span>Trần {pt(tran.pct)}</span></div>

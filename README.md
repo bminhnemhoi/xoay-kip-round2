@@ -86,7 +86,9 @@ Các gói trực tiếp được khai báo trong `requirements.txt` và `web/pac
 | FastAPI, React, React DOM, React Router, Vite, @vitejs/plugin-react, @types/node, @types/react, @types/react-dom | MIT |
 | Uvicorn, HTTPX | BSD-3-Clause |
 | TypeScript | Apache-2.0 |
-| Phông Be Vietnam Pro và Bricolage Grotesque qua Fontsource | SIL OFL-1.1 |
+| three.js, Lenis (trang giới thiệu) | MIT |
+| GSAP (trang giới thiệu) | GSAP Standard License, dùng miễn phí: https://gsap.com/standard-license |
+| Phông Be Vietnam Pro, Bricolage Grotesque và Archivo qua Fontsource | SIL OFL-1.1 |
 
 ### Cơ sở dữ liệu
 

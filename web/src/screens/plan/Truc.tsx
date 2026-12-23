@@ -112,7 +112,7 @@ export function Truc({ bat, han, g, datG, hang, sang, chon, deXuat, onChon, onHa
       </div>
       {hang.map((h, i) => {
         const du = han + g - h.ve, vay = h.p.loai === "vay", som = vay && !h.p.kip_han && !!h.p.han_can_tien && du >= 0 && sang !== h.id, kip = g >= h.can && !som, lr = h.p.loi_rong, rong = (Math.min(DAI, h.ve) / DAI) * 100, trong = rong > 55;
-        const kq = som ? `Về ${ngay(cong(bat, h.ve))}, cần từ ${ngay(h.p.han_can_tien!)}` : !vay && !kip ? `Cần giãn ${h.can} ngày` : `${ngay(cong(bat, h.ve))}, ${du < 0 ? `trễ ${-du} ngày` : du ? `dư ${du} ngày` : "vừa kịp"}`, mau = kip ? "xanh" : vay ? "do" : "vang";
+        const kq = som ? `Về ${ngay(cong(bat, h.ve))}, cần từ ${ngay(h.p.han_can_tien!)}` : !vay && !kip ? `Cần giãn ${h.can} ngày` : `Về ${ngay(cong(bat, h.ve))}, ${du < 0 ? `trễ ${-du} ngày` : du ? `sớm ${du} ngày` : "vừa kịp"}`, mau = kip ? "xanh" : vay ? "do" : "vang";
         return (
           <div key={h.id} data-id={h.id} className={`cach${kip ? " kip" : ""}${sang === h.id ? " chon" : ""}`} style={tt(i)}>
             <button type="button" className="ten" aria-pressed={chon === h.id} disabled={(vay && !h.p.kip_han) || dang} aria-label={`Chọn ${h.ten}${deXuat === h.id ? ", đề xuất" : ""}, ${h.phu}`} onClick={() => onChon(h)}>

@@ -3,7 +3,7 @@ import type { KeHoach, KeHoachQuery, PhuongAn, SanPhamKetQua, TinHieu, TuanPhanT
 import { BangNguon, Chay, Hop, tt } from "../../components/chung";
 import { Icon } from "../../components/Icon";
 import { TraceValue } from "../../components/TraceValue";
-import { cach, cong, hoa, ngay, ngayDu, pt, so, tachNguon, tenPA, thayMa, trieu } from "../../lib/dinh-dang";
+import { cach, cong, goi, hoa, ngay, ngayDu, pt, so, soHD, tachNguon, tenPA, thayMa, trieu } from "../../lib/dinh-dang";
 
 /** Lớp "vì sao" nằm dưới màn Kế hoạch. Bấm con số nào ở màn chính thì mở đúng mục giải thích con số đó. */
 export type TenHop = "visao" | "dong" | "no" | "canh" | "tatca" | "goi" | "giay" | null;
@@ -30,12 +30,12 @@ function CoSo({ kh }: Props) {
   const khac = (kh.so_voi_tham_chieu ?? []).filter((d) => d.reference !== d.xoay_kip);
   return <>
     <div className="pt-hai"><DS t="Lý do" l={t(kn.ly_do.filter((x) => !kn.nguon_tra.length || !tachNguon(x)))} />
-      {kn.nguon_tra.length > 0 ? <section><h3>Nguồn trả nợ</h3><BangNguon dong={kn.nguon_tra.map((n) => [n.ma, ngay(n.ngay), trieu(n.so_tien)])} />{kn.ngay_tra && <p className="nho">Dự kiến vay {ngayDu(kn.ngay!)}, trả hết {ngayDu(kn.ngay_tra)}.</p>}</section> : <DS t="Lợi ích" l={t(kn.loi_ich)} />}
+      {kn.nguon_tra.length > 0 ? <section><h3>Nguồn trả nợ</h3><BangNguon dong={kn.nguon_tra.map((n) => [`Hóa đơn ${soHD(n.ma)}`, ngay(n.ngay), trieu(n.so_tien)])} />{kn.ngay_tra && <p className="nho">Dự kiến vay {ngayDu(kn.ngay!)}, trả hết {ngayDu(kn.ngay_tra)}.</p>}</section> : <DS t="Lợi ích" l={t(kn.loi_ich)} />}
     </div>
-    {kn.dieu_kien && <p className="luuy">{kn.dieu_kien} {kn.neu_khong}</p>}
+    {kn.dieu_kien && <p className="luuy">{thayMa(kn.dieu_kien, kh)} {kn.neu_khong && thayMa(kn.neu_khong, kh)}</p>}
     <div className="pt-hai"><DS t="Rủi ro" l={t(kn.rui_ro)} />{kn.nguon_tra.length > 0 && <DS t="Lợi ích" l={t(kn.loi_ich)} />}</div>
-    {khac.length > 0 && <section><h3>Khác luật tham chiếu ở đâu</h3><div className="bang"><table className="pt-khac"><thead><tr><th /><th>Luật tham chiếu</th><th>Xoay Kịp</th><th>Vì sao</th></tr></thead>
-      <tbody>{khac.map((d) => <tr key={d.item}><th scope="row">{d.item}</th><td>{d.reference}</td><td><b>{d.xoay_kip}</b>{!!d.delta_vnd && <small>đỡ {trieu(d.delta_vnd)}</small>}</td><td className="rr">{hoa(d.why)}</td></tr>)}</tbody></table></div></section>}
+    {khac.length > 0 && <section><h3>Khác cách tính mẫu ở đâu</h3><div className="bang"><table className="pt-khac"><thead><tr><th /><th>Cách tính mẫu</th><th>Xoay Kịp</th><th>Vì sao</th></tr></thead>
+      <tbody>{khac.map((d) => <tr key={d.item}><th scope="row">{d.item}</th><td>{thayMa(d.reference)}</td><td><b>{thayMa(d.xoay_kip)}</b>{!!d.delta_vnd && <small>đỡ {trieu(d.delta_vnd)}</small>}</td><td className="rr">{thayMa(d.why)}</td></tr>)}</tbody></table></div></section>}
     <DS t="Giả định" l={t(kh.phan_tich.gia_dinh)} />
   </>;
 }
@@ -65,12 +65,12 @@ function DongTien({ kh, vao }: { kh: KeHoach; vao?: Nhom }) {
       </section>
       <TrongTuan kh={kh} w={w} />
     </div>
-    {nn && <section><h3>Vì sao thiếu</h3><ul className="pt-visao"><li>Trả {nn.nha_cung_cap} <b>{trieu(nn.so_tien)}</b>, hạn {ngay(nn.han)}</li>{t.nguyen_nhan_khac.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+    {nn && <section><h3>Vì sao thiếu</h3><ul className="pt-visao"><li>Trả {goi(nn.nha_cung_cap)} <b>{trieu(nn.so_tien)}</b>, hạn {ngay(nn.han)}</li>{t.nguyen_nhan_khac.map((x) => <li key={x}>{thayMa(x)}</li>)}</ul></section>}
     <div className="pt-nhom" role="group" aria-label="Các khoản">{NHOM.map(([m, ten, v, phu]) => <button type="button" key={m} aria-pressed={n === m} onClick={() => datN(m)}><span>{ten}</span><b className="td">{so(v)} <small>triệu</small></b><small>{phu}</small></button>)}</div>
     <div className="pt-ds" key={n}>
       {n === "thu" ? <Bang dau={["Khách", "Hóa đơn", "Hạn", "Dự kiến về", "", "Số tiền"]} ma={t.ma_phep_tinh?.phai_thu} tong={t.phai_thu} nhan="tổng phải thu"
-        dong={[...t.khoan_phai_thu].sort((a, b) => a.ngay_du_kien.localeCompare(b.ngay_du_kien)).map((x) => [x.khach, x.ma, ngay(x.han_hop_dong), ngay(x.ngay_du_kien), tre(cach(x.ngay_du_kien, x.han_hop_dong)), so(x.so_tien)])} />
-        : n === "tra" ? <Bang dau={["Nhà cung cấp", "Hóa đơn", "Hạn trả", "Căn cứ", "Số tiền"]} ma={t.ma_phep_tinh?.phai_tra} tong={t.phai_tra} nhan="tổng phải trả" dong={t.khoan_phai_tra.map((x) => [x.nha_cung_cap, x.ma, ngay(x.han), x.nhan_tin_cay, so(x.so_tien)])} />
+        dong={[...t.khoan_phai_thu].sort((a, b) => a.ngay_du_kien.localeCompare(b.ngay_du_kien)).map((x) => [hoa(goi(x.khach)), soHD(x.ma), ngay(x.han_hop_dong), ngay(x.ngay_du_kien), tre(cach(x.ngay_du_kien, x.han_hop_dong)), so(x.so_tien)])} />
+        : n === "tra" ? <Bang dau={["Nhà cung cấp", "Hóa đơn", "Hạn trả", "Căn cứ", "Số tiền"]} ma={t.ma_phep_tinh?.phai_tra} tong={t.phai_tra} nhan="tổng phải trả" dong={t.khoan_phai_tra.map((x) => [hoa(goi(x.nha_cung_cap)), soHD(x.ma), ngay(x.han), x.nhan_tin_cay, so(x.so_tien)])} />
         : n === "chi" ? <Bang dau={["Khoản", "Ngày chi", "Căn cứ", "Mỗi tháng"]} ma={t.ma_phep_tinh?.chi_dinh_ky_thang} tong={t.chi_dinh_ky_thang} nhan="chi định kỳ" dong={t.chi_dinh_ky.map((x) => [LOAI_CHI[x.loai] ?? hoa(x.loai.replaceAll("_", " ")), `Ngày ${x.ngay_trong_thang}`, x.nhan_tin_cay, so(x.so_tien_thang)])} />
         : <NoCu kh={kh} />}
     </div>
@@ -81,8 +81,8 @@ function DongTien({ kh, vao }: { kh: KeHoach; vao?: Nhom }) {
 function TrongTuan({ kh, w }: { kh: KeHoach; w: TuanPhanTich }) {
   const t = kh.phan_tich, trong = (d: string) => d >= w.tu && d <= w.den;
   const ds: [string, string, number, boolean][] = [
-    ...t.khoan_phai_tra.filter((x) => trong(x.han)).map((x): [string, string, number, boolean] => [x.han, `Trả ${x.nha_cung_cap}`, x.so_tien, false]),
-    ...t.khoan_phai_thu.filter((x) => trong(x.ngay_du_kien)).map((x): [string, string, number, boolean] => [x.ngay_du_kien, `${x.khach} trả`, x.so_tien, true]),
+    ...t.khoan_phai_tra.filter((x) => trong(x.han)).map((x): [string, string, number, boolean] => [x.han, `Trả ${goi(x.nha_cung_cap)}`, x.so_tien, false]),
+    ...t.khoan_phai_thu.filter((x) => trong(x.ngay_du_kien)).map((x): [string, string, number, boolean] => [x.ngay_du_kien, `${hoa(goi(x.khach))} trả`, x.so_tien, true]),
     ...Array.from({ length: 7 }, (_, d) => cong(w.tu, d)).filter(trong).flatMap((d) => t.chi_dinh_ky.filter((x) => x.ngay_trong_thang === Number(d.slice(8, 10))).map((x): [string, string, number, boolean] => [d, LOAI_CHI[x.loai] ?? x.loai, x.so_tien_thang, false])),
   ].sort((a, b) => b[2] - a[2]);
   return (
@@ -105,7 +105,7 @@ function NoCu({ kh }: { kh: KeHoach }) {
   return <>
     <div className="pt-muc1" role="img" aria-label={`Hạn mức ${trieu(t.han_muc_tong)}, đang nợ ${trieu(t.du_no)}, còn trống ${trieu(t.han_muc_con)}`}><i style={{ flex: Math.max(t.du_no, 1) }}><span>Đang nợ {trieu(t.du_no)}</span></i><u style={{ flex: Math.max(t.han_muc_con, t.han_muc_tong * 0.02) }} /></div>
     <dl className="o2"><div><dt>Tổng hạn mức</dt><dd><TraceValue ma={t.ma_phep_tinh?.han_muc_tong} nhan="tổng hạn mức">{trieu(t.han_muc_tong)}</TraceValue></dd></div><div><dt>Còn trống</dt><dd><TraceValue ma={t.ma_phep_tinh?.han_muc_con} nhan="hạn mức còn trống">{trieu(t.han_muc_con)}</TraceValue></dd></div>{!!g.lai_trong_du_bao_thang && <div><dt>Lãi mỗi tháng, đã tính</dt><dd><TraceValue ma={g.ma_phep_tinh?.lai_trong_du_bao_thang} nhan="lãi mỗi tháng">{trieu(g.lai_trong_du_bao_thang)}</TraceValue></dd></div>}</dl>
-    {g.du_no > 0 && <p className="luuy"><b>Hỏi khách.</b> {g.cau_hoi}</p>}
+    {g.du_no > 0 && <p className="luuy"><b>Hỏi khách.</b> {thayMa(g.cau_hoi)}</p>}
   </>;
 }
 
@@ -114,17 +114,17 @@ function RuiRo({ kh }: { kh: KeHoach }) {
   const th = kh.co_nen_vay;
   return <>
     {th && <>
-      <div className="pt-ketluan"><span className="den" aria-hidden="true">{[...th.tin_hieu].sort((a, b) => Number(b.on) - Number(a.on)).map((x) => <i key={x.code} className={x.on ? "do1" : ""} />)}</span><p><b className="td">{th.so_tin_hieu} trên {th.tin_hieu.length} cảnh báo</b> Từ {th.nguong} cảnh báo trở lên thì không nên vay.</p></div>
-      <ul className="pt-hieu">{th.tin_hieu.map((x, i) => <li key={x.code} className={x.on ? "bat" : ""} style={tt(i)}><h3><Icon n={x.on ? "canh" : "duyet"} />{x.name}<span className="sr-only">{x.on ? ", đang bật" : ", không bật"}</span></h3><SoSanh x={x} /></li>)}</ul></>}
-    {kh.canh_bao_lech.length > 0 && <section><h3>Số liệu không khớp</h3><ul>{kh.canh_bao_lech.map((c) => <li key={c.noi_dung}>{c.noi_dung}: <b>{trieu(c.so_a)}</b> so với <b>{trieu(c.so_b)}</b></li>)}</ul></section>}
+      <div className="pt-ketluan"><span className="den" aria-hidden="true">{[...th.tin_hieu].sort((a, b) => Number(b.on) - Number(a.on)).map((x) => <i key={x.code} className={x.on ? "do1" : ""} />)}</span><p><b className="td">{th.so_tin_hieu} trên {th.tin_hieu.length} cảnh báo rủi ro</b> Từ {th.nguong} cảnh báo trở lên thì không nên vay.</p></div>
+      <ul className="pt-hieu">{th.tin_hieu.map((x, i) => <li key={x.code} className={x.on ? "bat" : ""} style={tt(i)}><h3><Icon n={x.on ? "canh" : "duyet"} />{thayMa(x.name)}<span className="sr-only">{x.on ? ", có cảnh báo" : ", không có"}</span></h3><SoSanh x={x} /></li>)}</ul></>}
+    {kh.canh_bao_lech.length > 0 && <section><h3>Số liệu không khớp</h3><ul>{kh.canh_bao_lech.map((c) => <li key={c.noi_dung}>{thayMa(c.noi_dung)}: <b>{trieu(c.so_a)}</b> so với <b>{trieu(c.so_b)}</b></li>)}</ul></section>}
   </>;
 }
 function SoSanh({ x }: { x: TinHieu }) {
   const e = x.evidence as Record<string, number | string | null>, s = (k: string) => typeof e[k] === "number" ? e[k] as number : 0;
   const h: [string, number, string][] | null = x.code === "icr_duoi_1" ? [["Lời hoạt động 12 tháng", s("ebitda_12m"), trieu(s("ebitda_12m"))], ["Lãi đã trả 12 tháng", s("lai_12m"), trieu(s("lai_12m"))]]
     : x.code === "lo_co_cau" ? [["Biên lợi nhuận gộp", s("bien_gop"), pt(s("bien_gop") * 100, 1)], ["Chi phí vận hành", s("chi_phi_van_hanh_tren_doanh_thu"), pt(s("chi_phi_van_hanh_tren_doanh_thu") * 100, 1)]] : null;
-  if (x.code === "cic_hoac_qua_han") return <p className="pt-cic"><span aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n === s("nhom_no_cic") ? "o1" : ""}>{n}</i>)}</span>{x.detail}</p>;
-  if (!h) return <p>{x.detail}</p>;
+  if (x.code === "cic_hoac_qua_han") return <p className="pt-cic"><span aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n === s("nhom_no_cic") ? "o1" : ""}>{n}</i>)}</span>{thayMa(x.detail)}</p>;
+  if (!h) return <p>{thayMa(x.detail)}</p>;
   const dinh = Math.max(...h.map((y) => Math.abs(y[1])), 1e-9);
   return <div className="pt-so2">{h.map(([ten, v, chu], i) => <div key={ten}><span>{ten}</span><u><i className={v < 0 || (i === 0 && x.on) ? "do1" : i ? "xam1" : ""} style={{ width: `${Math.max(2, (Math.abs(v) / dinh) * 100)}%` }} /></u><b>{chu}</b></div>)}</div>;
 }
@@ -136,7 +136,7 @@ function TatCa({ kh, onChon, datMo, dang }: Props) {
   const chonDuoc = (p: PhuongAn) => p.kip_han && (p.loai !== "khong_vay" ? !khongNen : p.ma === "gian_no");
   return <>
     <div className="bang" tabIndex={0} role="region" aria-label="Bảng so sánh"><table>
-      <thead><tr><th>Phương án</th><th>Lời dự kiến</th><th>Phí</th><th>Số tiền</th><th>Tiền về</th><th>Đáp ứng</th><th>Kỳ hạn</th><th>Tài sản bảo đảm</th><th>Rủi ro</th></tr></thead>
+      <thead><tr><th>Phương án</th><th>Lời dự kiến</th><th>Phí</th><th>Số tiền</th><th>Tiền về</th><th>Bù được</th><th>Kỳ hạn</th><th>Tài sản bảo đảm</th><th>Rủi ro</th></tr></thead>
       <tbody>{kh.phuong_an.filter((p) => p.ap_dung_duoc).map((p) => (
         <tr key={p.ma} className={p.ma === kn.phuong_an ? "chon" : ""}>
           <th scope="row">{tenPA(p, kh)}{p.loai === "vay" && <small>{p.ten}</small>}
@@ -147,8 +147,8 @@ function TatCa({ kh, onChon, datMo, dang }: Props) {
         </tr>))}</tbody>
     </table></div>
     {v?.tot_hon_khi && <section className="luuy">{A && B && A.ma !== B.ma && <div className="pt-vpb"><h3>{v.chi_tham_khao ? "Gói VPBank gần nhất, chỉ tham khảo" : "Gói VPBank gần nhất"}</h3><dl>{([["", tenPA(A, kh), tenPA(B, kh)], ["Phí", trieu(A.tong_chi_phi), trieu(B.tong_chi_phi)], ["Tiền về", A.ngay_tien_ve ? ngay(A.ngay_tien_ve) : "Không có", B.ngay_tien_ve ? ngay(B.ngay_tien_ve) : "Không có"], ["Tài sản", hoa(A.tai_san), hoa(B.tai_san)]] as const).map(([ten, a, b]) => <div key={ten}><dt>{ten}</dt><dd>{a}</dd><dd>{b}</dd></div>)}</dl></div>}
-      <h3>VPBank tốt hơn khi</h3><ul>{(v.tot_hon_khi_ds?.length ? v.tot_hon_khi_ds : [v.tot_hon_khi]).map((x) => <li key={x}>{thayMa(x, kh)}</li>)}</ul></section>}
-    {nhac && <section><h3>Khách cần nhắc trả đúng hạn</h3><div className="bang"><table className="pt-so"><thead><tr><th>Khách</th><th>Hóa đơn</th><th>Hạn</th><th>Dự kiến về</th><th>Số tiền</th></tr></thead><tbody>{nhac.cac_hoa_don!.map((x) => <tr key={x.ma}><th scope="row">{x.khach}</th><td>{x.ma}</td><td>{ngay(x.han_hop_dong)}</td><td>{ngay(x.ngay_du_kien)}</td><td>{so(x.so_tien)}</td></tr>)}</tbody></table></div></section>}
+      <h3>Khi nào nên chọn VPBank</h3><ul>{(v.tot_hon_khi_ds?.length ? v.tot_hon_khi_ds : [v.tot_hon_khi]).map((x) => <li key={x}>{thayMa(x, kh)}</li>)}</ul></section>}
+    {nhac && <section><h3>Khách cần nhắc trả đúng hạn</h3><div className="bang"><table className="pt-so"><thead><tr><th>Khách</th><th>Hóa đơn</th><th>Hạn</th><th>Dự kiến về</th><th>Số tiền</th></tr></thead><tbody>{nhac.cac_hoa_don!.map((x) => <tr key={x.ma}><th scope="row">{hoa(goi(x.khach))}</th><td>{soHD(x.ma)}</td><td>{ngay(x.han_hop_dong)}</td><td>{ngay(x.ngay_du_kien)}</td><td>{so(x.so_tien)}</td></tr>)}</tbody></table></div></section>}
     <DS t="Không áp dụng được" l={kh.phuong_an.filter((p) => !p.ap_dung_duoc).map((p) => `${p.ten}: ${thayMa(p.ly_do_khong_ap_dung ?? "Không áp dụng được", kh)}`)} />
   </>;
 }
@@ -166,7 +166,7 @@ function GoiVay({ kh }: { kh: KeHoach }) {
     <div className="pt-dk" role="group" aria-label="Mười điều kiện">{DIEU_KIEN.map((t, i) => <button type="button" key={t} aria-pressed={m === i + 1} onClick={() => datM(m === i + 1 ? 0 : i + 1)}><i>{i + 1}</i>{t}</button>)}</div>
     <ul className="pt-goi">{ds.map((s, i) => {
       const c = s.condition ?? 11, xet = (n: number) => n < c && !(s.code === "c9_marketplace" && n > 1);
-      return <li key={s.product} className={`${s.eligible ? "dat" : ""}${m && s.condition !== m ? " lui" : ""}`} style={tt(Math.min(i, 14))}><b>{s.ten ?? s.product}</b><span className="pip" role="img" aria-label={s.eligible ? "Đạt cả 10 điều kiện" : `Vướng điều kiện ${s.condition}`}>{DIEU_KIEN.map((t, j) => <i key={t} title={`${j + 1}. ${t}`} className={j + 1 === c ? "vuong" : xet(j + 1) ? "qua" : ""} />)}</span><span>{s.eligible ? "Đủ điều kiện hồ sơ" : vuong(s)}</span></li>;
+      return <li key={s.product} className={`${s.eligible ? "dat" : ""}${m && s.condition !== m ? " lui" : ""}`} style={tt(Math.min(i, 14))}><b>{(s.ten ?? s.product).replace("(tổ chức giả lập))", ", giả lập)").replace(" ,", ",")}</b><span className="pip" role="img" aria-label={s.eligible ? "Đạt cả 10 điều kiện" : `Vướng điều kiện ${s.condition}`}>{DIEU_KIEN.map((t, j) => <i key={t} title={`${j + 1}. ${t}`} className={j + 1 === c ? "vuong" : xet(j + 1) ? "qua" : ""} />)}</span><span>{s.eligible ? "Đủ điều kiện hồ sơ" : vuong(s)}</span></li>;
     })}</ul>
   </>;
 }
@@ -175,12 +175,12 @@ function GiayTo({ kh, query, doi, dang }: Props) {
   const cb = kh.chuan_bi_ho_so, kn = kh.khuyen_nghi, pa = kh.phuong_an.find((p) => p.ma === kn.phuong_an), kenh = kh.dong_ho_han?.kenh.find((k) => k.product === (pa?.kenh ?? pa?.ma));
   const dem = Object.values(kh.dong_ho_han?.tom_tat ?? {});
   return <>
-    {cb.muc_dich && <p>{cb.muc_dich}</p>}
+    {cb.muc_dich && <p>{thayMa(cb.muc_dich)}</p>}
     <div className="pt-hai">
       {kh.giay_thieu.length > 0 && <section><h3>Còn thiếu {kh.giay_thieu.length} giấy, khách cần mấy ngày</h3>
         {kh.giay_thieu.map((g) => <SoNgay key={g.ma} ten={g.ten} n={query.giay?.[g.ma] ?? 2} dat={(n) => doi({ giay: { ...query.giay, [g.ma]: n } })} />)}
         <p className="nho" role="status">{dang ? "Đang tính lại" : pa && kenh ? `${tenPA(pa, kh)}: nộp hôm nay thì tiền về ${ngay(kenh.arrival_if_submit_today)}${cb.bat_dau_cham_nhat ? `, bắt đầu gom giấy trễ nhất ${ngay(cb.bat_dau_cham_nhat)}` : ""}.` : "Ngày tiền về tính theo số ngày này."}</p></section>}
-      {dem.length > 0 && dem.some((d) => /tiền về|trễ/.test(d.cau)) && <section><h3>Nếu đếm ngày chặt hơn</h3><ul className="pt-dem">{dem.map((d) => <li key={d.cach_dem}><b>{d.cach_dem.replace(/, như luật tham chiếu BTC/, ", theo đề")}</b>{thayMa(d.cau.replace(/ \([^()]*\)\.$/, "."), kh)}</li>)}</ul></section>}
+      {dem.length > 0 && dem.some((d) => /tiền về|trễ/.test(d.cau)) && <section><h3>Tiền về ngày nào, theo ba cách đếm</h3><ul className="pt-dem">{dem.map((d) => <li key={d.cach_dem}><b>{d.cach_dem.replace(/, như luật tham chiếu BTC/, ", theo đề")}</b>{thayMa(d.cau.replace(/ \([^()]*\)\.$/, "."), kh)}</li>)}</ul></section>}
     </div>
     <div className="pt-hai"><DS t="Khách đưa" l={cb.khach_dua} /><DS t="Ngân hàng tự lấy" l={cb.ngan_hang_tu_lay} /></div>
     {cb.dieu_kien_kem && <p className="luuy">{thayMa(cb.dieu_kien_kem, kh)}</p>}

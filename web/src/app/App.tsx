@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Link, Navigate, Outlet, ScrollRestoration, useLocation, useParams } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { sangMan } from "../lib/chuyen-man";
 import { usePhien } from "../lib/phien";
-import { Landing } from "../screens/landing/Landing";
 import { Negotiation } from "../screens/negotiation/Negotiation";
 import { Plan } from "../screens/plan/Plan";
 import { CustomerPage } from "../screens/review/CustomerPage";
@@ -12,6 +11,9 @@ import { Today } from "../screens/today/Today";
 import { VaoCua } from "../screens/vao/VaoCua";
 import { Canh } from "./Canh";
 import { HoSo, type BoHoSo } from "./HoSo";
+
+/** Trang giới thiệu mang theo cảnh 3D, tách riêng để người đã vào app không phải tải. */
+const Landing = lazy(() => import("../screens/landing/Landing"));
 
 const MAN: Record<string, [(b: BoHoSo) => ReactNode, string]> = { "ke-hoach": [Plan, "Kế hoạch"], "dam-phan": [Negotiation, "Xin giãn"], duyet: [Review, "Duyệt"] };
 /** Một khung cho cả ba bước: chuyển bước giữ nguyên dữ liệu của khách, không tải lại từ đầu. */
@@ -36,7 +38,7 @@ const Goc = () => <><Outlet /><ScrollRestoration getKey={(l) => l.pathname} /></
 const router = createBrowserRouter([
   {
     element: <Goc />, errorElement: <KhongCo />, children: [
-      { path: "/gioi-thieu", element: <Landing /> },
+      { path: "/gioi-thieu", element: <Suspense fallback={null}><Landing /></Suspense> },
       { path: "/dang-nhap", element: <VaoCua /> },
       { path: "/dang-ky", element: <VaoCua /> },
       {

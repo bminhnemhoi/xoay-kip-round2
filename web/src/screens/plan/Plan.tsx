@@ -6,7 +6,7 @@ import type { BoHoSo } from "../../app/HoSo";
 import { Chay, Cuon, DongMuc, Moc, tt } from "../../components/chung";
 import { Icon, type TenIcon } from "../../components/Icon";
 import { TraceValue } from "../../components/TraceValue";
-import { cach, cong, HOM_NAY, laGian, ngay, so, tenNgan, tenPA, thayMa, trieu } from "../../lib/dinh-dang";
+import { cach, cong, goi, hoa, HOM_NAY, laGian, ngay, so, tenNgan, tenPA, thayMa, trieu } from "../../lib/dinh-dang";
 import { nay } from "../../lib/hat";
 import { mocThieu } from "../../lib/khach";
 import { BieuDo, type BieuDoApi } from "./BieuDo";
@@ -74,7 +74,7 @@ export function Plan({ kh, id, query, doi, dang }: BoHoSo) {
 
   const deXuat = kh.de_xuat?.phuong_an ?? kn.phuong_an, khac = !!kh.de_xuat?.rm_chon_khac, hangDX = hang.find((h) => h.id === deXuat);
   const chonMa = (p: PhuongAn) => { doi({ chon: p.ma === deXuat ? undefined : p.ma }); datDaBam(true); datG(soNgayGian(p)); }, chonPA = (h: Hang) => chonMa(h.p);
-  const ncc = nn?.nha_cung_cap ?? "nhà cung cấp", nop = kn.nop_ho_so_cham_nhat;
+  const ncc = nn ? goi(nn.nha_cung_cap) : "nhà cung cấp", nop = kn.nop_ho_so_cham_nhat;
   // Khách tự xoay được mấy ngày thì hạn nộp hồ sơ có thể sau hạn trả: phải nói rõ, kẻo nhìn như sai.
   const xoay = chon?.p.loai === "vay" && chon.p.han_can_tien && nn ? Math.max(0, cach(chon.p.han_can_tien, nn.han)) : 0;
   const theChap = kn.rui_ro.find((r) => /^Phải thế chấp/.test(r));
@@ -83,7 +83,7 @@ export function Plan({ kh, id, query, doi, dang }: BoHoSo) {
   const taoO = (chon: Hang | null, khac: boolean, g: number, thu: boolean, hangThu: Hang | null, goiY?: string | null): O => {
   const gianChon = chon ? soNgayGian(chon.p) : 0, hanMoi = ngay(cong(bat, han + g));
   let L: O;
-  if (khongNen) L = { t: "Không nên vay", p: `${kh.co_nen_vay!.so_tin_hieu} cảnh báo đang bật, ngưỡng là ${kh.co_nen_vay!.nguong}.`, di: kh.phuong_an.some((p) => laGian(p) && p.ap_dung_duoc) ? "dam-phan" : "duyet" };
+  if (khongNen) L = { t: "Không nên vay", p: `Hồ sơ có ${kh.co_nen_vay!.so_tin_hieu} cảnh báo rủi ro. Từ ${kh.co_nen_vay!.nguong} trở lên thì không nên vay thêm.`, di: kh.phuong_an.some((p) => laGian(p) && p.ap_dung_duoc) ? "dam-phan" : "duyet" };
   else if (thu) {
     const v = hangThu && kh.phuong_an.find((p) => p.ma === goiY);
     L = { nhan: "Đang thử", t: `Giãn ${g} ngày`, di: "dam-phan", moc: [[nn!.han, "Hạn trả hiện tại"], [cong(bat, han + g), "Hạn trả mới"]], p: goiY === KHONG_VAY ? "Hết thiếu tiền trước hạn mới, không cần vay." : v ? `${tenPA(v, kh)} kịp hạn ${hanMoi}.` : `Chưa phương án nào kịp hạn ${hanMoi}.` };
@@ -117,7 +117,7 @@ export function Plan({ kh, id, query, doi, dang }: BoHoSo) {
             {thieu ? <>
               <div className="thieu td">Thiếu <b><TraceValue ma="thieu_thuc_te" nhan="số tiền thiếu"><Chay v={t.thieu_thuc_te} f={so} /></TraceValue></b> triệu</div>
               <ThuChi kh={kh} />
-              <p className="dem">{t.thieu_tu && t.thieu_den && <span>Từ <b>{ngay(t.thieu_tu)}</b> tới <b>{ngay(t.thieu_den)}</b></span>}<span>Dự phòng cộng thêm <b>{trieu(t.muc_dem)}</b></span></p>
+              <p className="dem">{t.thieu_tu && t.thieu_den && <span>Từ <b>{ngay(t.thieu_tu)}</b> tới <b>{ngay(t.thieu_den)}</b></span>}<span>Cần thêm <b>{trieu(t.muc_dem)}</b> dự phòng</span></p>
             </> : <><div className="thieu td"><b className="du">Đủ tiền</b></div><p>Số dư dự báo 26 tuần không âm.</p></>}
           </section>
           <section className="bd">
@@ -127,7 +127,7 @@ export function Plan({ kh, id, query, doi, dang }: BoHoSo) {
               <label className="chontinh"><span className="sr-only">Tình huống</span><select value={query.tinh_huong ?? ""} onChange={(e) => doi({ tinh_huong: e.target.value || undefined })}>{TINH_HUONG.map(([m, n]) => <option key={m} value={m}>{n}</option>)}</select></label>
               <div className="tuan" role="group" aria-label="Khoảng thời gian">{[8, 26].map((n) => <button type="button" key={n} aria-pressed={soTuan === n} onClick={() => datTuan(n)}>{n} tuần</button>)}</div>
             </header>
-            <BieuDo ref={bd} goc={goc} sau={sau} bat={t.tuan[0]!.tu} mien={mien} soTuan={Math.min(soTuan, goc.length)} han={han + g} khoan={nn ? { ten: nn.nha_cung_cap, tien: `${so(nn.so_tien)} triệu` } : null} />
+            <BieuDo ref={bd} goc={goc} sau={sau} bat={t.tuan[0]!.tu} mien={mien} soTuan={Math.min(soTuan, goc.length)} han={han + g} khoan={nn ? { ten: goi(nn.nha_cung_cap), tien: `${so(nn.so_tien)} triệu` } : null} />
           </section>
           <BaO kh={kh} datMo={datMo} />
         </div>
@@ -185,9 +185,9 @@ function ThuChi({ kh }: { kh: KeHoach }) {
   const co = w.chi + w.so_du, coNN = nn.han >= w.tu && nn.han <= w.den && nn.so_tien <= w.chi;
   if (co <= 0) return null;
   return (
-    <div className="so2" role="img" aria-label={`Tuần ${ngay(w.tu)} có ${trieu(co)}, phải chi ${trieu(w.chi)}${coNN ? `, trong đó trả ${nn.nha_cung_cap} ${trieu(nn.so_tien)}` : ""}`}>
+    <div className="so2" role="img" aria-label={`Tuần ${ngay(w.tu)} có ${trieu(co)}, phải chi ${trieu(w.chi)}${coNN ? `, trong đó trả ${goi(nn.nha_cung_cap)} ${trieu(nn.so_tien)}` : ""}`}>
       <div><span>Có</span><u><i className="co1" style={{ flex: co, ...tt(0) }}><span>Tuần {ngay(w.tu)}</span></i><i className="hut" style={{ flex: -w.so_du }} /></u><b>{so(co)}</b></div>
-      <div><span>Phải chi</span><u>{coNN && <i className="ncc" style={{ flex: nn.so_tien, ...tt(1) }}><span>{nn.nha_cung_cap}</span><span>{so(nn.so_tien)}</span></i>}{(!coNN || nn.so_tien < w.chi) && <i className="khac" style={{ flex: coNN ? w.chi - nn.so_tien : w.chi, ...tt(2) }}><span>Khác</span></i>}</u><b>{so(w.chi)}</b></div>
+      <div><span>Phải chi</span><u>{coNN && <i className="ncc" style={{ flex: nn.so_tien, ...tt(1) }}><span>{hoa(goi(nn.nha_cung_cap))}</span><span>{so(nn.so_tien)}</span></i>}{(!coNN || nn.so_tien < w.chi) && <i className="khac" style={{ flex: coNN ? w.chi - nn.so_tien : w.chi, ...tt(2) }}><span>Khác</span></i>}</u><b>{so(w.chi)}</b></div>
     </div>
   );
 }
@@ -202,7 +202,7 @@ function BaO({ kh, datMo }: { kh: KeHoach; datMo: (h: TenHop) => void }) {
     <div className="phu3">
       {O({ i: 2, h: "giay", n: "giay", t: "Giấy tờ", s: thieu ? `Thiếu ${thieu}` : tong ? "Đủ" : "Không cần", c: thieu ? kh.giay_thieu.map((g) => g.ten.replace(" quý gần nhất", "")).join(", ") : undefined,
         k: <span className="xap" aria-hidden="true">{Array.from({ length: tong }, (_, i) => i < tong - thieu ? <i key={i}><Icon n="duyet" /></i> : <i key={i} className="thieu1" />)}</span> })}
-      {O({ i: 3, h: "canh", n: "canh", t: "Cảnh báo", s: bat.length ? `${bat.length}/${th.length}` : lech ? String(lech) : "Không có", c: lech ? "Số liệu không khớp" : bat[0]?.name,
+      {O({ i: 3, h: "canh", n: "canh", t: "Cảnh báo", s: bat.length ? `${bat.length}/${th.length}` : lech ? String(lech) : "Không có", c: lech ? "Số liệu không khớp" : bat[0] && thayMa(bat[0].name),
         k: bat.length > 0 && <span className="den" aria-hidden="true">{[...th].sort((a, b) => Number(b.on) - Number(a.on)).map((x) => <i key={x.code} className={x.on ? "do1" : ""} />)}</span> })}
       {O({ i: 4, h: "no", n: "no", t: "Nợ cũ", s: no ? <>{so(no)} <small>triệu</small></> : "Không có", c: no ? "Chưa có lịch trả gốc" : undefined })}
     </div>

@@ -86,7 +86,7 @@ export function Today() {
   return (
     <>
       <title>Hôm nay, Xoay Kịp</title>
-      <Canh className="m-nay" phai={<div className="phai1"><time dateTime={data.ngay}><span>{THU[new Date(`${data.ngay}T00:00:00Z`).getUTCDay()]}, </span>{ngay(data.ngay)}</time><button type="button" className="tron ngay" onClick={() => datChi(true)}>Chỉ dẫn</button><TaiKhoan /></div>}>
+      <Canh className="m-nay" phai={<div className="phai1"><time dateTime={data.ngay}><span>{THU[new Date(`${data.ngay}T00:00:00Z`).getUTCDay()]}, </span>{ngay(data.ngay)}</time><button type="button" className="tron ngay" onClick={() => datChi(true)}>Hướng dẫn</button><TaiKhoan /></div>}>
         <div className="loi1">
           {ten && <p className="vao">Chào {ten}</p>}
           <h1 className="td vao">{nhom.can_goi.length ? <><Chay v={nhom.can_goi.length} /> khách cần gọi{gap > 0 && <>, <Chay v={gap} /> gấp</>}</> : "Không còn khách cần gọi"}</h1>
