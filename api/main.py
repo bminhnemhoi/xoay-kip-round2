@@ -14,11 +14,12 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from .deps import get_dataset, require_case
 from .errors import ApiError
+from .routes_tai_khoan import add_login_guard
 from .store import get_store
 
 DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 # Mỗi người thêm file của mình với biến ``router``; khung tự nối vào.
-ROUTES = ("routes_plan", "routes_review", "routes_reader")
+ROUTES = ("routes_tai_khoan", "routes_plan", "routes_review", "routes_reader")
 
 # Endpoint 3 đến 10: mọi đường dưới /api/ho-so/{sme_id}/... trừ endpoint 2 (đồng ý).
 HO_SO = re.compile(r"^/api/ho-so/(?P<sme_id>[^/]+)(?:/|$)")
@@ -56,6 +57,7 @@ def add_consent_guard(target: FastAPI) -> None:
 
 
 add_consent_guard(app)
+add_login_guard(app)  # thêm sau nên chạy trước: chưa đăng nhập thì không biết hồ sơ có tồn tại hay không
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 

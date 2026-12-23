@@ -1,10 +1,12 @@
 // Gọi đủ 10 endpoint trong contracts/api.md. Lỗi trả về dạng { ma, thong_bao }.
 import type {
-  BanChoKhach, DocTinBody, DocTinResult, DongYBody, DongYResult, DuyetBody, DuyetResult, KeHoach, KeHoachQuery,
-  LoiApi, LoiHuaResult, NhatKyItem, NhapLoiHuaBody, PhepTinh, ViecHomNay,
+  BanChoKhach, DangKyBody, DocTinBody, DocTinResult, DongYBody, DongYResult, DuyetBody, DuyetResult, KeHoach, KeHoachQuery,
+  LoiApi, LoiHuaResult, NhatKyItem, NhapLoiHuaBody, PhepTinh, TrangThaiVao, VaoBody, ViecHomNay,
 } from "./types";
 
 const GOC = __XOAY_KIP_API__;
+/** App Android bản mẫu tự trả lời từ bộ số đóng kèm; còn lại gọi máy chủ. */
+const lay: typeof fetch = __XOAY_KIP_TRONG_APP__ ? async (d, i) => (await import("../../mau-gia/trong-app")).layTrongApp(String(d), i) : (d, i) => fetch(d, i);
 
 export class ApiError extends Error {
   readonly ma: string;
@@ -25,10 +27,14 @@ export class ApiError extends Error {
   }
 }
 
+/** Máy chủ báo phiên đã hết: chỗ giữ phiên đăng ký vào đây để đưa RM về cửa đăng nhập. */
+let matPhien = () => {};
+export const khiMatPhien = (f: () => void) => { matPhien = f; };
+
 async function goi<T>(duong: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${GOC}${duong}`, {
+    res = await lay(`${GOC}${duong}`, {
       ...init,
       headers: { Accept: "application/json", ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers },
     });
@@ -44,12 +50,18 @@ async function goi<T>(duong: string, init?: RequestInit): Promise<T> {
       throw new ApiError(res.status, { ma: "loi_khong_ro", thong_bao: "Máy chủ trả về dữ liệu không đọc được." });
     }
   }
-  if (!res.ok) throw new ApiError(res.status, (data ?? {}) as Partial<LoiApi>);
+  if (!res.ok) {
+    const loi = new ApiError(res.status, (data ?? {}) as Partial<LoiApi>);
+    if (loi.ma === "chua_dang_nhap") matPhien();
+    throw loi;
+  }
   return data as T;
 }
 
+/** Đếm số lần ghi. Bản giữ sẵn nào có trước lần ghi cuối thì coi như cũ. */
+export let lanGhi = 0;
 const post = <T>(duong: string, body: unknown, method = "POST") =>
-  goi<T>(duong, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  goi<T>(duong, { method, body: body === undefined ? undefined : JSON.stringify(body) }).finally(() => { lanGhi++; });
 
 export const thamSo = (query: KeHoachQuery) => {
   const q = new URLSearchParams();
@@ -63,6 +75,15 @@ export const thamSo = (query: KeHoachQuery) => {
 const hoSo = (smeId: string) => `/ho-so/${encodeURIComponent(smeId)}`;
 
 export const api = {
+  /** Ai đang dùng máy này. Chưa vào thì `tai_khoan` là null. */
+  toi: () => goi<TrangThaiVao>("/tai-khoan/toi"),
+  dangKy: (b: DangKyBody) => post<TrangThaiVao>("/tai-khoan/dang-ky", b),
+  dangNhap: (b: VaoBody) => post<TrangThaiVao>("/tai-khoan/dang-nhap", b),
+  dungThu: () => post<TrangThaiVao>("/tai-khoan/dung-thu", undefined),
+  dangXuat: () => post<TrangThaiVao>("/tai-khoan/dang-xuat", undefined),
+  doiTen: (ten: string) => post<TrangThaiVao>("/tai-khoan/doi-ten", { ten }),
+  doiMatKhau: (mat_khau_cu: string, mat_khau_moi: string) => post<TrangThaiVao>("/tai-khoan/doi-mat-khau", { mat_khau_cu, mat_khau_moi }),
+
   /** 1. Danh sách khách trong danh mục, đã xếp theo hạn. Không có nhóm nợ CIC. */
   viecHomNay(): Promise<ViecHomNay> {
     return goi<ViecHomNay>("/viec-hom-nay");

@@ -13,7 +13,8 @@ from api.store import BANG, ENV_PATH, PHIEN_BAN, Store, db_path
 ROOT = Path(__file__).resolve().parents[1]
 
 COT = {
-    "dong_y": ["id", "sme_id", "dung_du_lieu", "tra_cuu_cic", "rm_id", "luc"],
+    "dong_y": ["id", "sme_id", "dung_du_lieu", "tra_cuu_cic", "rm_id", "luc", "chia_se"],
+    "xac_nhan_han": ["id", "sme_id", "ma_hoa_don", "han", "rm_id", "luc"],
     "loi_hua": ["id", "sme_id", "ma_hoa_don", "ngay_gian_them", "phu_phi_pct", "dieu_kien", "trich_nguyen_van",
                 "do_chac", "nguon", "trang_thai", "rm_id", "luc"],
     "ban_duyet": ["id", "sme_id", "plan_hash", "quyet_dinh", "ghi_chu", "rm_id", "luc", "dau_vao",

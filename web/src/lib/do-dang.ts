@@ -6,3 +6,4 @@ export const doDang = (id: string): DoDang | undefined => doc()[id];
 export function ghiDoDang(id: string, buoc: string, tim: string) {
   try { localStorage.setItem(KHOA, JSON.stringify({ ...doc(), [id]: { buoc, tim } })); } catch { /* trình duyệt chặn lưu */ }
 }
+export function quenDoDang() { try { localStorage.removeItem(KHOA); } catch { /* trình duyệt chặn lưu */ } }

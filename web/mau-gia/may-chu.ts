@@ -1,8 +1,9 @@
 // Chạy riêng API số mẫu, không cần Vite: node mau-gia/may-chu.ts (mặc định 127.0.0.1:8290).
 import { createServer } from "node:http";
 import { taoApiMau } from "./api.ts";
+import { nguonNode } from "./nguon-node.ts";
 
-const api = taoApiMau();
+const api = taoApiMau(nguonNode);
 const cong = Number(process.env.PORT ?? 8290);
 
 createServer((req, res) => {

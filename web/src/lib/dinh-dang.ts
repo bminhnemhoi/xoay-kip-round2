@@ -34,9 +34,15 @@ export const hoa = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Đổi mã sản phẩm trong câu chữ của lõi thành tên người đọc hiểu được. */
 export function thayMa(cau: string, kh?: KeHoach | null) {
-  let s = cau.replace(/\[KHACH_HANG_\d+\]/g, "khách hàng bên em");
+  let s = cau.replace(/ theo điểm tham chiếu/g, "").replace(/, (?:theo|như) luật tham chiếu BTC/g, "").replace(/mức minh họa của dataset/g, "mức minh họa").replace("; theo cách đếm của kế hoạch tiền về", ", tiền về").replace(/ từ ngày (\d\d\/\d\d\/\d{4}); tổng lãi/, ", dự kiến rút vốn ngày $1; tổng lãi").replace(/\[KHACH_HANG_\d+\]/g, "khách hàng bên em");
   for (const p of kh?.phuong_an ?? []) if (p.loai === "vay") s = s.replaceAll(`vay ${p.ma}`, tenNgan(p)).replaceAll(p.ma, tenNgan(p));
   return hoa(s);
+}
+
+/** Câu "Nguồn trả nợ…: AR-… 1.354 triệu ngày 25/12/2026; …" của lõi tách thành từng dòng [hóa đơn, ngày, số tiền]. Không đủ hai dòng thì trả null, giữ nguyên câu. */
+export function tachNguon(cau: string): { ten: string; dong: [string, string, string][] } | null {
+  const dong = [...cau.matchAll(/(AR-[\w-]+) ([\d.,]+ triệu) ngày (\d\d\/\d\d)\/\d{4}/g)].map((m): [string, string, string] => [m[1]!, m[3]!, m[2]!]);
+  return dong.length > 1 ? { ten: cau.slice(0, cau.indexOf(":")), dong } : null;
 }
 
 /** Còn tối đa bấy nhiêu ngày tới hạn trả thì phải gọi hôm nay, tô đỏ ở mọi màn. */

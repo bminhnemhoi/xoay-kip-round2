@@ -68,7 +68,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        env = mock.patch.dict(os.environ, {store_mod.ENV_PATH: str(Path(self.tmp.name) / "app.db")})
+        env = mock.patch.dict(os.environ, {store_mod.ENV_PATH: str(Path(self.tmp.name) / "app.db"), "XOAYKIP_DANG_NHAP": "tat"})
         env.start()
         self.addCleanup(env.stop)
         ds = mock.patch("api.deps.Dataset", FakeDataset)

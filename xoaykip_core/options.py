@@ -280,10 +280,27 @@ def loan_options(ctx: Ctx) -> tuple[list[Option], list[dict]]:
     return ranked, rows
 
 
-def combo_row(ctx: Ctx, ranked: list[Option]) -> dict | None:
-    """Ghép hai kênh khi hạng 1 phủ dưới 100%. Không có cặp nào phủ hơn hạng 1 thì trả ``None``."""
-    if not ranked or ranked[0].amount >= ctx.need:
+def limit_first(ctx: Ctx, ranked: list[Option]) -> tuple[Option, Option, int, int] | None:
+    """F15: rút hết hạn mức sẵn có trước, phần còn lại mới vay hạng 1. Chỉ trả về khi rẻ hơn vay cả ở hạng 1."""
+    top = ranked[0]
+    own = next((o for o in ranked if ctx.ds.products[o.product]["nguon_tai_san"] == "han_muc_hien_huu"), None)
+    if own is None or own is top or not (own.timely and top.timely) or own.amount >= ctx.need:
         return None
+    take = ctx.need - own.amount
+    if take < MIN_AMOUNT:
+        return None
+    cost = int(round(top.cost * take / top.amount))
+    return (own, top, take, cost) if own.cost + cost < top.cost else None
+
+
+def combo_row(ctx: Ctx, ranked: list[Option]) -> dict | None:
+    """Ghép hai kênh. Hạng 1 phủ dưới 100% thì tìm cặp phủ nhiều nhất; hạng 1 đã phủ đủ thì thử dùng hạn mức sẵn có
+    trước (F15), dòng này chỉ để RM chọn. Không có cặp nào tốt hơn hạng 1 thì trả ``None``."""
+    if not ranked:
+        return None
+    if ranked[0].amount >= ctx.need:
+        pair = limit_first(ctx, ranked)
+        return _pair_row(ctx, *pair, optional=True) if pair else None
     timely = [o for o in ranked if o.timely]
     best = None
     for a in timely:
@@ -300,9 +317,13 @@ def combo_row(ctx: Ctx, ranked: list[Option]) -> dict | None:
                 best = (key, a, b, take, cost_b)
     if best is None or best[0][0] >= -ranked[0].amount:
         return None
-    _, a, b, take, cost_b = best
+    return _pair_row(ctx, *best[1:])
+
+
+def _pair_row(ctx: Ctx, a: Option, b: Option, take: int, cost_b: int, optional: bool = False) -> dict:
+    """Dòng bảng của một cặp kênh: kênh ``a`` vay hết mức, kênh ``b`` vay ``take``."""
     L, say = ctx.led, ctx.say
-    k = "phuong_an.ghep"
+    k = "phuong_an.han_muc_truoc" if optional else "phuong_an.ghep"
     ka, kb = f"phuong_an.{slug(a.product)}", f"phuong_an.{slug(b.product)}"
     ids = {"so_tien_kenh_2": L.put(f"{k}.so_tien_kenh_2", take, "VND", "min(nhu cầu vốn − số tiền kênh 1, trần kênh 2)",
                                    inputs=("nhu_cau_von", f"{ka}.so_tien", f"{kb}.so_tien"))}
@@ -323,7 +344,13 @@ def combo_row(ctx: Ctx, ranked: list[Option]) -> dict | None:
     ids["loi_giu_duoc"], ids["loi_rong"], kept, net = _profit(ctx, k, ids["so_tien"], total, ids["tong_chi_phi"], cost)
     ids["ky_han_ngay"] = L.put(f"{k}.ky_han_ngay", min(a.tenor, b.tenor), "ngày", "kỳ hạn ngắn hơn của hai kênh",
                                inputs=(f"{ka}.ky_han_ngay", f"{kb}.ky_han_ngay"))
+    ids["ngay_tien_ve"] = L.put(f"{k}.ngay_tien_ve", max(a.arrival, b.arrival).isoformat(), "", "ngày muộn hơn của hai kênh",
+                                inputs=(f"{ka}.ngay_tien_ve", f"{kb}.ngay_tien_ve"))
     risks = ["Hai hồ sơ vay song song, hai lịch trả nợ; mỗi kênh thẩm định riêng"]
+    if optional:
+        ids["tiet_kiem"] = L.put(f"{k}.tiet_kiem", b.cost - cost, "VND", "chi phí vay cả ở kênh 2 − tổng chi phí khi ghép",
+                                 inputs=(f"{kb}.tong_chi_phi", ids["tong_chi_phi"]))
+        risks[0] = "Dùng hết hạn mức sẵn có, khách không còn khoản dự phòng; hai lịch trả nợ"
     if gap:
         risks.append(say(f"Vẫn thiếu {{{k}.phan_con_thieu:trieu}}: phần này cần vốn chủ hoặc giãn nợ"))
     pa, pb = ctx.ds.products[a.product], ctx.ds.products[b.product]
@@ -343,7 +370,7 @@ def combo_row(ctx: Ctx, ranked: list[Option]) -> dict | None:
                                                                           for x in (pa, pb)})),
         "giay_to": docs, "loi_giu_duoc": kept, "loi_rong": net, "rui_ro": risks,
         "dieu_kien": ["Đủ điều kiện hồ sơ theo tiêu chí của từng sản phẩm, chưa phải kết quả thẩm định"],
-        "ma_phep_tinh": ids,
+        "ma_phep_tinh": ids, **({"chi_de_chon": True} if optional else {}),
     }
 
 

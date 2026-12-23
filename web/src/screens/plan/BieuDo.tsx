@@ -1,12 +1,15 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import { tt } from "../../components/chung";
 import { cong, hoa, ngay } from "../../lib/dinh-dang";
+import { dangXemLai } from "../../lib/chuyen-man";
 import { itDong } from "../../lib/hat";
 
 export interface BieuDoApi { han: (d: number) => void }
 interface Props {
   /** Số dư gốc và số dư sau khi làm theo cách đang xem, đơn vị triệu. */
   goc: number[]; sau: number[];
+  /** Thấp nhất và cao nhất của mọi mức giãn. Trục dọc theo số này nên đứng yên khi kéo. */
+  mien: readonly [number, number];
   bat: string; soTuan: number; han: number;
   khoan: { ten: string; tien: string } | null;
   ref?: Ref<BieuDoApi>;
@@ -17,10 +20,8 @@ const noiSo = (v: number) => `${v < 0 ? "thiếu" : "còn"} ${tr(Math.abs(v))} t
 const BUOC = [10, 20, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
 
 /** Tính khung nhìn: trục dọc, tuần thấp nhất, tuần hết thiếu. */
-function tinh({ goc, sau, soTuan }: Pick<Props, "goc" | "sau" | "soTuan">) {
-  const thay = [...sau.slice(0, soTuan), ...goc.slice(0, soTuan)];
-  const bien = Math.max(...thay) - Math.min(0, ...thay) || 100;
-  const lo = Math.min(0, ...thay) - bien * 0.2, hi = Math.max(...thay) + bien * 0.12;
+function tinh({ mien: [day, dinh], sau, soTuan }: Pick<Props, "mien" | "sau" | "soTuan">) {
+  const bien = dinh - Math.min(0, day) || 100, lo = Math.min(0, day) - bien * 0.2, hi = dinh + bien * 0.12;
   const b = BUOC.find((k) => (hi - lo) / k <= 6) ?? 20000, muc: number[] = [];
   for (let v = Math.ceil(lo / b) * b; v <= hi; v += b) muc.push(v);
   let thap = 0;
@@ -31,9 +32,9 @@ function tinh({ goc, sau, soTuan }: Pick<Props, "goc" | "sau" | "soTuan">) {
 
 /** Số dư dự báo: mỗi tuần một chấm, xanh là còn, đỏ là thiếu. Đổi cách thì đường chạy theo bằng lò xo. */
 export function BieuDo(p: Props) {
-  const { goc, sau, bat, soTuan, han, khoan } = p;
+  const { goc, sau, mien, bat, soTuan, han, khoan } = p;
   const khung = useRef<HTMLDivElement>(null), may = useRef<{ dich: (tuc?: boolean) => void; han: (d: number) => void } | null>(null), moi = useRef(p);
-  const c = useMemo(() => tinh({ goc, sau, soTuan }), [goc, sau, soTuan]);
+  const c = useMemo(() => tinh({ mien, sau, soTuan }), [mien, sau, soTuan]);
   const N = goc.length, thang = useMemo(() => Array.from({ length: N * 7 }, (_, d) => d).filter((d) => cong(bat, d).endsWith("-01")).map((d) => [d, `Tháng ${Number(cong(bat, d).slice(5, 7))}`] as const), [bat, N]);
   useImperativeHandle(p.ref, () => ({ han: (d) => may.current?.han(d) }), []);
 
@@ -41,10 +42,19 @@ export function BieuDo(p: Props) {
     const D = khung.current!, S = D.querySelector("svg")!, it = itDong();
     const $ = <T extends Element = SVGElement>(s: string) => D.querySelector<T>(s)!, $$ = (s: string) => [...D.querySelectorAll<SVGElement>(s)];
     const n = moi.current.goc.length;
-    let m = tinh(moi.current), tgt: number[] = [], cur: number[] = [], toc: number[] = [], chay = 0, tc = 0, hanVe = moi.current.han, hien = it ? 1 : 0;
+    let m = tinh(moi.current), tgt: number[] = [], cur: number[] = [], toc: number[] = [], chay = 0, tc = 0, hanVe = moi.current.han, hien = it || dangXemLai() ? 1 : 0;
     let X = (_: number) => 0, Y = (_: number) => 0;
     const lay = () => { m = tinh(moi.current); tgt = [...moi.current.sau, moi.current.soTuan - 1, m.lo, m.hi]; };
     const cham = $$(".cham circle"), truc = $$(".truc text");
+
+    // Nhãn đổi tuần thì trượt sang chỗ mới, không phóng. `buoc` là phần đường đi được trong khung hình này.
+    const cho: Record<string, [number, number]> = {}; let buoc = 1, conTruot = false;
+    const truot = (ten: string, x: number, y: number) => {
+      const c = cho[ten] ??= [x, y];
+      c[0] += (x - c[0]) * buoc; c[1] += (y - c[1]) * buoc;
+      if (Math.abs(x - c[0]) + Math.abs(y - c[1]) < 0.4) { c[0] = x; c[1] = y; } else conTruot = true;
+      return c;
+    };
 
     const ve = () => {
       const w = D.clientWidth, h = D.clientHeight, gon = h < 250, L = 56, R = 22, T = gon ? 34 : 52, B = 28;
@@ -59,12 +69,16 @@ export function BieuDo(p: Props) {
       const lech = Math.min(1, Math.max(...k.map((v, i) => Math.abs(v - G[i]!))) / ((hi - lo) * 0.08));
       const cu = $(".cu"); cu.setAttribute("d", noi(G)); cu.style.opacity = String(lech);
       // Nửa bề rộng nhãn ước theo số chữ, khỏi đo lại bố cục ở từng khung hình.
-      const kep = (x: number, s: string) => { const r = (D.querySelector(s)?.textContent?.length ?? 0) * 4.6 + 8; return Math.max(L + r - 20, Math.min(w - r, x)); }, xThap = kep(X(m.thap * 7), ".n-thap"), yThap = Math.min(h - B - 30, Y(k[m.thap]!) + 16);
+      const nua = (s: string) => (D.querySelector<HTMLElement>(`${s} span`)?.offsetWidth ?? 0) / 2, kep = (x: number, s: string) => { const r = nua(s) + 2; return Math.max(w < 460 ? (s === ".n-thap" ? L + r - 4 : r) : L + r - 20, Math.min(w - r, x)); }, xThap = (() => { const i = m.thap, r = nua(".n-thap") + 24, cho = Y(k[i]!) + 16 > h - B - 30; // hết chỗ bên dưới: đứng cạnh điểm đáy, phía đường dốc hơn
+        return kep(X(i * 7) + (cho ? (k[i + 1] ?? -Infinity) > (k[i - 1] ?? -Infinity) ? r : -r : 0), ".n-thap"); })(), yT = Y(k[m.thap]!), hep = yT + 16 > h - B - 30, 
+        // Máy hẹp, điểm đáy sát trục số: hai bên không đủ chỗ thì nhãn lên trên đường, không đè trục và không che đường.
+        kin = w < 460 && hep && X(m.thap * 7) - 2 * nua(".n-thap") - 24 < L, tranh = [-1, 0, 1, 2, 3].map((d) => Y(k[m.thap + d] ?? 0)),
+        yThap = kin ? Math.max(28, Math.min(y0, ...tranh) - 40) : Math.min(h - B - 30, hep ? yT - 12 : yT + 16);
       // Chữ "Nếu không làm gì" nằm dưới đường cũ, ở tuần thiếu nào không chạm nhãn "Thấp nhất".
       const choCu = G.slice(0, moi.current.soTuan - 1).map((v, i) => ({ v, x: Math.max(L + 60, Math.min(w - 70, X(i * 7))), y: Math.min(h - B - 6, Y(v) + 24) }))
         .filter((o) => o.v < 0 && (Math.abs(o.x - xThap) > 158 || o.y < yThap - 6 || o.y > yThap + 46)).sort((a, b) => Number(Math.abs(b.x - xThap) > 158) - Number(Math.abs(a.x - xThap) > 158))[0];
       const tcu = $(".tcu"); tcu.style.opacity = String(choCu && moi.current.soTuan < 10 ? lech : 0);
-      if (choCu) { tcu.setAttribute("x", String(choCu.x)); tcu.setAttribute("y", String(choCu.y)); }
+      if (choCu) { const [x, y] = truot("cu", choCu.x, choCu.y); tcu.setAttribute("x", String(x)); tcu.setAttribute("y", String(y)); }
       const cat = (id: string, y: number, c: number, x = xc) => { const r = $(`#bd-${id} rect`); r.setAttribute("x", String(L - 8)); r.setAttribute("width", String(Math.max(0, x - L + 8))); r.setAttribute("y", String(y)); r.setAttribute("height", String(Math.max(0, c))); };
       cat("tren", -400, y0 + 400); cat("duoi", y0, h + 400); cat("ca", -400, h + 900); cat("goc", -400, h + 900, w - R + 4);
       $(".bong").style.opacity = hien < 1 ? "0" : "1";
@@ -85,13 +99,13 @@ export function BieuDo(p: Props) {
       const dat = (s: string, x: number, y: number) => { const e = D.querySelector<HTMLElement>(s); if (e) e.style.transform = `translate(${x}px,${y}px)`; };
       const xt = X(hanVe), d1 = $(".doc1");
       if (d1) { d1.setAttribute("d", `M${xt} ${T - 8}V${h - B}`); d1.style.opacity = hien < 1 || xt > w ? "0" : "1"; }
-      const xTra = kep(xt, ".n-tra b"); dat(".n-tra", xTra, 0);
-      dat(".n-thap", xThap, yThap);
+      const xTra = kep(xt, ".n-tra"); dat(".n-tra", xTra, 0);
+      dat(".n-thap", ...truot("thap", xThap, yThap));
       if (m.het > 0) {
         // Chạm nhãn "Trả ..." thì "Hết thiếu" dạt sang phải nhãn đó.
-        const y = Math.max(0, Y(k[m.het]!) - (gon ? 42 : 62)), x = kep(X(m.het * 7), ".n-het"), can = (D.querySelector(".n-tra b")?.textContent?.length ?? 0) * 4.6 + 62;
-        dat(".n-het", y < (gon ? 30 : 54) && Math.abs(x - xTra) < can ? Math.min(w - 46, xTra + can) : x, y);
-      }
+        const y = Math.max(0, Y(k[m.het]!) - (gon ? 42 : 62)), x = kep(X(m.het * 7), ".n-het"), rH = nua(".n-het"), can = nua(".n-tra") + rH + 6;
+        dat(".n-het", ...truot("het", y < (gon ? 30 : 54) && Math.abs(x - xTra) < can ? Math.min(w - rH, xTra + can) : x, y));
+      } else delete cho.het;
       const l = $(".loe"); l.setAttribute("cx", String(X(m.thap * 7))); l.setAttribute("cy", String(Y(k[m.thap]!))); l.style.visibility = hien < 1 ? "hidden" : "";
     };
     const nhip = (t: number) => {
@@ -99,18 +113,18 @@ export function BieuDo(p: Props) {
       const bien = Math.max(1, tgt[n + 2]! - tgt[n + 1]!);
       let dong = false;
       if (hien < 1) { hien = Math.min(1, hien + dt / 0.9); dong = true; }
-      for (let l = 0; l < 2; l++) cur.forEach((v, i) => { toc[i]! += ((tgt[i]! - v) * 230 - toc[i]! * (i >= n ? 30 : 19)) * (dt / 2); cur[i]! += toc[i]! * (dt / 2); });
+      for (let l = 0; l < 2; l++) cur.forEach((v, i) => { toc[i]! += ((tgt[i]! - v) * 230 - toc[i]! * 30) * (dt / 2); cur[i]! += toc[i]! * (dt / 2); });
       cur.forEach((v, i) => {
         const e = i === n ? 0.004 : bien * 0.0004;
         if (Math.abs(tgt[i]! - v) < e && Math.abs(toc[i]!) < e * 8) { cur[i] = tgt[i]!; toc[i] = 0; } else dong = true;
       });
-      ve();
-      chay = dong ? requestAnimationFrame(nhip) : 0;
+      buoc = 1 - Math.exp(-14 * dt); conTruot = false; ve(); buoc = 1;
+      chay = dong || conTruot ? requestAnimationFrame(nhip) : 0;
     };
     const di = () => { if (!chay) { tc = performance.now(); chay = requestAnimationFrame(nhip); } };
     may.current = {
       dich: () => { lay(); if (it) { cur = [...tgt]; ve(); } else di(); },
-      han: (d) => { hanVe = d; if (!chay) ve(); },
+      han: (d) => { hanVe = d; if (it) ve(); else di(); },
     };
     lay(); cur = [...tgt]; toc = cur.map(() => 0); ve(); if (!it) di();
     const o = new ResizeObserver(ve); o.observe(D);
@@ -154,7 +168,7 @@ export function BieuDo(p: Props) {
     S.style.opacity = "1";
     return () => { cancelAnimationFrame(chay); cancelAnimationFrame(lx.chay); o.disconnect(); may.current = null; D.removeEventListener("pointermove", re); D.removeEventListener("pointerdown", re); D.removeEventListener("pointerleave", roi); };
   }, [N]);
-  useEffect(() => { moi.current = p; may.current?.dich(); }, [goc, sau, soTuan, bat]);
+  useEffect(() => { moi.current = p; may.current?.dich(); }, [goc, sau, mien, soTuan, bat]);
 
   const thap = sau[c.thap]!;
   return (
@@ -183,7 +197,7 @@ export function BieuDo(p: Props) {
         <text className="tcu" textAnchor="middle">Nếu không làm gì</text>
       </svg>
       {c.het > 0 && <div className="nhan n-het" style={tt(2)}><span>Hết thiếu<small>{ngay(cong(bat, c.het * 7))}</small></span></div>}
-      {khoan && <div className="nhan n-tra" style={tt(0)}><span><b>Trả {khoan.ten}</b><small>{ngay(cong(bat, han))}, {khoan.tien}</small></span></div>}
+      {khoan && <div className="nhan n-tra" style={tt(0)}><span><b>Trả {khoan.ten}</b><small>{ngay(cong(bat, han))}<i>, {khoan.tien}</i></small></span></div>}
       <div className={`nhan n-thap${thap < 0 ? "" : " tot"}`} style={tt(1)}><span>{thap < 0 ? `−${tr(-thap)}` : `Thấp nhất ${tr(thap)}`} triệu</span></div>
       <div className="doc" aria-hidden="true"><span><small /><b className="td" /><small /></span></div>
     </div>

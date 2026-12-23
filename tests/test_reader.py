@@ -371,7 +371,7 @@ class ReaderApiTest(unittest.TestCase):
         from api.main import app
         tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls.addClassCleanup(tmp.cleanup)
-        env = mock.patch.dict(os.environ, {"XOAYKIP_APP_DB": str(Path(tmp.name) / "app.db"), "XOAYKIP_READER": "luat"})
+        env = mock.patch.dict(os.environ, {"XOAYKIP_APP_DB": str(Path(tmp.name) / "app.db"), "XOAYKIP_READER": "luat", "XOAYKIP_DANG_NHAP": "tat"})
         env.start()
         cls.addClassCleanup(env.stop)
         for reset in (store.reset_store, deps.reset_dataset):

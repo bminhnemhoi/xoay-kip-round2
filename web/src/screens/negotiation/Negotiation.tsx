@@ -20,9 +20,9 @@ const VIEC: Record<HanhDongDamPhan, string> = {
 type KQ = DocTinResult | LoiHuaResult;
 const loiCua = (e: unknown) => e instanceof ApiError ? e : new ApiError(0, {});
 
-function Chep({ chu, children }: { chu: string; children: ReactNode }) {
+function Chep({ chu, children, chinh }: { chu: string; children: ReactNode; chinh?: boolean }) {
   const [s, dat] = useState("");
-  return <button type="button" className="nut" onClick={async () => {
+  return <button type="button" className={`nut${chinh ? " chinh" : ""}`} onClick={async () => {
     try { await navigator.clipboard.writeText(chu); dat("Đã chép"); } catch { dat("Chưa chép được"); }
     setTimeout(() => dat(""), 1800);
   }}><Icon n={s === "Đã chép" ? "duyet" : "chep"} /><span aria-live="polite">{s || children}</span></button>;
@@ -77,17 +77,19 @@ export function Negotiation({ kh, id, query, taiLai }: BoHoSo) {
   const khongNen = kh.co_nen_vay?.ket_luan === "khong_nen_vay", pa = kh.phuong_an.find((p) => p.ma === kh.khuyen_nghi.phuong_an);
   // Số ngày giãn ít nhất để có phương án kịp hạn; phương án "giãn rồi vay" RM chọn thì theo số ngày của nó.
   const canGian = khongNen ? 0 : pa?.loai === "ket_hop" ? pa.so_ngay_gian ?? 0 : pa?.loai === "vay" ? 0 : kh.mo_phong_gian?.find((m) => m.goi_y)?.ngay ?? 0;
+  // Trả giá: nói rõ không theo được mức nào, xin lại mức nào. Không bao giờ nhắc giá trần.
+  const tg = l?.tra_gia, tinTraGia = tg && r?.phu_phi_pct ? `Cảm ơn anh/chị đã phản hồi. Phụ thu ${pt(r.phu_phi_pct)} thì bên em chưa theo được. Bên em xin trả chậm ${tg.ngay} ngày, ${tg.pct ? `phụ thu ${pt(tg.pct)}` : "không phụ thu"}. Mong anh/chị cân nhắc giúp.` : "";
   const tinXin = dp.tin_xin_gian, hanMoi = cong(nn.han, truoc?.ngay ?? 0), con = cach(hanMoi, kh.ngay_danh_gia), conThieu = !!kh.phan_tich.nguyen_nhan;
   return (
     <>
       <Canh className="m-dam" phai={<KhachTiep />}>
         <div className="san">
-          <section className="xin o vao">
+          <section className="xin o">
             <header><div><h1 className="td"><span className="nw">{nn.nha_cung_cap}</span></h1><p>Trả {trieu(nn.so_tien)}, hạn {ngay(hanMoi)}</p></div><span className={`the ${con <= HOM_NAY ? "do" : "xanh"}`}>Còn {con} ngày</span></header>
             {truoc ? <p className="luuy">{truoc.ngay ? `Đã ghi nhận ${nn.nha_cung_cap} cho giãn thêm ${truoc.ngay} ngày.` : `Đã ghi nhận câu trả lời của ${nn.nha_cung_cap}.`}</p> : tinXin?.hop_le ? <><Cuon nhan="Tin soạn sẵn" className="tinsan"><p className="bongtin">{thayMa(tinXin.van_ban, kh)}</p></Cuon><div className="nhomnut"><Chep chu={thayMa(tinXin.van_ban, kh)}>Chép tin</Chep>{choNcc ? <span className="the vang"><Icon n="cho" />Chờ phản hồi</span> : <button type="button" className="nut" disabled={!!dang} onClick={() => void daGui()}>{dang === "gui" ? "Đang lưu" : "Đánh dấu đã gửi"}</button>}</div></>
               : <p className="luuy">Hồ sơ này không có tin soạn sẵn. Liên hệ trực tiếp và nhập kết quả bên dưới.</p>}
           </section>
-          {truoc ? <TruocSau cu={truoc.kh} moi={kh} hanMoi={hanMoi} /> : tran ? <Thuoc tran={tran} ngayGian={ngayTran} doi={dongY ? r?.phu_phi_pct ?? 0 : null} ten={nn.nha_cung_cap} goc={!kq} />
+          {truoc ? <TruocSau cu={truoc.kh} moi={kh} hanMoi={hanMoi} /> : tran ? <Thuoc tran={tran} ngayGian={ngayTran} doi={dongY ? r?.phu_phi_pct ?? 0 : null} doiVnd={l?.phu_thu_vnd} ten={nn.nha_cung_cap} goc={!kq} />
             : <section className="kotran vao"><Icon n="khoa" /><h2 className="td">{kq ? "Chưa so được giá" : "Không có giá trần"}</h2><p>{kq ? "Cần số ngày và phụ phí rõ ràng để so với giá trần." : "Hồ sơ không có khoản vay nào để đối chiếu."}</p></section>}
         </div>
       </Canh>
@@ -101,8 +103,9 @@ export function Negotiation({ kh, id, query, taiLai }: BoHoSo) {
                 <div><dt>Trả lời</dt><dd className="td">{LOAI[r.loai_tra_loi]}</dd></div><div><dt>Giãn thêm</dt><dd className="td">{r.ngay_gian_them ? `${r.ngay_gian_them} ngày` : "Chưa rõ"}</dd></div>
                 <div><dt>Phụ phí</dt><dd className="td">{r.phu_phi_pct == null ? "Chưa rõ" : r.phu_phi_pct ? pt(r.phu_phi_pct) : "Không tính"}</dd></div><div><dt>Điều kiện</dt><dd className="td">{r.dieu_kien.join(", ") || "Không có"}</dd></div>
               </dl>
+              {tinTraGia && <div className="tragia"><b>Tin trả giá</b><p>{tinTraGia}</p></div>}
             </Cuon>
-            <div className="nhomnut"><button type="button" className="nut" disabled={!!dang} onClick={(e) => void chot("bo", e.currentTarget)}>{dang === "bo" ? "Đang bỏ" : "Bỏ, nhập tin khác"}</button><button type="button" className="nut" onClick={() => datMo(true)}><Icon n="sua" />Sửa tay</button></div>
+            <div className="nhomnut"><button type="button" className="nut" disabled={!!dang} onClick={(e) => void chot("bo", e.currentTarget)}>{dang === "bo" ? "Đang bỏ" : "Bỏ, nhập tin khác"}</button><button type="button" className="nut" onClick={() => datMo(true)}><Icon n="sua" />Sửa tay</button>{l && l.hanh_dong !== "nhan" && pa?.loai === "vay" && <Link className="lk" viewTransition to={`/ho-so/${id}/duyet${search}`}>Không nhận, sang duyệt {tenPA(pa, kh).toLowerCase().replace(/ (\S+)$/, (_, x: string) => ` ${tenPA(pa, kh).split(" ").at(-1) ?? x}`)}</Link>}</div>
           </> : truoc ? <div className="xongdp"><h2 className="td">{conThieu ? "Vẫn thiếu tiền" : "Hết thiếu tiền"}</h2><p>{conThieu ? `Còn thiếu ${trieu(kh.phan_tich.thieu_thuc_te)} theo dự báo mới.` : "Theo dự báo mới, không phát sinh nhu cầu vay."}</p>{conThieu && <button type="button" className="nut" onClick={() => datTruoc(null)}>Xin giãn tiếp</button>}</div> : <form onSubmit={(e) => void doc(e)}>
             <div className="mo"><label className="td" htmlFor="tin">Phản hồi của nhà cung cấp</label><button type="button" className="lk" onClick={() => datMo(true)}><Icon n="sua" />Nhập tay</button></div>
             <textarea id="tin" value={tin} maxLength={2000} placeholder="Ví dụ: Cho chậm 7 ngày, thêm 1%" onChange={(e) => datTin(e.target.value)} />
@@ -113,9 +116,9 @@ export function Negotiation({ kh, id, query, taiLai }: BoHoSo) {
         <section aria-label="Kết quả" ref={khuyen} className="khuyen" aria-live="polite"><DongMuc />
           {truoc ? <><h2 className="td">Đã ghi nhận</h2><p>Kế hoạch tính lại theo hạn {ngay(hanMoi)}.</p><div className="nhomnut"><Link className="nut toi" viewTransition to={`/ho-so/${id}/duyet${search}`}>Sang duyệt</Link><Link className="nut chinh" viewTransition to={`/ho-so/${id}/ke-hoach${search}`}><Icon n="ke" />Xem kế hoạch</Link></div></>
             : kq?.trang_thai === "hoi_lai" ? <><h2 className="td">Cần hỏi lại</h2><p>{kq.cau_hoi_lai}</p>{kq.cau_hoi_lai && <div className="nhomnut"><Chep chu={kq.cau_hoi_lai}>Chép câu hỏi</Chep></div>}</>
-            : kq?.trang_thai === "chuyen_rm" ? <><h2 className="td">Cần RM đọc và nhập tay</h2><p>{kq.loi.join(" ") || "Không xác định được nội dung tin."}</p><div className="nhomnut"><button type="button" className="nut chinh" onClick={() => datMo(true)}><Icon n="sua" />Nhập tay</button></div></>
-            : kq ? <><h2 className="td">{l ? VIEC[l.hanh_dong] : "Chờ RM xác nhận"}</h2>{l?.hanh_dong === "nhan" && l.gia_tran_noi_bo && r?.ngay_gian_them ? <><p>{r.phu_phi_pct ? `Phụ phí ${pt(r.phu_phi_pct)}` : "Không phụ phí"}, giá trần {pt(l.gia_tran_noi_bo.pct)}.</p><Moc m={[[nn.han, "Hạn trả hiện tại"], [cong(nn.han, r.ngay_gian_them), "Hạn trả mới"]]} /></> : <p>{l ? thayMa(l.ly_do, kh) : "Kiểm tra nội dung trước khi ghi nhận."}</p>}
-              <div className="nhomnut"><button type="button" className={`nut ${!l || l.hanh_dong === "nhan" ? "chinh" : "toi"}`} disabled={!!dang} onClick={(e) => void chot("nhan", e.currentTarget)}>{dang === "nhan" ? <><i className="quay" />Đang lưu</> : <><Icon n="duyet" />{!dongY ? "Ghi nhận" : l && l.hanh_dong !== "nhan" ? `Vẫn nhận ${r!.ngay_gian_them} ngày` : `Nhận ${r!.ngay_gian_them} ngày`}</>}</button></div></>
+            : kq?.trang_thai === "chuyen_rm" ? <><h2 className="td">Cần RM đọc và nhập tay</h2><p>{kq.loi.map((x) => hoa(x.replace(/;\s*/g, ". ").replace(/\. (.)/g, (_, c: string) => `. ${c.toUpperCase()}`))).join(" ") || "Không xác định được nội dung tin."}</p><div className="nhomnut"><button type="button" className="nut chinh" onClick={() => datMo(true)}><Icon n="sua" />Nhập tay</button></div></>
+            : kq ? <><h2 className="td">{l ? VIEC[l.hanh_dong] : "Chờ RM xác nhận"}</h2>{l?.hanh_dong === "nhan" && l.gia_tran_noi_bo && r?.ngay_gian_them ? <><p>{r.phu_phi_pct ? `Phụ phí ${pt(r.phu_phi_pct)}` : "Không phụ phí"}, giá trần {pt(l.gia_tran_noi_bo.pct)}.</p><Moc m={[[nn.han, "Hạn trả hiện tại"], [cong(nn.han, r.ngay_gian_them), "Hạn trả mới"]]} /></> : tinTraGia ? <><p>Phụ thu {trieu(l!.phu_thu_vnd ?? 0)}, cao hơn trần {trieu(l!.vuot_tran_vnd ?? 0)}.</p></> : <p>{l ? thayMa(l.ly_do, kh) : "Kiểm tra nội dung trước khi ghi nhận."}</p>}
+              <div className="nhomnut">{tinTraGia && <Chep chinh chu={tinTraGia}>Chép tin trả giá</Chep>}<button type="button" className={`nut ${!l || l.hanh_dong === "nhan" ? "chinh" : "toi"}`} disabled={!!dang} onClick={(e) => void chot("nhan", e.currentTarget)}>{dang === "nhan" ? <><i className="quay" />Đang lưu</> : <><Icon n="duyet" />{!dongY ? "Ghi nhận" : l && l.hanh_dong !== "nhan" ? "Vẫn nhận" : `Nhận ${r!.ngay_gian_them} ngày`}</>}</button></div></>
             : <><h2 className="td">{canGian ? `Cần giãn từ ${canGian} ngày` : pa?.loai === "vay" ? "Không bắt buộc" : "Chờ phản hồi"}</h2>
               {canGian ? <Moc m={[[nn.han, "Hạn trả hiện tại"], [cong(nn.han, canGian), "Hạn trả sớm nhất cần xin"]]} /> : <p>{khongNen ? "Hồ sơ không nên vay thêm." : pa?.loai === "vay" ? `${tenPA(pa, kh)} kịp hạn ${ngay(nn.han)}.` : `Hạn trả hiện tại ${ngay(nn.han)}.`}</p>}
               {!canGian && <div className="nhomnut"><Link className="nut toi" viewTransition to={`/ho-so/${id}/duyet${search}`}>Bỏ qua, sang duyệt</Link></div>}</>}
@@ -127,7 +130,7 @@ export function Negotiation({ kh, id, query, taiLai }: BoHoSo) {
 }
 
 /** Thước phụ phí: vạch vàng là giá trần, miếng gạch là mức nhà cung cấp đòi. */
-function Thuoc({ tran, ngayGian, doi, ten, goc }: { tran: { vnd: number; pct: number; lai_nam_tuong_duong_pct: number | null }; ngayGian: number; doi: number | null; ten: string; goc: boolean }) {
+function Thuoc({ tran, ngayGian, doi, doiVnd, ten, goc }: { doiVnd?: number; tran: { vnd: number; pct: number; lai_nam_tuong_duong_pct: number | null }; ngayGian: number; doi: number | null; ten: string; goc: boolean }) {
   const max = Math.max(tran.pct, doi ?? 0) * 1.4 || 1, x = (v: number) => `${(v / max) * 100}%`, vuot = doi !== null && doi > tran.pct;
   const gach = useRef<HTMLDivElement>(null);
   useEffect(() => { if (doi === null) return; const t = setTimeout(() => { if (gach.current) { nay(gach.current, 0.8); noTu(gach.current, vuot ? MAU.tre : MAU.kip, 16, 0.8); } }, 420); return () => clearTimeout(t); }, [doi, vuot]);
@@ -139,10 +142,10 @@ function Thuoc({ tran, ngayGian, doi, ten, goc }: { tran: { vnd: number; pct: nu
         <p>{tran.lai_nam_tuong_duong_pct === null
           ? `Phụ phí tối đa cho ${ngayGian} ngày giãn, mức tối thiểu để khoản vay kịp hạn.`
           : `Phụ phí tối đa cho ${ngayGian} ngày giãn, tương đương lãi ${pt(tran.lai_nam_tuong_duong_pct, 0)}/năm.`}</p></header>
-      <div className="do1 thuoc2" role="img" aria-label={`Trần ${pt(tran.pct)}${doi === null ? "" : `, ${ten} đòi ${pt(doi)}, ${vuot ? "vượt trần" : "dưới trần"}`}`}>
+      <div className={`do1 thuoc2${doi === null ? " cho1" : ""}`} role="img" aria-label={`Trần ${pt(tran.pct)}${doi === null ? "" : `, ${ten} đòi ${pt(doi)}, ${vuot ? "vượt trần" : "dưới trần"}`}`}>
         <div className="ray1"><i className="duoi" style={{ width: x(tran.pct) }}><span>Giãn lợi hơn</span></i><i className="tren"><span>Vay rẻ hơn</span></i></div>
         <div className="tran1" style={{ left: x(tran.pct) }}><span>Trần {pt(tran.pct)}</span></div>
-        {doi !== null && <div className={`doi1${vuot ? " vuot" : ""}`} style={{ left: x(doi), "--x": (doi / max) * 100 } as CSSProperties} key={doi}><div ref={gach}>{ten}<b className="td">{pt(doi)}</b></div></div>}
+        {doi !== null && <div className={`doi1${vuot ? " vuot" : ""}`} style={{ left: x(doi), "--x": (doi / max) * 100 } as CSSProperties} key={doi}><div ref={gach}>{ten}<b className="td">{pt(doi)}</b>{!!doiVnd && <span>{trieu(doiVnd)}</span>}</div></div>}
         <span className="dau0">0%</span><span className="cuoi0">Phụ phí trên hóa đơn</span>
       </div>
     </section>

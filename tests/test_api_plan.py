@@ -33,7 +33,7 @@ class PlanApi(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.env = mock.patch.dict(os.environ, {store_mod.ENV_PATH: str(Path(cls.tmp.name) / "app.db")})
+        cls.env = mock.patch.dict(os.environ, {store_mod.ENV_PATH: str(Path(cls.tmp.name) / "app.db"), "XOAYKIP_DANG_NHAP": "tat"})
         cls.env.start()
         deps.reset_dataset()
         store_mod.reset_store()

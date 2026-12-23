@@ -340,6 +340,9 @@ def phan_tich(ds, sme_id: str, pos, led: Ledger, say: Writer, promised: set[str]
     out["chi_dinh_ky"] = [{"loai": r["loai"], "so_tien_thang": to_int(r["so_tien_moi_ky_vnd"]),
                            "ngay_trong_thang": to_int(r["ngay_trong_thang"]), "muc_tin_cay": 2, "nhan_tin_cay": TIN_CAY[2],
                            "nguon": f"recurring_expenses[{r['expense_id']}]"} for r in rec]
+    them = getattr(ds, "chi_them", [])  # chỉ có khi RM đang thử tình huống cộng thêm khoản chi (F14)
+    if them:
+        out["chi_them"] = them
     csrc = lambda col: Source("working_capital_cases", sme_id, col)  # noqa: E731
     scalars = {
         "phai_thu": (sum(x["so_tien"] for x in out["khoan_phai_thu"]), "tổng còn phải thu của hóa đơn khách đang mở",
@@ -363,7 +366,9 @@ def phan_tich(ds, sme_id: str, pos, led: Ledger, say: Writer, promised: set[str]
         "Khoản thu, khoản chi giả định về đúng ngày dự kiến; không cộng hóa đơn đang mở thêm lần nữa.",
         "Lãi suất là mức minh họa của dataset, không phải lãi thật của ngân hàng.",
         "Lời giữ được coi chi phí vận hành biến đổi theo doanh thu (giả định thận trọng của đội).",
-    ] + (["Có lời hứa giãn nợ đã được RM xác nhận: dự báo đã dời các hóa đơn đó."] if promised else [])
+    ] + (["Có lời hứa giãn nợ đã được RM xác nhận: dự báo đã dời các hóa đơn đó."] if promised else []) + (
+        ["Đang thử có thưởng Tết: cộng thêm một tháng lương vào kỳ lương cuối trước Tết. Hỏi khách mức thưởng thật."]
+        if them else [])
     out["ma_phep_tinh"] = ids
     return out
 

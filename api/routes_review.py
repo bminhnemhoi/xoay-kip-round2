@@ -1,4 +1,4 @@
-"""Endpoint 2, 8, 9, 10 (contracts/api.md): đồng ý, duyệt, bản cho khách, nhật ký.
+"""Endpoint 2, 8, 9, 10 (contracts/api.md): đồng ý, xác nhận hạn trả, duyệt, bản cho khách, nhật ký.
 
 Mọi handler đều ``async def`` (research R5). Chặn chưa đồng ý (403 chua_dong_y) nằm ở
 ``api/main.py`` nên áp cho mọi router hồ sơ; ở đây chỉ kiểm thêm mã hồ sơ.
@@ -6,23 +6,25 @@ Mọi handler đều ``async def`` (research R5). Chặn chưa đồng ý (403 c
 from __future__ import annotations
 
 import datetime as dt
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from xoaykip_core import guard
 from xoaykip_core.ledger import Ledger
+from xoaykip_core.negotiation import find_bill
 
 from . import sources
-from .deps import require_case
+from .deps import get_dataset, require_case
 from .errors import ApiError
+from .routes_tai_khoan import RM_GIA_LAP, rm_dang_lam  # noqa: F401 (bài kiểm lấy RM_GIA_LAP từ đây)
 from .store import get_store
 
 router = APIRouter()
 
-# Chưa có đăng nhập thật: một RM giả lập duy nhất, ghi rõ là giả lập (mã RM giả lập).
-RM_GIA_LAP = "RM-GIA-LAP"
+# Mã RM lấy từ phiên đăng nhập. Dùng thử thì ghi ``RM_GIA_LAP``, nhìn nhật ký là biết giả lập.
+RM = Annotated[str, Depends(rm_dang_lam)]
 
 
 def _luc() -> str:
@@ -33,6 +35,12 @@ class DongYBody(BaseModel):
     model_config = ConfigDict(strict=True)
     dung_du_lieu: bool
     tra_cuu_cic: bool
+    chia_se: bool = False  # F13: cho gửi hồ sơ sang ngân hàng khác. Không bắt buộc, không ảnh hưởng việc mở kế hoạch
+
+
+class HanBody(BaseModel):
+    model_config = ConfigDict(strict=True)
+    ma_hoa_don: str = Field(min_length=1)
 
 
 class DuyetBody(BaseModel):
@@ -85,24 +93,47 @@ def _quet_guard(obj, ledger: Ledger | None, sme_id: str) -> list[str]:
 
 
 @router.post("/ho-so/{sme_id}/dong-y")
-async def ghi_nhan_dong_y(sme_id: str, body: DongYBody):
+async def ghi_nhan_dong_y(sme_id: str, body: DongYBody, rm: RM):
     """Endpoint 2: ghi nhận khách đồng ý (giả lập). Phải bật cả hai ô mới mở kế hoạch."""
     await require_case(sme_id)
     st, luc = get_store(), _luc()
     mo_ke_hoach = bool(body.dung_du_lieu and body.tra_cuu_cic)
     with st.giao_dich():
-        row = st.ghi_dong_y(sme_id, body.dung_du_lieu, body.tra_cuu_cic, RM_GIA_LAP, luc)
+        row = st.ghi_dong_y(sme_id, body.dung_du_lieu, body.tra_cuu_cic, rm, luc, body.chia_se)
         st.them_nhat_ky(sme_id, "dong_y", {
             "dung_du_lieu": body.dung_du_lieu,
             "tra_cuu_cic": body.tra_cuu_cic,
+            "chia_se": body.chia_se,
             "mo_ke_hoach": mo_ke_hoach,
             "gia_lap": True,
-        }, RM_GIA_LAP, luc)
+        }, rm, luc)
     return {**row, "mo_ke_hoach": mo_ke_hoach, "gia_lap": True}
 
 
+@router.get("/ho-so/{sme_id}/xac-nhan")
+async def da_xac_nhan(sme_id: str):
+    """F13: khách đã cho chia sẻ hồ sơ chưa, và đã xác nhận hạn trả của hóa đơn nào (``{mã: ngày}``)."""
+    await require_case(sme_id)
+    st = get_store()
+    return {"chia_se": bool((st.dong_y_cuoi(sme_id) or {}).get("chia_se")), "han": st.doc_xac_nhan_han(sme_id)}
+
+
+@router.post("/ho-so/{sme_id}/xac-nhan-han")
+async def xac_nhan_han(sme_id: str, body: HanBody, rm: RM):
+    """F13: RM ghi nhận khách xác nhận hạn trả. Ngày lấy từ hóa đơn gốc, không nhận ngày do web gửi lên."""
+    await require_case(sme_id)
+    bill = find_bill(await get_dataset(), sme_id, body.ma_hoa_don)
+    if bill is None:
+        raise ApiError(404, "khong_thay_ho_so", "Hóa đơn này không nằm trong số còn nợ của hồ sơ.")
+    st, luc, han = get_store(), _luc(), bill.due.isoformat()
+    with st.giao_dich():
+        st.ghi_xac_nhan_han(sme_id, body.ma_hoa_don, han, rm, luc)
+        st.them_nhat_ky(sme_id, "xac_nhan_han", {"ma_hoa_don": body.ma_hoa_don, "han": han}, rm, luc)
+    return await da_xac_nhan(sme_id)
+
+
 @router.post("/ho-so/{sme_id}/duyet")
-async def duyet(sme_id: str, body: DuyetBody,
+async def duyet(sme_id: str, body: DuyetBody, rm: RM,
                 giay: list[str] | None = Query(default=None),
                 tinh_huong: str | None = Query(default=None),
                 chon: str | None = Query(default=None)):
@@ -128,27 +159,27 @@ async def duyet(sme_id: str, body: DuyetBody,
                        "Ghi chú có câu chưa an toàn, cần sửa lại trước khi lưu.", vi_pham=vi_pham)
     st, luc = get_store(), _luc()
     with st.giao_dich():
-        row = st.ghi_ban_duyet(sme_id, hien_tai, body.quyet_dinh, body.ghi_chu, RM_GIA_LAP, luc,
+        row = st.ghi_ban_duyet(sme_id, hien_tai, body.quyet_dinh, body.ghi_chu, rm, luc,
                                dau_vao, ly_do)
         # Nhật ký không chép nguyên văn ghi chú, chỉ ghi có ghi chú hay không.
         st.them_nhat_ky(sme_id, body.quyet_dinh,
                         {"plan_hash": hien_tai, "co_ghi_chu": bool(body.ghi_chu.strip()),
                          "phuong_an": (kh.data.get("khuyen_nghi") or {}).get("phuong_an"),
-                         "khac_de_xuat": khac}, RM_GIA_LAP, luc)
+                         "khac_de_xuat": khac}, rm, luc)
     return row
 
 
 @router.post("/ho-so/{sme_id}/da-nhan-ncc")
-async def da_nhan_ncc(sme_id: str):
+async def da_nhan_ncc(sme_id: str, rm: RM):
     """RM đánh dấu đã gửi yêu cầu giãn cho nhà cung cấp. Hệ thống không tự gửi tin, chỉ ghi mốc để theo dõi."""
     await require_case(sme_id)
     luc = _luc()
-    get_store().them_nhat_ky(sme_id, "da_nhan_ncc", {}, RM_GIA_LAP, luc)
+    get_store().them_nhat_ky(sme_id, "da_nhan_ncc", {}, rm, luc)
     return {"sme_id": sme_id, "luc": luc}
 
 
 @router.get("/ho-so/{sme_id}/ban-cho-khach")
-async def ban_cho_khach(sme_id: str,
+async def ban_cho_khach(sme_id: str, rm: RM,
                         giay: list[str] | None = Query(default=None),
                         tinh_huong: str | None = Query(default=None),
                         chon: str | None = Query(default=None)):
@@ -169,7 +200,7 @@ async def ban_cho_khach(sme_id: str,
     if vi_pham:
         raise ApiError(422, "cau_chu_khong_an_toan",
                        "Bản cho khách chưa qua được chốt chặn nên không được mở.", vi_pham=vi_pham)
-    st.them_nhat_ky(sme_id, "mo_ban_cho_khach", {"plan_hash": hien_tai}, RM_GIA_LAP, _luc())
+    st.them_nhat_ky(sme_id, "mo_ban_cho_khach", {"plan_hash": hien_tai}, rm, _luc())
     return noi_dung
 
 

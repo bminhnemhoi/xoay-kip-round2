@@ -24,7 +24,7 @@ class ApiCase(unittest.TestCase):
         self.directory = self.enterContext(TemporaryDirectory())
         directory = Path(self.directory)
         self.enterContext(
-            patch.dict(os.environ, {store.ENV_PATH: str(directory / "app.db")})
+            patch.dict(os.environ, {store.ENV_PATH: str(directory / "app.db"), "XOAYKIP_DANG_NHAP": "tat"})
         )
         self.enterContext(patch.object(store, "_store", None))
         self.enterContext(patch.object(deps, "_ds", None))

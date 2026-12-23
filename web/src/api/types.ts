@@ -19,11 +19,27 @@ export interface LoiApi {
   cau_vi_pham?: string[];
 }
 
+// ---------- Tài khoản RM ----------
+
+export interface TaiKhoan {
+  ten: string;
+  email: string | null;
+  rm_id: string;
+  /** Vào bằng "Dùng thử": không có tài khoản, việc làm ghi dưới tên RM giả lập. */
+  dung_thu: boolean;
+}
+export interface TrangThaiVao { tai_khoan: TaiKhoan | null; can_ma_moi: boolean; cho_dung_thu: boolean }
+export interface VaoBody { email: string; mat_khau: string; giu: boolean }
+export interface DangKyBody extends VaoBody { ten: string; ma_moi: string }
+
 // ---------- 1. Việc hôm nay ----------
 
 export interface ViecHomNayItem {
   sme_id: string;
+  nganh?: string;
   han: string | null;
+  /** Đầu tuần tài khoản bắt đầu thiếu; muộn hơn `han` nghĩa là hóa đơn đó vẫn trả đủ. */
+  thieu_tu?: string | null;
   so_tien_thieu: number;
   viec_can_lam: string;
   ly_do_uu_tien?: string | null;
@@ -85,6 +101,7 @@ export interface TuanPhanTich {
   thu: number;
   chi: number;
   so_du: number;
+  am: boolean;
 }
 
 export interface NguyenNhanThieu {
@@ -107,8 +124,15 @@ export interface PhanTich {
   phai_tra: number;
   chi_dinh_ky_thang: number;
   du_no: number;
+  han_muc_tong: number;
   han_muc_con: number;
+  /** Nguyên nhân phụ, đã viết thành câu. */
+  nguyen_nhan_khac: string[];
+  khoan_phai_thu: { ma: string; khach: string; so_tien: number; han_hop_dong: string; ngay_du_kien: string }[];
+  khoan_phai_tra: { ma: string; nha_cung_cap: string; so_tien: number; han: string; nhan_tin_cay: string }[];
+  chi_dinh_ky: { loai: string; so_tien_thang: number; ngay_trong_thang: number; nhan_tin_cay: string }[];
   gia_dinh: string[];
+  ma_phep_tinh?: Record<string, string>;
 }
 
 /** Kết quả xét một sản phẩm (xoaykip_core.eligibility.Verdict). */
@@ -282,13 +306,19 @@ export interface PhuongAn {
   tai_san: string;
   giay_to: string[];
   rui_ro: string[];
+  /** Cách thu đúng hạn: những hóa đơn khách cần được nhắc. */
+  cac_hoa_don?: { ma: string; khach: string; so_tien: number; han_hop_dong: string; ngay_du_kien: string }[];
   ma_phep_tinh: Record<string, string>;
 }
 
 export interface VpbankGanNhat {
   ma: string;
-  chenh_chi_phi: number;
+  chenh_chi_phi: number | null;
+  som_hon_ngay?: number | null;
+  /** Mã phương án đang được đem so. */
+  so_voi?: string;
   tot_hon_khi: string;
+  tot_hon_khi_ds?: string[];
   dieu_kien_chan: string | null;
   chi_tham_khao?: boolean;
 }
@@ -306,6 +336,8 @@ export interface KhuyenNghi {
   phuong_an: string | null;
   so_tien: number;
   ngay: string | null;
+  /** Ngày dự kiến trả hết khoản vay. */
+  ngay_tra?: string | null;
   dieu_kien?: string | null;
   neu_khong?: string | null;
   /** Đề xuất thêm vào hợp đồng: số ngày ít nhất cần xin để kịp khoản vay rẻ nhất. */
@@ -316,6 +348,8 @@ export interface KhuyenNghi {
   rui_ro: string[];
   loi_ich: string[];
   viec_thay_the: string[];
+  /** Câu RM phải hỏi khách trước khi chốt. */
+  cau_hoi_rm?: string[];
   nop_ho_so_cham_nhat?: string | null;
 }
 
@@ -324,12 +358,15 @@ export interface ChuanBiHoSo {
   khach_dua: string[];
   con_thieu: string[];
   muc_dich: string;
+  bat_dau_cham_nhat?: string | null;
   dieu_kien_kem: string | null;
 }
 
 export interface CanhBaoNoGoc {
   du_no: number;
+  lai_trong_du_bao_thang?: number;
   cau_hoi: string;
+  ma_phep_tinh?: Record<string, string>;
 }
 
 export interface CanhBaoLech {
@@ -423,6 +460,10 @@ export interface KetQuaDocTin {
 export interface LoiKhuyenDocTin {
   hanh_dong: HanhDongDamPhan;
   ly_do: string;
+  phu_thu_vnd?: number;
+  vuot_tran_vnd?: number;
+  /** Mức xin lại khi trả giá. */
+  tra_gia?: { ngay: number; pct: number };
   /** Trần ứng với đúng số ngày nhà cung cấp cho, chỉ RM thấy. */
   gia_tran_noi_bo?: Pick<GiaTranNoiBo, "vnd" | "pct" | "lai_nam_tuong_duong_pct">;
 }

@@ -1,16 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-
-// API số mẫu: phục vụ JSON trong web/mau-gia/ ở /api/..., dùng cho `pnpm mau` và may-chu.ts,
+// API số mẫu: phục vụ JSON trong web/mau-gia/ ở /api/..., dùng cho `pnpm mau`, may-chu.ts và app Android,
 // giữ đồng ý, lời hứa, duyệt và nhật ký trong bộ nhớ. Bản build thật không có nó.
-const MAU = import.meta.dirname;
+/** Nơi lấy tệp mẫu: từ đĩa (nguon-node.ts) hoặc từ gói app (trong-app.ts). */
+export interface Nguon { co(ten: string): boolean; docJson(ten: string): any; nap(ten: string): Promise<any> }
 
-function docJson<T = any>(ten: string): T {
-  return JSON.parse(readFileSync(resolve(MAU, ten), "utf8")) as T;
-}
-
-export function taoApiMau() {
+export function taoApiMau({ co, docJson, nap }: Nguon) {
   type TrangThai = { dongY?: any; loiHua: any[]; duyet: any[]; nhatKy: any[] };
   const nho = new Map<string, TrangThai>();
   const state = (sme: string): TrangThai => {
@@ -18,7 +11,9 @@ export function taoApiMau() {
     return nho.get(sme)!;
   };
   let seq = 100;
-  const nap = (ten: string): Promise<any> => import(/* @vite-ignore */ pathToFileURL(resolve(MAU, ten)).href);
+  /** Tài khoản của bản số mẫu: nhận mọi email và mật khẩu, chỉ để xem giao diện. Bản thật kiểm ở api/routes_tai_khoan.py. */
+  const KHACH = { ten: "", email: "", rm_id: "RM-GIA-LAP", dung_thu: true };
+  let taiKhoan: typeof KHACH | null = KHACH;
 
   const gui = (res: any, status: number, body: unknown) => {
     res.statusCode = status;
@@ -46,7 +41,7 @@ export function taoApiMau() {
   const danhSach = async () => {
     const ds = (await nap("bo-sung.mjs")).danhSachMau(docJson("danh-sach.json"));
     // Chỉ liệt kê khách có hồ sơ mẫu, để bấm khách nào cũng mở được kế hoạch.
-    ds.khach = ds.khach.filter((k: any) => existsSync(resolve(MAU, `${k.sme_id}.json`)));
+    ds.khach = ds.khach.filter((k: any) => co(`${k.sme_id}.json`));
     for (const k of ds.khach) {
       const st = state(k.sme_id), d = st.duyet.at(-1), viec = st.nhatKy.map((x) => x.hanh_dong);
       const gui = viec.lastIndexOf("da_nhan_ncc"), xong = viec.lastIndexOf("xac_nhan_loi_hua");
@@ -78,6 +73,14 @@ export function taoApiMau() {
     if (phan[0] === "suc-khoe" && method === "GET") {
       return gui(res, 200, { so_ho_so: 10, da_noi: ["mau"] });
     }
+    if (phan[0] === "tai-khoan") {
+      const body = method === "POST" ? await docBody() ?? {} : {}, viec = phan[1];
+      if (viec === "dang-ky" || viec === "dang-nhap") taiKhoan = { ten: body.ten ?? "RM thử", email: body.email ?? "", rm_id: "RM-0001", dung_thu: false };
+      else if (viec === "dung-thu") taiKhoan = KHACH;
+      else if (viec === "dang-xuat") taiKhoan = null;
+      else if (viec === "doi-ten" && taiKhoan) taiKhoan = { ...taiKhoan, ten: body.ten ?? taiKhoan.ten };
+      return gui(res, 200, { tai_khoan: taiKhoan, can_ma_moi: false, cho_dung_thu: true });
+    }
     if (phan[0] === "viec-hom-nay" && method === "GET") {
       return gui(res, 200, await danhSach());
     }
@@ -85,8 +88,7 @@ export function taoApiMau() {
       return loi(res, 404, "chua_co", "Phần này chưa được nối vào hệ thống.");
     }
     const sme = phan[1];
-    const file = resolve(MAU, `${sme}.json`);
-    const coHoSo = /^SME\d+$/.test(sme) && existsSync(file);
+    const coHoSo = /^SME\d+$/.test(sme) && co(`${sme}.json`);
     const nguon = phan[2];
     const st = state(sme);
     // Lời hứa đã xác nhận, số ngày giấy và tình huống đều làm kế hoạch đổi, mã băm đổi theo.
@@ -140,7 +142,7 @@ export function taoApiMau() {
 
     // 4. Phép tính
     if (nguon === "phep-tinh" && phan[3] && method === "GET") {
-      const so = docJson<Record<string, any>>("phep-tinh.json")[sme] ?? {};
+      const so = docJson("phep-tinh.json")[sme] ?? {};
       const c = so[phan.slice(3).join("/")];
       if (!c) return loi(res, 404, "khong_thay_ho_so", `Không có phép tính ${phan.slice(3).join("/")} trong hồ sơ ${sme}.`);
       // Giá trị lấy từ kế hoạch hiện tại, để khớp với con số RM vừa bấm.
@@ -239,7 +241,7 @@ export function taoApiMau() {
 
     // 10. Nhật ký
     if (nguon === "nhat-ky" && method === "GET") {
-      const mau = docJson<Record<string, any>>("nhat-ky.json")[sme] ?? [];
+      const mau = docJson("nhat-ky.json")[sme] ?? [];
       return gui(res, 200, [...mau, ...st.nhatKy]);
     }
 

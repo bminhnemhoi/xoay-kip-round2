@@ -16,7 +16,7 @@ class ScenarioTest(unittest.TestCase):
 
     def test_sme0144_needs_more_in_both(self):
         base = cash_position(self.ds, "SME0144").need
-        for name in scenarios.TINH_HUONG:
+        for name in ("tre_1_tuan", "chi_tra_mot_nua"):  # thưởng Tết rơi sau tuần thấp nhất: xem test_bo_sung
             self.assertGreater(cash_position(scenarios.apply(self.ds, "SME0144", name), "SME0144").need, base, name)
 
     def test_demo_cases_stay_sane(self):

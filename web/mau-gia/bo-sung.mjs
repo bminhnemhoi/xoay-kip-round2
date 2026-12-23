@@ -177,4 +177,4 @@ const VIEC = {
   SME1091: ["Nộp hồ sơ vay", "Chỉ xét sản phẩm VPBank"], SME0975: ["Hỏi lịch trả nợ cũ", "Chưa rõ ngày trả gốc"],
 };
 export const danhSachMau = (ds) => ({ ...ds, khach: ds.khach.map((k) => ({
-  ...k, viec_can_lam: VIEC[k.sme_id]?.[0] ?? "Không cần làm gì", ly_do_uu_tien: VIEC[k.sme_id]?.[1] ?? null })) });
+  ...k, nganh: HO_SO[k.sme_id]?.ho_so.nganh ?? null, viec_can_lam: VIEC[k.sme_id]?.[0] ?? "Không cần làm gì", ly_do_uu_tien: VIEC[k.sme_id]?.[1] ?? null })) });

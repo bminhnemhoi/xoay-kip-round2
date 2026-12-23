@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import math
 import os
+import statistics
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
@@ -23,7 +24,7 @@ from xoaykip_core.negotiation import Bill, OfferAdvice, advise, find_bill
 from .deps import get_dataset, require_case
 from .errors import ApiError
 from .routes_plan import dung_ke_hoach
-from .routes_review import RM_GIA_LAP, _luc, _parse_giay
+from .routes_review import RM, _luc, _parse_giay
 from .store import get_store
 
 router = APIRouter()
@@ -63,9 +64,12 @@ def _bill(ds: Dataset, sme_id: str, bill_id: str) -> Bill:
 
 
 def _advice(a: OfferAdvice) -> dict:
-    out = {"hanh_dong": a.action, "ly_do": a.reason}
+    out = {"hanh_dong": a.action, "ly_do": a.reason, "phu_thu_vnd": a.surcharge_vnd}
+    if a.action == "tra_gia" and a.counter_days:
+        out["tra_gia"] = {"ngay": a.counter_days, "pct": a.fallback_pct or a.counter_pct or 0}
     c = a.ceiling
     if c is not None:
+        out["vuot_tran_vnd"] = max(0, a.surcharge_vnd - c.vnd)
         annual = c.annual_pct  # None: số ngày giãn không vượt số ngày cầu nối (T009)
         annual = round(annual, 2) if annual is not None and math.isfinite(annual) else None
         out["gia_tran_noi_bo"] = {"vnd": c.vnd, "pct": round(c.pct, 3), "lai_nam_tuong_duong_pct": annual}
@@ -73,7 +77,7 @@ def _advice(a: OfferAdvice) -> dict:
 
 
 def _save(ds: Dataset, sme_id: str, kq: dict, status: str, nguon: str, advice: dict | None,
-          question: str | None, errors: list[str]) -> dict:
+          question: str | None, errors: list[str], rm: str) -> dict:
     """Lưu một lần đọc hay nhập tay, ghi nhật ký (không chép tin nhắn hay tên), trả kết quả đã thay tên."""
     kq = guard.to_codes(kq, ds, sme_id)
     luc = _luc()
@@ -83,7 +87,7 @@ def _save(ds: Dataset, sme_id: str, kq: dict, status: str, nguon: str, advice: d
         row = st.ghi_loi_hua(sme_id, kq["ma_hoa_don"], kq["ngay_gian_them"], kq["phu_phi_pct"], kq["dieu_kien"],
                              kq["trich_nguyen_van"], kq["do_chac"], nguon, status, None, luc)
         st.them_nhat_ky(sme_id, "doc_tin" if nguon == "ai" else "nhap_tay",
-                        {"loi_hua_id": row["id"], "bo_doc": bo_doc, "trang_thai": status}, RM_GIA_LAP, luc)
+                        {"loi_hua_id": row["id"], "bo_doc": bo_doc, "trang_thai": status}, rm, luc)
     if kq["loai_tra_loi"] == "dong_y_co_dieu_kien" and status == "cho_rm_xac_nhan":
         errors = [*errors, CAUTION]
     return guard.to_codes({"id": row["id"], "sme_id": sme_id, "bo_doc": bo_doc, "trang_thai": status,
@@ -95,6 +99,7 @@ def _save(ds: Dataset, sme_id: str, kq: dict, status: str, nguon: str, advice: d
 async def doc_tin(
     sme_id: str,
     body: DocTinBody,
+    rm: RM,
     giay: Annotated[list[str] | None, Query()] = None,
     tinh_huong: str | None = None,
 ) -> dict:
@@ -124,13 +129,14 @@ async def doc_tin(
         q = followup.question(ds, sme_id, body.tin_nhan, kq, Ledger(sme_id))
         question = q.text if q is not None and q.ok else None
     advice = _advice(result.advice) if status == "cho_rm_xac_nhan" and result.advice else None
-    return _save(ds, sme_id, kq, status, "ai", advice, question, errors)
+    return _save(ds, sme_id, kq, status, "ai", advice, question, errors, rm)
 
 
 @router.post("/ho-so/{sme_id}/loi-hua")
 async def nhap_tay(
     sme_id: str,
     body: KetQua,
+    rm: RM,
     giay: Annotated[list[str] | None, Query()] = None,
     tinh_huong: str | None = None,
 ) -> dict:
@@ -156,7 +162,7 @@ async def nhap_tay(
                 clock=plan.clock_used,
             )
         )
-    return _save(ds, sme_id, body.model_dump(), status, "nhap_tay", advice, None, [])
+    return _save(ds, sme_id, body.model_dump(), status, "nhap_tay", advice, None, [], rm)
 
 
 def _row(sme_id: str, loi_hua_id: int) -> dict:
@@ -178,16 +184,16 @@ def _promise(sme_id: str, row: dict) -> dict:
             "cau_hoi_lai": None, "loi": [], "nguon": row["nguon"], "luc": row["luc"]}
 
 
-def _change(sme_id: str, loi_hua_id: int, status: str, action: str) -> dict:
+def _change(sme_id: str, loi_hua_id: int, status: str, action: str, rm: str) -> dict:
     st = get_store()
     with st.giao_dich():
-        row = st.doi_trang_thai_loi_hua(loi_hua_id, sme_id, status, RM_GIA_LAP)
-        st.them_nhat_ky(sme_id, action, {"loi_hua_id": loi_hua_id}, RM_GIA_LAP, _luc())
+        row = st.doi_trang_thai_loi_hua(loi_hua_id, sme_id, status, rm)
+        st.them_nhat_ky(sme_id, action, {"loi_hua_id": loi_hua_id}, rm, _luc())
     return row
 
 
 @router.post("/ho-so/{sme_id}/loi-hua/{loi_hua_id}/xac-nhan")
-async def xac_nhan(sme_id: str, loi_hua_id: int):
+async def xac_nhan(sme_id: str, loi_hua_id: int, rm: RM):
     """Endpoint 7: RM xác nhận. Mỗi hóa đơn chỉ một lời hứa có hiệu lực, lời mới thay lời cũ."""
     await require_case(sme_id)
     ds = await get_dataset()
@@ -201,16 +207,48 @@ async def xac_nhan(sme_id: str, loi_hua_id: int):
         if row["ngay_gian_them"]:  # kế hoạch cộng dồn mọi lời hứa đã xác nhận: không để một hóa đơn bị dời hai lần
             for old in get_store().doc_loi_hua(sme_id):
                 if old["ma_hoa_don"] == row["ma_hoa_don"] and old["trang_thai"] == "da_xac_nhan":
-                    _change(sme_id, old["id"], "da_bo", "bo_loi_hua")
-        new = _change(sme_id, loi_hua_id, "da_xac_nhan", "xac_nhan_loi_hua")
+                    _change(sme_id, old["id"], "da_bo", "bo_loi_hua", rm)
+        new = _change(sme_id, loi_hua_id, "da_xac_nhan", "xac_nhan_loi_hua", rm)
     return _promise(sme_id, new)
 
 
 @router.post("/ho-so/{sme_id}/loi-hua/{loi_hua_id}/bo")
-async def bo(sme_id: str, loi_hua_id: int):
+async def bo(sme_id: str, loi_hua_id: int, rm: RM):
     """Endpoint 7: RM bỏ lời hứa; lời đã xác nhận cũng bỏ được và kế hoạch trở lại như cũ."""
     await require_case(sme_id)
     row = _row(sme_id, loi_hua_id)
     if row["trang_thai"] != "da_bo":
-        row = _change(sme_id, loi_hua_id, "da_bo", "bo_loi_hua")
+        row = _change(sme_id, loi_hua_id, "da_bo", "bo_loi_hua", rm)
     return _promise(sme_id, row)
+
+
+def _loai(row: dict) -> str:
+    if not row["ngay_gian_them"]:
+        return "tu_choi"
+    return "dong_y_co_dieu_kien" if row["dieu_kien"] else "dong_y"
+
+
+@router.get("/ket-qua-dam-phan")
+async def ket_qua_dam_phan() -> dict:
+    """F12: sổ kết quả đàm phán. Chỉ đếm những lần RM đã xác nhận trong ``app.db``, không có số mẫu."""
+    ds = await get_dataset()
+    lan = []
+    for r in get_store().loi_hua_da_xac_nhan():
+        bill = find_bill(ds, r["sme_id"], r["ma_hoa_don"]) if r["sme_id"] in ds.cases else None
+        if bill is None:
+            continue
+        lan.append({"sme_id": r["sme_id"], "ma_hoa_don": r["ma_hoa_don"], "nganh": ds.case(r["sme_id"])["nganh"],
+                    "so_tien": bill.amount, "loai": _loai(r), "ngay_gian_them": r["ngay_gian_them"],
+                    "phu_phi_pct": r["phu_phi_pct"],
+                    "tra_mot_phan": any("nua" in intake.fold(x) or "mot phan" in intake.fold(x) for x in r["dieu_kien"]),
+                    "luc": r["luc"]})
+    nganh: dict[str, dict] = {}
+    for x in lan:
+        n = nganh.setdefault(x["nganh"], {"nganh": x["nganh"], "dong_y": 0, "dong_y_co_dieu_kien": 0, "tu_choi": 0})
+        n[x["loai"]] += 1
+    nhan = [x for x in lan if x["loai"] != "tu_choi"]
+    return {"tong": len(lan), "dem": {k: sum(x["loai"] == k for x in lan) for k in ("dong_y", "dong_y_co_dieu_kien", "tu_choi")},
+            "ngay_gian_giua": statistics.median(x["ngay_gian_them"] for x in nhan) if nhan else None,
+            "phu_phi_giua": statistics.median(x["phu_phi_pct"] or 0 for x in nhan) if nhan else None,
+            "theo_nganh": sorted(nganh.values(), key=lambda n: -(n["dong_y"] + n["dong_y_co_dieu_kien"] + n["tu_choi"])),
+            "cac_lan": lan}

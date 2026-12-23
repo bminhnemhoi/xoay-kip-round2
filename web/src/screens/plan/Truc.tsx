@@ -25,14 +25,14 @@ export function Truc({ bat, han, g, datG, hang, sang, chon, deXuat, onChon, onHa
   const bien = useRef({ DAI, han, g, onHan });
   bien.current = { DAI, han, g, onHan };
 
-  // Lò xo: tay nắm và vạch hơi lố rồi mới dừng.
+  // Đang kéo thì bám sát con trỏ, không lố; thả ra mới dùng lò xo mềm để về đúng ngày.
   const ve = () => {
     const s = lo.current, e = goc.current;
     if (!e) return;
     // Sát hai đầu trục thì tay nắm dừng trong khung, vạch vẫn đứng đúng ngày.
     const c = `translateX(${s.x}px)`, giua = Math.max(s.nua - 16, Math.min(s.W + 16 - s.nua, s.x));
     e.querySelector<HTMLElement>(".tay")!.style.transform = c;
-    e.querySelector<HTMLElement>(".tay>span")!.style.cssText = `translate:calc(-50% + ${giua - s.x}px) 0;transform:rotate(${Math.max(-12, Math.min(12, s.v * 0.012))}deg)`;
+    e.querySelector<HTMLElement>(".tay>span")!.style.cssText = `translate:calc(-50% + ${giua - s.x}px) 0;transform:rotate(${Math.max(-4, Math.min(4, s.v * 0.004))}deg)`;
     for (const o of e.querySelectorAll<HTMLElement>(".vach,.thanh u")) o.style.transform = c;
     // Mốc ngày nào bị tay nắm che thì ẩn hẳn, không để lộ nửa chữ.
     for (const o of e.querySelectorAll<HTMLElement>(".ranh em")) o.style.opacity = Math.abs((Number(o.dataset.d) / bien.current.DAI) * s.W - giua) < 96 ? "0" : "";
@@ -46,7 +46,8 @@ export function Truc({ bat, han, g, datG, hang, sang, chon, deXuat, onChon, onHa
     s.t = performance.now();
     const nhip = (n: number) => {
       const dt = Math.max(0, Math.min(0.02, (n - s.t) / 1000)); s.t = n;
-      for (let k = 0; k < 2; k++) { s.v += ((s.dich - s.x) * 520 - s.v * 26) * (dt / 2); s.x += s.v * (dt / 2); }
+      const [cung, ham] = goc.current?.classList.contains("keo") ? [1600, 80] : [520, 38];
+      for (let k = 0; k < 2; k++) { s.v += ((s.dich - s.x) * cung - s.v * ham) * (dt / 2); s.x += s.v * (dt / 2); }
       const xong = Math.abs(s.dich - s.x) < 0.3 && Math.abs(s.v) < 4;
       if (xong) { s.x = s.dich; s.v = 0; }
       ve();
@@ -102,7 +103,7 @@ export function Truc({ bat, han, g, datG, hang, sang, chon, deXuat, onChon, onHa
         <div ref={ranh} className="ranh" onPointerMove={(e) => { if (ranh.current!.hasPointerCapture(e.pointerId)) keo(e); }} onPointerUp={tha} onPointerCancel={tha}
           onPointerDown={(e) => { if (!e.isPrimary) return; ranh.current!.setPointerCapture(e.pointerId); goc.current!.classList.add("keo"); keo(e); goc.current!.querySelector<HTMLElement>(".tay")!.focus({ preventScroll: true }); e.preventDefault(); }}>
           {Array.from({ length: DAI + 1 }, (_, i) => <s key={i} className={`${i % 7 ? "" : "to"}${g > 0 && i >= han && i <= han + g ? " qua" : ""}`} style={{ left: `${(i / DAI) * 100}%` }} />)}
-          {moc.map((d) => <em key={d} style={{ left: `${(d / DAI) * 100}%` }} data-d={d}>{d ? ngay(cong(bat, d)) : "Nay"}</em>)}
+          {moc.map((d) => <em key={d} style={{ left: `${(d / DAI) * 100}%` }} data-d={d}>{d ? ngay(cong(bat, d)) : "Hôm nay"}</em>)}
           <div className="tay" role="slider" tabIndex={0} aria-label="Số ngày xin giãn" aria-valuemin={0} aria-valuemax={GIAN_TOI_DA} aria-valuenow={g} aria-valuetext={`Giãn ${g} ngày, hạn ${ngay(cong(bat, han + g))}. ${moTa}`} onKeyDown={phim}>
             <span><Icon n="lui" /><b>Hạn {ngay(cong(bat, han + g))}</b><Icon n="toi" /></span>
           </div>
@@ -110,8 +111,8 @@ export function Truc({ bat, han, g, datG, hang, sang, chon, deXuat, onChon, onHa
         <b className="cotloi">Lời dự kiến</b>
       </div>
       {hang.map((h, i) => {
-        const du = han + g - h.ve, kip = g >= h.can, vay = h.p.loai === "vay", lr = h.p.loi_rong, rong = (Math.min(DAI, h.ve) / DAI) * 100, trong = rong > 55;
-        const kq = !vay && !kip ? `Cần giãn ${h.can} ngày` : `${ngay(cong(bat, h.ve))}, ${du < 0 ? `trễ ${-du} ngày` : du ? `dư ${du} ngày` : "vừa kịp"}`, mau = kip ? "xanh" : vay ? "do" : "vang";
+        const du = han + g - h.ve, vay = h.p.loai === "vay", som = vay && !h.p.kip_han && !!h.p.han_can_tien && du >= 0 && sang !== h.id, kip = g >= h.can && !som, lr = h.p.loi_rong, rong = (Math.min(DAI, h.ve) / DAI) * 100, trong = rong > 55;
+        const kq = som ? `Về ${ngay(cong(bat, h.ve))}, cần từ ${ngay(h.p.han_can_tien!)}` : !vay && !kip ? `Cần giãn ${h.can} ngày` : `${ngay(cong(bat, h.ve))}, ${du < 0 ? `trễ ${-du} ngày` : du ? `dư ${du} ngày` : "vừa kịp"}`, mau = kip ? "xanh" : vay ? "do" : "vang";
         return (
           <div key={h.id} data-id={h.id} className={`cach${kip ? " kip" : ""}${sang === h.id ? " chon" : ""}`} style={tt(i)}>
             <button type="button" className="ten" aria-pressed={chon === h.id} disabled={(vay && !h.p.kip_han) || dang} aria-label={`Chọn ${h.ten}${deXuat === h.id ? ", đề xuất" : ""}, ${h.phu}`} onClick={() => onChon(h)}>

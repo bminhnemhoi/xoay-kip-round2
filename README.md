@@ -68,12 +68,12 @@ python -X utf8 -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 Nếu đã có pnpm 10, có thể thay `corepack.cmd pnpm@10` hoặc `corepack pnpm@10` bằng `pnpm`. Lần sau chỉ cần đặt lại biến môi trường trong terminal mới, kích hoạt môi trường Python nếu dùng Bash và chạy dòng cuối. Build lại khi mã web thay đổi. Từ đây, trong PowerShell, thay `python` ở các lệnh kiểm thử bằng `.\.venv\Scripts\python.exe`.
 
 1. Kiểm tra [sức khỏe hệ thống](http://127.0.0.1:8000/api/suc-khoe). Nếu thấy `thieu_dataset`, kiểm tra lại đường dẫn và khởi động lại máy chủ. Nếu thấy `chua_build_web` ở trang chủ, kiểm tra bước build và thư mục `web/dist/`.
-2. Mở [Hôm nay](http://127.0.0.1:8000). Chọn khách, tích đủ hai mục đồng ý trên thẻ rồi bấm **Mở kế hoạch**. Bấm số tiền để xem phép tính, bấm một hàng để chọn phương án khác đề xuất. Ở bước **Xin giãn**, RM kiểm tra tin và quyết định có xác nhận lời hứa hay không.
+2. Mở [trang giới thiệu](http://127.0.0.1:8000) rồi bấm **Dùng thử**, không cần tài khoản. Muốn bỏ bước này thì đặt `XOAYKIP_DANG_NHAP=tat` trước khi khởi động máy chủ. Ở màn **Hôm nay**, chọn khách, tích đủ hai mục đồng ý trên thẻ rồi bấm **Mở kế hoạch**. Bấm số tiền để xem phép tính, bấm một hàng để chọn phương án khác đề xuất. Ở bước **Xin giãn**, RM kiểm tra tin và quyết định có xác nhận lời hứa hay không.
 3. Ở bước **Duyệt**, bấm **Duyệt kế hoạch** rồi **In hoặc lưu PDF**. Nếu chọn khác đề xuất thì phải ghi lý do. Thay đổi kế hoạch sau khi duyệt thì phải duyệt lại. Dùng đường dẫn `XOAYKIP_APP_DB` mới khi cần một lượt demo sạch, giữ lại file cũ để đối chiếu.
 
 ### Phạm vi mô phỏng và giới hạn
 
-- Dữ liệu tình huống do BTC cung cấp. Danh mục 10 khách, danh tính RM, việc ghi nhận đồng ý và tra CIC đều phục vụ mô phỏng. Chưa có đăng nhập hay phân quyền. Mọi phiên dùng chung một file trạng thái nếu trỏ cùng cơ sở dữ liệu.
+- Dữ liệu tình huống do BTC cung cấp. Danh mục 10 khách, danh tính RM, việc ghi nhận đồng ý và tra CIC đều phục vụ mô phỏng. Có đăng nhập cục bộ và lối dùng thử, chưa phân quyền theo RM và chưa nối đăng nhập của ngân hàng. Mọi phiên dùng chung một file trạng thái nếu trỏ cùng cơ sở dữ liệu.
 - Luồng trên dùng API thật của ứng dụng và bộ đọc theo luật tại máy. `pnpm mau` chỉ phục vụ phát triển web bằng số mẫu. Bản thử không kết nối hệ thống ngân hàng, không tự gửi tin, phê duyệt khoản vay hay giải ngân.
 - Kế hoạch dời cả hóa đơn sau khi xác nhận. Nếu bên bán yêu cầu trả trước một phần, RM cần kiểm tra riêng dòng tiền và làm rõ điều kiện trước khi nhận. Dự báo chưa tính lịch trả gốc của dư nợ cũ.
 
@@ -101,7 +101,7 @@ Các gói trực tiếp được khai báo trong `requirements.txt` và `web/pac
 - Không lưu nguyên văn tin nhắn. Tên khách và nhà cung cấp được thay bằng mã trước khi lưu.
 - Đổi nơi lưu bằng biến `XOAYKIP_APP_DB`. Sao lưu: dừng máy chủ rồi chép file `app.db`.
 
-Giới hạn: SQLite hợp với bản demo một máy chủ. Triển khai thật cho nhiều RM cần đăng nhập, phân quyền và cơ sở dữ liệu máy chủ như PostgreSQL.
+Giới hạn: SQLite hợp với bản demo một máy chủ. Triển khai thật cho nhiều RM cần đăng nhập chung của ngân hàng, phân quyền và cơ sở dữ liệu máy chủ như PostgreSQL.
 
 ### API
 
@@ -118,8 +118,12 @@ Giới hạn: SQLite hợp với bản demo một máy chủ. Triển khai thậ
 | `POST /ho-so/{ma}/duyet` | RM cho gửi hoặc trả lại |
 | `GET /ho-so/{ma}/ban-cho-khach` | Tờ cho khách, chỉ mở sau khi RM cho gửi |
 | `GET /ho-so/{ma}/nhat-ky` | Nhật ký của hồ sơ |
+| `GET /ho-so/{ma}/xac-nhan`, `POST /ho-so/{ma}/xac-nhan-han` | Xem và ghi nhận khách đã xác nhận hạn trả |
+| `GET /ket-qua-dam-phan` | Sổ kết quả xin giãn RM đã xác nhận |
+| `POST /tai-khoan/dung-thu`, `dang-ky`, `dang-nhap`, `dang-xuat` | Vào dùng thử, tạo tài khoản, đăng nhập, đăng xuất |
+| `GET /tai-khoan/toi`, `POST /tai-khoan/doi-ten`, `doi-mat-khau` | Xem và đổi thông tin tài khoản |
 
-Trừ thao tác ghi nhận đồng ý, các đường dẫn hồ sơ trả 403 nếu chưa đồng ý đủ hai mục. Khi thay đổi ngày giấy hoặc tình huống, giữ cùng tham số `giay` và `tinh_huong` cho kế hoạch, phép tính, đọc tin, nhập tay, duyệt và bản cho khách. Xem [API đang chạy](http://127.0.0.1:8000/api/docs) hoặc [OpenAPI](http://127.0.0.1:8000/api/openapi.json).
+Khi chưa đăng nhập hoặc chưa vào dùng thử, API trả 401. Trừ thao tác ghi nhận đồng ý, các đường dẫn hồ sơ trả 403 nếu chưa đồng ý đủ hai mục. Khi thay đổi ngày giấy hoặc tình huống, giữ cùng tham số `giay` và `tinh_huong` cho kế hoạch, phép tính, đọc tin, nhập tay, duyệt và bản cho khách. Xem [API đang chạy](http://127.0.0.1:8000/api/docs) hoặc [OpenAPI](http://127.0.0.1:8000/api/openapi.json).
 
 ## Chạy thử lõi tính
 
@@ -242,7 +246,7 @@ Ngày 21/12/2026, chạy trên Python 3.13 với dataset BTC và các thư việ
 | Repo nhóm, commit `72c5d58` | **193/193 đạt** trong 86,129 giây. |
 | Bản sao thử chỉ giữ `xoay-kip/` của cùng commit | **193/193 đạt** trong 86,134 giây. |
 
-Ngày 22/12/2026, sau khi gộp bản web ba bước và lựa chọn của RM, bộ kiểm có 202 bài: **202/202 đạt** trên Python 3.12.6, chạy trước khi gắn tag đóng băng. Bản dựng web cũng đạt.
+Ngày 23/12/2026, sau khi gộp giao diện mới, đăng nhập và lối dùng thử, bộ kiểm có 222 bài: **222/222 đạt** trên Python 3.12.6, chạy trên đúng bản nộp. Bản dựng web cũng đạt.
 
 Hai lượt ngày 21/12 chạy song song trên cùng máy, có cảnh báo kết nối SQLite chưa đóng khi kết thúc. T049 đối chiếu câu lệnh, tên mô hình và cụm cấm với [tài liệu đi kèm mã nguồn](docs/prompt_engineering.md). Trong repo nhóm, bài kiểm còn so nội dung với bản ở `round2/deliverables/`. Khi sửa tài liệu cần cập nhật cả hai bản.
 

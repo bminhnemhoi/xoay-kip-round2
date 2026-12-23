@@ -23,13 +23,14 @@ class Overlay:
 
     def __init__(self, base, sme_id: str, *, weeks: list[Week] | None = None,
                  payables: list[dict] | None = None, receivables: list[dict] | None = None,
-                 case: dict | None = None):
+                 case: dict | None = None, chi_them: list[dict] | None = None):
         self.base = base
         self.sme_id = sme_id
         self._weeks = weeks
         self._payables = payables
         self._receivables = receivables
         self._case = case
+        self.chi_them = chi_them if chi_them is not None else getattr(base, "chi_them", [])  # khoản chi giả định cộng thêm
 
     def __getattr__(self, name):
         return getattr(self.base, name)

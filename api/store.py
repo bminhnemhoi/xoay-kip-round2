@@ -1,6 +1,7 @@
 """Kho trạng thái của Xoay Kịp: ``xoay-kip/var/app.db`` (data-model.md).
 
-Bốn bảng ``dong_y``, ``loi_hua``, ``ban_duyet``, ``nhat_ky``. Chỉ trạng thái do người dùng tạo
+Năm bảng nghiệp vụ ``dong_y``, ``xac_nhan_han``, ``loi_hua``, ``ban_duyet``, ``nhat_ky`` và hai bảng đăng
+nhập ``tai_khoan``, ``phien``. Chỉ trạng thái do người dùng tạo
 mới nằm ở đây; dữ liệu tài chính vẫn đọc từ dataset, không sao chép sang. ``nhat_ky`` chỉ
 được thêm: hai trigger chặn UPDATE và DELETE. Mọi câu SQL đều dùng tham số.
 
@@ -28,9 +29,20 @@ CREATE TABLE IF NOT EXISTS dong_y (
     dung_du_lieu INTEGER NOT NULL CHECK (dung_du_lieu IN (0, 1)),
     tra_cuu_cic  INTEGER NOT NULL CHECK (tra_cuu_cic IN (0, 1)),
     rm_id        TEXT    NOT NULL,
-    luc          TEXT    NOT NULL
+    luc          TEXT    NOT NULL,
+    chia_se      INTEGER NOT NULL DEFAULT 0 CHECK (chia_se IN (0, 1))
 );
 CREATE INDEX IF NOT EXISTS idx_dong_y_sme ON dong_y (sme_id, id);
+
+CREATE TABLE IF NOT EXISTS xac_nhan_han (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    sme_id     TEXT    NOT NULL,
+    ma_hoa_don TEXT    NOT NULL,
+    han        TEXT    NOT NULL,
+    rm_id      TEXT    NOT NULL,
+    luc        TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_xac_nhan_han_sme ON xac_nhan_han (sme_id, id);
 
 CREATE TABLE IF NOT EXISTS loi_hua (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -72,6 +84,20 @@ CREATE TABLE IF NOT EXISTS nhat_ky (
 );
 CREATE INDEX IF NOT EXISTS idx_nhat_ky_sme ON nhat_ky (sme_id, id);
 
+CREATE TABLE IF NOT EXISTS tai_khoan (
+    id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    ten   TEXT NOT NULL,
+    bam   TEXT NOT NULL,
+    luc   TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS phien (
+    bam_ma       TEXT    PRIMARY KEY,
+    tai_khoan_id INTEGER REFERENCES tai_khoan (id),
+    het_han      INTEGER NOT NULL
+);
+
 CREATE TRIGGER IF NOT EXISTS nhat_ky_khong_thay_the BEFORE INSERT ON nhat_ky
 FOR EACH ROW
 WHEN NEW.id IS NOT NULL AND EXISTS (SELECT 1 FROM nhat_ky WHERE id = NEW.id)
@@ -93,17 +119,19 @@ END;
 """
 
 # Phiên bản cấu trúc, lưu trong ``PRAGMA user_version``. Đổi bảng thì tăng cả hai dòng này và thêm bước vào ``NANG_CAP``.
-PHIEN_BAN = 2
-DAT_PHIEN_BAN = "PRAGMA user_version = 2"
+PHIEN_BAN = 4
+DAT_PHIEN_BAN = "PRAGMA user_version = 4"
 NANG_CAP: dict[int, str] = {  # {phiên bản đích: câu SQL đưa từ bản liền trước lên}, mỗi bước là một giao dịch
     2: """BEGIN;
 ALTER TABLE ban_duyet ADD COLUMN dau_vao TEXT NOT NULL DEFAULT '{}';
 ALTER TABLE ban_duyet ADD COLUMN ly_do_chon TEXT NOT NULL DEFAULT '';
 PRAGMA user_version = 2;
 COMMIT;""",
+    3: "PRAGMA user_version = 3;",  # chỉ thêm bảng tai_khoan, phien; SCHEMA tự tạo
+    4: "PRAGMA user_version = 4;",  # bảng xac_nhan_han do SCHEMA tự tạo, cột dong_y.chia_se thêm ở _dung_cau_truc
 }
 
-BANG = ("dong_y", "loi_hua", "ban_duyet", "nhat_ky")
+BANG = ("dong_y", "xac_nhan_han", "loi_hua", "ban_duyet", "nhat_ky", "tai_khoan", "phien")
 
 _store: "Store | None" = None
 
@@ -145,6 +173,8 @@ class Store:
         for v in range(co + 1, PHIEN_BAN + 1) if co else ():
             con.executescript(NANG_CAP[v])
         con.executescript(SCHEMA)
+        if "chia_se" not in {r[1] for r in con.execute("PRAGMA table_info(dong_y)")}:  # file từ bản 3 trở về trước
+            con.execute("ALTER TABLE dong_y ADD COLUMN chia_se INTEGER NOT NULL DEFAULT 0 CHECK (chia_se IN (0, 1))")
         con.execute(DAT_PHIEN_BAN)
 
     def tinh_trang(self) -> dict:
@@ -190,36 +220,80 @@ class Store:
         with self._con() as con:
             return [dict(r) for r in con.execute(sql, args)]
 
+    # --- tài khoản và phiên đăng nhập ---
+
+    def tao_tai_khoan(self, email: str, ten: str, bam: str, luc: str) -> dict:
+        """Email trùng thì ném ``sqlite3.IntegrityError``."""
+        with self._con() as con:
+            con.execute("INSERT INTO tai_khoan (email, ten, bam, luc) VALUES (?, ?, ?, ?)", (email, ten, bam, luc))
+        return self.tai_khoan_theo_email(email)
+
+    def tai_khoan_theo_email(self, email: str) -> dict | None:
+        rows = self._find("SELECT * FROM tai_khoan WHERE email = ?", (email,))
+        return rows[0] if rows else None
+
+    def doi_tai_khoan(self, tai_khoan_id: int, ten: str | None = None, bam: str | None = None) -> None:
+        with self._con() as con:
+            con.execute("UPDATE tai_khoan SET ten = COALESCE(?, ten), bam = COALESCE(?, bam) WHERE id = ?",
+                        (ten, bam, tai_khoan_id))
+
+    def tao_phien(self, bam_ma: str, tai_khoan_id: int | None, bay_gio: int, het_han: int) -> None:
+        """``tai_khoan_id`` là None khi dùng thử. Nhân lúc này dọn các phiên đã hết hạn."""
+        with self._con() as con:
+            con.execute("DELETE FROM phien WHERE het_han <= ?", (bay_gio,))
+            con.execute("INSERT INTO phien (bam_ma, tai_khoan_id, het_han) VALUES (?, ?, ?)",
+                        (bam_ma, tai_khoan_id, het_han))
+
+    def doc_phien(self, bam_ma: str, bay_gio: int) -> dict | None:
+        rows = self._find("SELECT p.tai_khoan_id, t.ten, t.email FROM phien p LEFT JOIN tai_khoan t "
+                          "ON t.id = p.tai_khoan_id WHERE p.bam_ma = ? AND p.het_han > ?", (bam_ma, bay_gio))
+        if not rows:
+            return None
+        r, thu = rows[0], rows[0]["tai_khoan_id"] is None
+        return {**r, "ten": r["ten"] or "", "dung_thu": thu, "rm_id": "RM-GIA-LAP" if thu else ma_rm(r["tai_khoan_id"])}
+
+    def xoa_phien(self, bam_ma: str) -> None:
+        with self._con() as con:
+            con.execute("DELETE FROM phien WHERE bam_ma = ?", (bam_ma,))
+
+    def xoa_phien_khac(self, tai_khoan_id: int, bam_ma: str) -> None:
+        with self._con() as con:
+            con.execute("DELETE FROM phien WHERE tai_khoan_id = ? AND bam_ma <> ?", (tai_khoan_id, bam_ma))
+
     # --- đồng ý ---
 
-    def ghi_dong_y(self, sme_id: str, dung_du_lieu: bool, tra_cuu_cic: bool, rm_id: str, luc: str) -> dict:
+    def ghi_dong_y(self, sme_id: str, dung_du_lieu: bool, tra_cuu_cic: bool, rm_id: str, luc: str,
+                   chia_se: bool = False) -> dict:
         with self._con() as con:
             cur = con.execute(
-                "INSERT INTO dong_y (sme_id, dung_du_lieu, tra_cuu_cic, rm_id, luc) VALUES (?, ?, ?, ?, ?)",
-                (sme_id, int(bool(dung_du_lieu)), int(bool(tra_cuu_cic)), rm_id, luc),
+                "INSERT INTO dong_y (sme_id, dung_du_lieu, tra_cuu_cic, rm_id, luc, chia_se) VALUES (?, ?, ?, ?, ?, ?)",
+                (sme_id, int(bool(dung_du_lieu)), int(bool(tra_cuu_cic)), rm_id, luc, int(bool(chia_se))),
             )
             row_id = cur.lastrowid
         return self._dong_y(row_id)
 
     def _dong_y(self, row_id: int) -> dict:
-        row = self._find("SELECT * FROM dong_y WHERE id = ?", (row_id,))[0]
-        row["dung_du_lieu"] = bool(row["dung_du_lieu"])
-        row["tra_cuu_cic"] = bool(row["tra_cuu_cic"])
-        return row
+        return _dong_y_dict(self._find("SELECT * FROM dong_y WHERE id = ?", (row_id,))[0])
 
     def dong_y_cuoi(self, sme_id: str) -> dict | None:
         rows = self._find("SELECT * FROM dong_y WHERE sme_id = ? ORDER BY id DESC LIMIT 1", (sme_id,))
-        if not rows:
-            return None
-        row = rows[0]
-        row["dung_du_lieu"] = bool(row["dung_du_lieu"])
-        row["tra_cuu_cic"] = bool(row["tra_cuu_cic"])
-        return row
+        return _dong_y_dict(rows[0]) if rows else None
 
     def da_dong_y(self, sme_id: str) -> bool:
         """Chỉ lần ghi nhận mới nhất được tính; phải bật cả hai ô mới mở kế hoạch."""
         row = self.dong_y_cuoi(sme_id)
         return bool(row and row["dung_du_lieu"] and row["tra_cuu_cic"])
+
+    def ghi_xac_nhan_han(self, sme_id: str, ma_hoa_don: str, han: str, rm_id: str, luc: str) -> None:
+        """Khách xác nhận hạn trả của một hóa đơn (F13). Lưu kèm ngày, để hạn đổi thì lần xác nhận cũ hết hiệu lực."""
+        with self._con() as con:
+            con.execute("INSERT INTO xac_nhan_han (sme_id, ma_hoa_don, han, rm_id, luc) VALUES (?, ?, ?, ?, ?)",
+                        (sme_id, ma_hoa_don, han, rm_id, luc))
+
+    def doc_xac_nhan_han(self, sme_id: str) -> dict[str, str]:
+        """``{mã hóa đơn: ngày hạn khách xác nhận lần cuối}``."""
+        return {r["ma_hoa_don"]: r["han"] for r in
+                self._find("SELECT ma_hoa_don, han FROM xac_nhan_han WHERE sme_id = ? ORDER BY id", (sme_id,))}
 
     # --- duyệt ---
 
@@ -264,6 +338,11 @@ class Store:
     def doc_loi_hua(self, sme_id: str) -> list[dict]:
         return [_loi_hua_dict(r) for r in self._find("SELECT * FROM loi_hua WHERE sme_id = ? ORDER BY id", (sme_id,))]
 
+    def loi_hua_da_xac_nhan(self) -> list[dict]:
+        """Mọi kết quả đàm phán RM đã xác nhận, của mọi hồ sơ (F12)."""
+        return [_loi_hua_dict(r) for r in
+                self._find("SELECT * FROM loi_hua WHERE trang_thai = 'da_xac_nhan' ORDER BY id DESC", ())]
+
     def doi_trang_thai_loi_hua(self, loi_hua_id: int, sme_id: str, trang_thai: str, rm_id: str | None = None) -> dict | None:
         with self._con() as con:
             cur = con.execute(
@@ -296,6 +375,16 @@ class Store:
         for row in rows:
             row["chi_tiet"] = json.loads(row["chi_tiet"])
         return rows
+
+
+def ma_rm(tai_khoan_id: int) -> str:
+    return f"RM-{tai_khoan_id:04d}"
+
+
+def _dong_y_dict(row: dict) -> dict:
+    for k in ("dung_du_lieu", "tra_cuu_cic", "chia_se"):
+        row[k] = bool(row[k])
+    return row
 
 
 def _ban_duyet_dict(row: dict) -> dict:

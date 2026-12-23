@@ -581,7 +581,8 @@ class PlanBlocks(Shared):
         self.assertEqual(row["ty_le_phu_pct"], 100.0)
         self.assertEqual(row["cac_kenh"][1]["so_tien"], need - a.amount)
         self.assertEqual(row["loi_rong"], row["loi_giu_duoc"] - row["tong_chi_phi"])
-        self.assertIsNone(combo_row(ctx, ranked))  # hạng 1 thật phủ đủ: không ghép
+        that = combo_row(ctx, ranked)  # hạng 1 thật phủ đủ: chỉ còn dòng "dùng hạn mức sẵn có trước" để RM chọn (F15)
+        self.assertTrue(that is None or that["chi_de_chon"])
         self.assertEqual(ctx.say.errors, [])
 
     def test_plan_has_codes_not_partner_names(self):

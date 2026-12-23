@@ -205,7 +205,7 @@ def pick(rows: list[dict]) -> tuple[dict | None, str]:
     """Cách máy đề xuất và hành động của nó (thứ tự 3 ở đầu file). Không xét cổng F3."""
     loans = sorted(_rows(rows, "vay"), key=lambda r: r["hang"])
     top = loans[0] if loans else None
-    combo = next(iter(_rows(rows, "vay_ghep")), None)
+    combo = next((r for r in _rows(rows, "vay_ghep") if not r.get("chi_de_chon")), None)
     bridge = next((r for r in _rows(rows, "gian_va_vay") if not r["chi_de_chon"]), None)
     supplier = next((r for r in _rows(rows, "khong_vay") if r["ma"] == "gian_no"), None)
     if top and top["kip_han"] and top["ty_le_phu_pct"] >= 100 * FULL_COVER:
@@ -266,7 +266,7 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
 
     k = "khuyen_nghi"
     ck = f"phuong_an.{slug(choice['ma'])}" if choice["loai"] == "vay" else \
-        {"vay_ghep": "phuong_an.ghep", "gian_va_vay": "phuong_an.gian_va_vay", "khong_vay": "phuong_an.gian_no"}[choice["loai"]]
+        {"vay_ghep": "phuong_an.han_muc_truoc" if choice.get("chi_de_chon") else "phuong_an.ghep", "gian_va_vay": "phuong_an.gian_va_vay", "khong_vay": "phuong_an.gian_no"}[choice["loai"]]
     ids = {"so_tien": f"{ck}.so_tien", "tong_chi_phi": f"{ck}.tong_chi_phi", "loi_rong": f"{ck}.loi_rong"}
     when = choice.get("ngay_bat_dau_tinh_lai") or ctx.need_day or D0
     ids["ngay"] = L.put(f"{k}.ngay", when.isoformat(), "", "ngày bắt đầu cần tiền: đầu tuần đầu tiên số dư dưới mức an toàn",
@@ -294,7 +294,9 @@ def recommend(ctx: Ctx, rows: list[dict], g: GateResult | None, *, has_ceiling: 
             benefit.append(say("Rút vốn đúng ngày cần tiền, tiết kiệm {rut_dung_ngay.tiet_kiem:trieu} lãi so với rút ngay khi "
                                "giải ngân"))
     elif choice["loai"] == "vay_ghep":
-        reasons.append(say(f"Không kênh nào phủ đủ một mình; ghép {choice['ma']} phủ {{{ck}.ty_le_phu_pct:pct}} nhu cầu, "
+        reasons.append(say(f"Rút hạn mức sẵn có trước, phần còn lại mới vay thêm; đỡ {{{ck}.tiet_kiem:trieu}} so với vay cả ở "
+                           "một kênh") if choice.get("chi_de_chon") else
+                       say(f"Không kênh nào phủ đủ một mình; ghép {choice['ma']} phủ {{{ck}.ty_le_phu_pct:pct}} nhu cầu, "
                            f"tổng chi phí {{{ck}.tong_chi_phi:trieu}}"))
     elif choice["loai"] == "gian_va_vay":
         optional = choice["chi_de_chon"]

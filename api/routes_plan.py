@@ -12,6 +12,8 @@ API không tự tính số nào: mọi số do ``xoaykip_core.plan.build`` tính
 """
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import math
 import sqlite3
@@ -35,7 +37,7 @@ from .store import get_store
 router = APIRouter()
 
 PORTFOLIO = Path(__file__).with_name("portfolio.json")
-TINH_HUONG = ("tre_1_tuan", "chi_tra_mot_nua")
+TINH_HUONG = ("tre_1_tuan", "chi_tra_mot_nua", "thuong_tet")
 CACHE_SIZE = 128
 
 _plans: dict[tuple, Plan] = {}  # đầu vào → kế hoạch
@@ -182,7 +184,7 @@ def _dong_viec(plan: Plan) -> dict:
         todo, why = "Không cần làm gì", "Số dư không xuống dưới mức an toàn trong kỳ dự báo"
     if say.errors:
         raise RuntimeError(f"{plan.sme_id}: {say.errors}")
-    return {"sme_id": plan.sme_id, "han": nn["han"] if nn else pt.get("thieu_tu"), "so_tien_thieu": pt["thieu_thuc_te"],
+    return {"sme_id": plan.sme_id, "nganh": d["ho_so"]["nganh"], "han": nn["han"] if nn else pt.get("thieu_tu"), "thieu_tu": pt.get("thieu_tu"), "so_tien_thieu": pt["thieu_thuc_te"],
             "viec_can_lam": doi_ma(todo, d["phuong_an"]), "ly_do_uu_tien": why, "hanh_dong": action, "plan_hash": plan.plan_hash}
 
 
@@ -219,6 +221,20 @@ def viec_hom_nay_json() -> dict:
     rows = [{**guard.to_codes(_dong_viec(p), ds, p.sme_id), **_tinh_trang(p)} for p in plans]
     rows.sort(key=lambda r: (r["han"] is None, r["han"] or "", -r["so_tien_thieu"], r["sme_id"]))
     return {"ngay": D0.isoformat(), "khach": rows}
+
+
+async def nap_san() -> None:
+    """Dựng sẵn kế hoạch của danh mục khi có người vừa mở web, để vào bảng việc là có ngay.
+
+    Lần tính đầu mất khoảng hai giây cho cả danh mục. Làm từng khách một và nhường vòng lặp sau mỗi khách,
+    nên yêu cầu khác không phải đợi hết. Kế hoạch đã có thì ``dung_ke_hoach`` trả ngay.
+    """
+    with contextlib.suppress(ApiError, OSError, ValueError):  # thiếu dataset: endpoint tự báo 503 khi được hỏi
+        ds = await deps.get_dataset()
+        for s in json.loads(PORTFOLIO.read_text(encoding="utf-8"))["khach"]:
+            if s in ds.cases:
+                dung_ke_hoach(s, {}, None)
+                await asyncio.sleep(0.01)
 
 
 # ---------------------------------------------------------------- endpoint
