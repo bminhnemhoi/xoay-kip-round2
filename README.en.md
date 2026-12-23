@@ -126,3 +126,11 @@ python -X utf8 -m unittest discover -s tests -v
 - Core banking, the CIC credit bureau, e-invoices and bank sign-on are mocked.
 - The forecast does not include principal repayments on existing loans.
 - Financial figures rest on assumptions that a three-month pilot has to check.
+
+## Credits for the demo video
+
+- Voice-over: AI voice by [ElevenLabs](https://elevenlabs.io)
+- Background music "Deep Urban" and sound effects: [Mixkit](https://mixkit.co)
+- Editing: [Remotion](https://www.remotion.dev). 3D art: [Blender](https://www.blender.org) and Sculta
+
+The video shows the real product at commit `6e3662b`. The commit after it only adds these credits to the README; the source code is unchanged.

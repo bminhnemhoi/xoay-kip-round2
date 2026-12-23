@@ -760,6 +760,17 @@ Các gói trực tiếp được khai báo trong `requirements.txt` và `web/pac
 | Phông Be Vietnam Pro, Bricolage Grotesque và Archivo qua Fontsource | SIL OFL-1.1 |
 | Capacitor (`@capacitor/core`, `@capacitor/android`, `@capacitor/local-notifications`, `@capacitor/cli`, app Android), `@types/three` | MIT |
 
+**Tài nguyên dùng trong video demo**
+
+| Phần | Nguồn |
+|---|---|
+| Giọng đọc tiếng Việt | Giọng AI của [ElevenLabs](https://elevenlabs.io) |
+| Nhạc nền "Deep Urban" và tiếng động | [Mixkit](https://mixkit.co) |
+| Dựng phim | [Remotion](https://www.remotion.dev) |
+| Hình 3D | [Blender](https://www.blender.org) và Sculta |
+
+Video quay sản phẩm thật ở commit `6e3662b`. Commit sau đó chỉ thêm phần ghi công này vào README, không đổi mã nguồn.
+
 <a id="nguon"></a>
 ## Nguồn tham khảo
 
