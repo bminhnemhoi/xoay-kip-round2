@@ -10,7 +10,8 @@
 **Trợ lý tư vấn vốn lưu động cho nhân viên quan hệ khách hàng (RM)**<br>
 Báo sớm khách nào sắp thiếu tiền, so việc xin giãn hạn với các gói vay, và soạn bản tư vấn để RM duyệt trước khi gửi khách.
 
-Đội Fprinciples · Hack4Biz 2026, Topic 1: AI Working Capital Financing Agent
+Đội Fprinciples · Hack4Biz 2026, Topic 1: AI Working Capital Financing Agent<br>
+**Tiếng Việt** · [English summary](README.en.md)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
@@ -19,7 +20,7 @@ Báo sớm khách nào sắp thiếu tiền, so việc xin giãn hạn với cá
 ![Kiểm thử](https://img.shields.io/badge/Ki%E1%BB%83m%20th%E1%BB%AD-222%2F222%20%C4%91%E1%BA%A1t-2EA44F)
 ![Bộ đọc AI](https://img.shields.io/badge/B%E1%BB%99%20%C4%91%E1%BB%8Dc%20AI-qwen2.5%3A7b%20t%E1%BA%A1i%20m%C3%A1y-7B61FF)
 
-[Giao diện](#giao-dien) · [Chạy sản phẩm](#chay) · [Kiến trúc](#kien-truc) · [API](#api) · [Testing](#testing) · [Giả định](#gia-dinh) · [Tài liệu bộ đọc](docs/prompt_engineering.md) · [Kết quả đo bộ đọc](eval/RESULTS.md)
+[Bài toán](#bai-toan) · [Giải pháp](#giai-phap) · [Kiến trúc](#kien-truc) · [Nghiên cứu áp dụng](#nghien-cuu) · [Mô hình kinh doanh](#kinh-doanh) · [Vốn và hoàn vốn](#tai-chinh) · [Chạy sản phẩm](#chay) · [Testing](#testing)
 
 </div>
 
@@ -31,22 +32,16 @@ Báo sớm khách nào sắp thiếu tiền, so việc xin giãn hạn với cá
 
 ## Mục lục
 
-1. [Tổng quan](#tong-quan)
-2. [Giao diện](#giao-dien)
-3. [Luồng làm việc của RM](#luong)
-4. [Kiến trúc](#kien-truc)
-5. [Chạy sản phẩm](#chay)
-6. [Cấu hình](#cau-hinh)
-7. [Bật AI tại máy](#bat-ai)
-8. [API](#api)
-9. [Lõi tính](#loi-tinh)
-10. [Bộ đọc tin nhắn (F7)](#bo-doc)
-11. [Dữ liệu và lưu trữ](#du-lieu)
-12. [Bảo mật và quyền riêng tư](#bao-mat)
-13. [Testing](#testing)
-14. [Giả định và quy ước tính](#gia-dinh)
-15. [Phạm vi mô phỏng và giới hạn](#gioi-han)
-16. [Thư viện và giấy phép](#giay-phep)
+| Dự án | Kỹ thuật | Kiểm thử và giới hạn |
+|---|---|---|
+| [Tổng quan](#tong-quan) | [Kiến trúc](#kien-truc) | [Testing: bốn tình huống, ca biên](#testing) |
+| [Bài toán và thực trạng](#bai-toan) | [Chạy sản phẩm](#chay) | [Giả định và quy ước tính](#gia-dinh) |
+| [Giải pháp](#giai-phap) và [giao diện](#giao-dien) | [Cấu hình](#cau-hinh), [bật AI tại máy](#bat-ai) | [Phạm vi mô phỏng và giới hạn](#gioi-han) |
+| [Nghiên cứu áp dụng](#nghien-cuu) | [API](#api) | [Thư viện và giấy phép](#giay-phep) |
+| [Khác biệt](#khac-biet) | [Lõi tính](#loi-tinh) | [Nguồn tham khảo](#nguon) |
+| [Mô hình kinh doanh](#kinh-doanh) | [Bộ đọc tin nhắn](#bo-doc) | |
+| [Vốn, doanh thu, hoàn vốn](#tai-chinh) | [Dữ liệu và lưu trữ](#du-lieu) | |
+| [Lộ trình](#lo-trinh) và [đội ngũ](#doi-ngu) | [Bảo mật](#bao-mat) | |
 
 <a id="tong-quan"></a>
 ## Tổng quan
@@ -68,6 +63,50 @@ Ba nguyên tắc:
 | **Code tính** | Mọi con số do `xoaykip_core` tính bằng Python thuần, không gọi AI. Mỗi số có mã trong sổ phép tính (`ledger.py`), đúng yêu cầu truy vết ở đề mục 6.4. |
 | **AI chỉ đọc** | AI chỉ đọc tin trả lời của nhà cung cấp và trả JSON 7 trường. Lõi kiểm từng đoạn trích và từng số; tin chưa rõ thì hỏi lại, không chắc thì chuyển RM. |
 | **RM quyết định** | Lời hứa chỉ vào kế hoạch khi RM xác nhận. Bản cho khách chỉ mở sau khi RM duyệt; kế hoạch đổi sau khi duyệt thì phải duyệt lại. |
+
+<a id="bai-toan"></a>
+## Bài toán và thực trạng
+
+Doanh nghiệp nhỏ mua hàng trả sau cho nhà cung cấp, rồi bán chịu cho khách. Đơn hàng có lời, nhưng tiền phải đi ra trước khi tiền về. Nếu khoảng trống đó rơi đúng ngày trả nhà cung cấp, doanh nghiệp hết tiền dù vẫn kinh doanh tốt.
+
+<img src="docs/anh/vong-tien.png" alt="Dòng thời gian một đơn hàng: trả nhà cung cấp ngày 30, khách trả thật ngày 75, thiếu tiền 45 ngày">
+
+Số liệu công khai cho thấy chuyện này phổ biến ở Việt Nam:
+
+<img src="docs/anh/thuc-trang.png" alt="Sáu số liệu về bán chịu, trả muộn và khó vay vốn ở Việt Nam">
+
+| Điều quan sát được | Hệ quả cho RM | Nguồn |
+|---|---|---|
+| 65% doanh số B2B là bán chịu, 39% giá trị hóa đơn bị trả quá hạn, lý do hàng đầu là khách cạn thanh khoản (47%) | Khách hàng của ngân hàng có thể thiếu tiền bất cứ lúc nào, kể cả khi đang có lời | [Atradius 2025](https://atradius.be/dam/jcr:c118f442-fed0-4104-a74a-bce847d3c2e4/payment-practices-barometer-asia-2025-vietnam-en.pdf), tr. 3–4 |
+| 32,8% doanh nghiệp dùng tín dụng nhà cung cấp hoặc khách hàng cho vốn lưu động, khu vực là 18,2% | Xin nhà cung cấp giãn hạn là cách làm quen thuộc, cần được so cùng với vay | [World Bank 2023](https://www.enterprisesurveys.org/content/dam/enterprisesurveys/documents/country/Viet-Nam-2023.pdf), tr. 12 |
+| 30,7% doanh nghiệp 20–99 lao động coi vốn là trở ngại lớn nhất, cao nhất trong ba nhóm quy mô | Đây là phân khúc nên phục vụ trước | [World Bank 2023](https://www.enterprisesurveys.org/content/dam/enterprisesurveys/documents/country/Viet-Nam-2023.pdf), tr. 13 |
+| 75,5% không vay được nếu thiếu tài sản bảo đảm, 45% thấy thủ tục rườm rà | Cần chỉ ra sớm gói nào hợp và còn thiếu giấy gì | [VCCI 2025, qua VTV](https://english.vtv.vn/news/banks-shift-to-cash-flow-lending-to-unlock-capital-for-smes-20260522075956271.htm) |
+
+RM là người có dữ liệu và chịu trách nhiệm tư vấn, nhưng thường chỉ biết khi khách gọi, lúc đó hồ sơ vay khó về kịp. Đề bài đặt câu hỏi: làm sao dùng AI để doanh nghiệp biết trước nhu cầu vốn, so được các lựa chọn và quyết định có cơ sở, đồng thời có lợi cho cả ngân hàng?
+
+<a id="giai-phap"></a>
+## Giải pháp
+
+Cypabos đi từ dữ liệu tới tờ tư vấn cho khách qua bảy bước. Mỗi bước ghi rõ ai làm: code, AI hay RM.
+
+<img src="docs/anh/pipeline.png" alt="Pipeline bảy bước: dữ liệu, dự báo, có nên vay, so các cách, xin giãn, RM quyết định, tới khách, kèm ví dụ SME0144">
+
+Ba cổng người duyệt không bỏ qua được:
+
+| Cổng | RM làm gì | Nếu chưa qua |
+|---|---|---|
+| 1. Đồng ý | Ghi nhận khách cho dùng dữ liệu và cho tra CIC | API trả 403, không xem được kế hoạch |
+| 2. Lời hứa | Đối chiếu đoạn trích với tin gốc rồi xác nhận | Lời hứa của nhà cung cấp không vào dòng tiền |
+| 3. Duyệt | Duyệt đúng phiên bản kế hoạch đang xem | Tờ cho khách không mở; kế hoạch đổi thì phải duyệt lại |
+
+Bốn hồ sơ mẫu của đề cho ra bốn lời khuyên khác nhau:
+
+| Hồ sơ | Tình huống | Cypabos khuyên |
+|---|---|---|
+| [SME0009](#sme0009) | Nhiều gói vay cùng hợp | Vay gói có lời ròng tốt nhất, kèm phương án VPBank gần nhất |
+| [SME1091](#sme1091) | Có hóa đơn siêu thị đã xác nhận | Bao thanh toán |
+| [SME0007](#sme0007) | Đang lỗ từ hoạt động chính | **Chưa nên vay**, sửa giá cước và chi phí trước |
+| [SME0144](#sme0144) | Khoản vay về trễ hạn đúng một ngày | Xin giãn một ngày rồi vay |
 
 <a id="giao-dien"></a>
 ## Giao diện
@@ -98,6 +137,18 @@ Mọi thao tác của RM được ghi vào nhật ký chỉ thêm được. Trê
 <a id="kien-truc"></a>
 ## Kiến trúc
 
+<img src="docs/anh/kien-truc.png" alt="Kiến trúc Cypabos: người dùng, giao diện, máy chủ gồm API, lõi tính và bộ đọc tin, dữ liệu, hệ thống ngoài">
+
+Bốn quyết định thiết kế:
+
+- **Lõi tính tách khỏi AI.** Lõi chỉ dùng thư viện chuẩn Python, không gọi mạng. Cùng dữ liệu thì luôn ra cùng kết quả, nên kiểm thử được từng con số.
+- **AI là phần thay được.** Đổi giữa bộ luật, mô hình tại máy và Claude bằng một biến môi trường. AI hỏng thì RM nhập tay, phần còn lại vẫn chạy.
+- **Dữ liệu gốc chỉ đọc.** Mọi thao tác của RM nằm ở `app.db`, kèm nhật ký chỉ thêm được.
+- **Một cổng vào.** Web và app Android dùng chung API; ba cổng RM được kiểm ở máy chủ, không chỉ ở giao diện.
+
+<details>
+<summary>Sơ đồ phụ thuộc giữa các thư mục</summary>
+
 ```mermaid
 flowchart LR
     RM(["RM<br/>trình duyệt"]) --> WEB["web/<br/>React 19 + Vite"]
@@ -110,6 +161,15 @@ flowchart LR
     API --> APP[("var/app.db<br/>SQLite, đọc và ghi")]
 ```
 
+</details>
+
+<details>
+<summary>Cơ sở dữ liệu của ứng dụng</summary>
+
+<img src="docs/anh/erd.png" alt="Bảy bảng của app.db và quan hệ với hồ sơ SME">
+
+</details>
+
 | Thư mục | Vai trò |
 |---|---|
 | `api/` | Máy chủ FastAPI: đường dẫn `/api`, tài khoản và phiên, lưu trạng thái vào `app.db`, phục vụ bản build web |
@@ -118,9 +178,104 @@ flowchart LR
 | `web/` | Giao diện React + Vite. `web/android/` là vỏ app Android dùng Capacitor; `web/mau-gia/` là số mẫu cho chế độ `pnpm mau` khi phát triển giao diện |
 | `tests/` | 222 bài kiểm `unittest` trong 17 file `test_*.py` |
 | `eval/` | Bộ tin thử cho bộ đọc (tự dựng, tập thử đã khóa bằng SHA-256) và kết quả đo |
-| `docs/` | `prompt_engineering.md`: câu lệnh, mô hình và cách kiểm bộ đọc; `anh/`: ảnh màn hình trong README |
+| `docs/` | `prompt_engineering.md`: câu lệnh, mô hình và cách kiểm bộ đọc; `anh/`: ảnh màn hình và sơ đồ trong README |
 | `logo/` | Logo cho nền sáng, nền tối và bản 3D |
 | `scripts/` | `dat_lai_mat_khau.py` cho người quản trị đặt lại mật khẩu RM; `make_fixtures.py` sinh dữ liệu mẫu cho web vào `web/.fixtures/`, thư mục git bỏ qua |
+
+<a id="nghien-cuu"></a>
+## Nghiên cứu áp dụng
+
+Các lựa chọn thiết kế chính được đối chiếu với nghiên cứu đã công bố. Bảng dưới ghi kết quả của từng bài và chỗ áp dụng trong code.
+
+<img src="docs/anh/nghien-cuu.png" alt="Tám nghiên cứu và cách Cypabos áp dụng">
+
+| Nghiên cứu | Kết quả chính | Áp dụng trong Cypabos | Nằm ở |
+|---|---|---|---|
+| [Program of Thoughts](https://arxiv.org/abs/2211.12588), Chen và cộng sự, TMLR 2023 | Để chương trình làm phép tính thay vì mô hình: độ đúng tăng trung bình khoảng 12% so với chain-of-thought | Mọi con số do Python tính | `xoaykip_core/` |
+| [PAL](https://arxiv.org/abs/2211.10435), Gao và cộng sự, 2022 | Mô hình đọc đề, chương trình tính: hơn PaLM-540B dùng chain-of-thought 15 điểm phần trăm trên GSM8K | Tách hẳn phần đọc chữ và phần tính | `xoaykip_ai/`, `xoaykip_core/` |
+| [GSM-Symbolic](https://arxiv.org/abs/2410.05229), Mirzadeh và cộng sự, 2024 | Thêm một mệnh đề có vẻ liên quan nhưng không cần thiết, độ đúng giảm tới 65% | AI chỉ nhận từng tin nhắn, không nhận bài toán dòng tiền | `reader.py` |
+| [Verifiability in Generative Search](https://arxiv.org/abs/2304.09848), Liu, Zhang, Liang, Findings of EMNLP 2023 | Chỉ 51,5% câu được trích dẫn đỡ đầy đủ; 74,5% trích dẫn thật sự đỡ câu của nó | AI phải kèm đoạn trích, code tìm lại đoạn đó trong tin | `intake.py` |
+| [LLMs Cannot Self-Correct Reasoning Yet](https://arxiv.org/abs/2310.01798), Huang và cộng sự, ICLR 2024 | Mô hình khó tự sửa lỗi khi không có phản hồi từ bên ngoài | Bộ luật và code đối chiếu, không nhờ AI tự chấm | `reader.py`, `intake.py` |
+| [Can LLMs Express Their Uncertainty?](https://arxiv.org/abs/2306.13063), Xiong và cộng sự, ICLR 2024 | Mô hình thường quá tự tin khi tự nói mức chắc chắn | Mức chắc của AI không đủ để nhận lời hứa; tin chưa rõ thì hỏi lại | `intake.py`, `followup.py` |
+| [Indirect Prompt Injection](https://arxiv.org/abs/2302.12173), Greshake và cộng sự, 2023 | Lệnh giấu trong dữ liệu đọc vào có thể điều khiển ứng dụng dùng AI | AI không gửi tin, không gọi công cụ; tin ra lệnh cho máy bị chặn hoặc chờ RM | `intake.py`, `guard.py` |
+| [To Trust or to Think](https://arxiv.org/abs/2102.09692), Buçinca, Malaya, Gajos, 2021 | Buộc người dùng dừng lại suy nghĩ giúp giảm việc tin AI quá mức (N = 199) | Ba cổng RM, đoạn trích nằm cạnh con số trước nút xác nhận | Màn Xin giãn, Duyệt |
+| [Does the Whole Exceed its Parts?](https://arxiv.org/abs/2006.14779), Bansal và cộng sự, CHI 2021 | Lời giải thích của AI làm người ta dễ nhận đề xuất hơn, dù đúng hay sai | Hiện công thức và nguồn của số, không hiện lời AI tự biện hộ | `ledger.py` |
+| [Trade Credit: Theories and Evidence](https://ideas.repec.org/a/oup/rfinst/v10y1997i3p661-91.html), Petersen & Rajan, RFS 1997 | Doanh nghiệp dùng tín dụng thương mại nhiều hơn khi không có tín dụng từ tổ chức tài chính | Xin giãn hạn được so ngang hàng với vay | `negotiation.py`, `options.py` |
+| [Informal Credit in Vietnam](https://ideas.repec.org/a/oup/qjecon/v114y1999i4p1285-1320..html), McMillan & Woodruff, QJE 1999 | Ở Việt Nam, mức cho chịu lớn hơn đi cùng quan hệ mua bán lâu hơn và việc tìm hiểu nhau từ trước | RM tự gửi tin tới nhà cung cấp quen, không gửi hàng loạt | Màn Xin giãn |
+| [Generative AI at Work](https://arxiv.org/abs/2304.11771), Brynjolfsson, Li, Raymond, QJE 2025 | Trợ lý AI giúp 5.172 nhân viên hỗ trợ khách hàng xử lý thêm 15% việc mỗi giờ | Kịch bản thấp của ROI chỉ giả định giảm 15% giờ công | [Vốn và hoàn vốn](#tai-chinh) |
+
+<sub>Đã kiểm lại trang gốc của từng bài ngày 23/12/2026. Số liệu lấy từ phần tóm tắt của bài.</sub>
+
+<a id="khac-biet"></a>
+## Khác biệt so với giải pháp đã có
+
+<img src="docs/anh/so-sanh.png" alt="So sánh Cypabos với phần mềm dòng tiền, sàn kết nối vay và trợ lý AI của ngân hàng">
+
+Ba điểm đội chưa thấy ở sản phẩm nào đã tìm hiểu: nói rõ khi nào **chưa nên vay**, tính **chậm nhất ngày nào** phải nộp hồ sơ để tiền kịp về, và **đọc tin trả lời của nhà cung cấp** rồi so với mức phụ thu tối đa nên nhận.
+
+<sub>Nguồn: [QuickBooks Cash Flow Planner](https://quickbooks.intuit.com/au/blog/product-update/cash-flow-planner), [Tide Cashflow Insights](https://www.tide.co/features/cashflow-insights/), [Xero](https://www.xero.com/nz/media-releases/xero-announces-new-ai-innovations-xerocon-london/), [The Leader về MISA Lending](https://theleader.vn/ho-kinh-doanh-duoc-cac-fintech-san-don-d47979.html), [The Asian Banker về DBS](https://www.theasianbanker.com/press-releases/dbs-rolls-out-agentic-ai-tool-to-support-corporate-credit-assessment-process), [BBVA](https://www.bbva.com/en/enterprises/bbva-expands-artificial-intelligence-to-key-commercial-banking-processes/). Phần lớn là tài liệu của chính hãng hoặc báo chí.</sub>
+
+<a id="kinh-doanh"></a>
+## Mô hình kinh doanh
+
+<img src="docs/anh/canvas.png" alt="Business Model Canvas của Cypabos, đủ chín ô">
+
+- **Người trả tiền là ngân hàng**, theo số RM dùng. RM là người dùng, doanh nghiệp nhỏ là người hưởng lợi.
+- **Không thu phí theo khoản vay ký được.** Nếu thu theo khoản vay, công cụ sẽ có lý do để khuyên khách vay.
+
+<a id="tai-chinh"></a>
+## Vốn, doanh thu và hoàn vốn
+
+<img src="docs/anh/tai-chinh.png" alt="Vốn ban đầu, doanh thu và chi phí theo năm, dòng tiền lũy kế ba kịch bản">
+
+| Triệu đồng, 200 RM, 3 năm | Thấp | Cơ sở | Cao |
+|---|---:|---:|---:|
+| Vốn ban đầu (CapEx) | 3.809 | 2.669 | 2.099 |
+| Chi phí vận hành năm 3 (OpEx) | 1.805 | 1.140 | 787 |
+| Lợi ích năm 3 | 341 | 4.674 | 8.587 |
+| Giờ RM tiết kiệm năm 3 | 2.304 (1,3 FTE) | 14.400 (8,2 FTE) | 24.768 (14,1 FTE) |
+| NPV, chiết khấu 12% | −7.376 | 1.347 | 8.345 |
+| ROI (NPV / tổng chi phí quy về hiện tại) | −94% | 25% | 211% |
+| Hoàn vốn | không trong 3 năm | 2,2 năm | 1,2 năm |
+
+**Doanh thu.** Ở kịch bản cơ sở, một RM dùng thường xuyên đem lại khoảng 2,4 triệu đồng lợi ích mỗi tháng, còn chi phí là khoảng 1,9 triệu. Phí thuê bao hợp lý nằm giữa hai mức đó. Lấy 2,2 triệu mỗi RM mỗi tháng làm ví dụ thì doanh thu ba năm là 1.056, 2.640 và 4.224 triệu; bên cung cấp hoàn vốn sau 2,4 năm, ngân hàng vẫn còn lợi khoảng 845 triệu sau khi trả phí. Đội chưa khảo sát giá, nên đây là ví dụ tính, chưa phải mức phí đề xuất.
+
+**Đọc kết quả.** Lợi ích lớn nhất là giờ RM. Công cụ phải giảm ít nhất 23,3% giờ công mỗi ca thì 200 RM mới hòa vốn; nếu giảm 30% thì cần khoảng 157 RM. Kịch bản thấp lỗ và đội giữ nguyên con số đó, vì vậy nên thí điểm nhỏ trước khi kết nối hệ thống lõi.
+
+<details>
+<summary>Giả định chính của mô hình</summary>
+
+| Giả định | Thấp | Cơ sở | Cao | Nguồn hoặc lý do |
+|---|---:|---:|---:|---|
+| Giờ RM cho một ca hiện nay | 3 | 5 | 6 | [Bain, 17/11/2021](https://www.bain.com/insights/digital-lending-can-resolve-the-service-dilemma-for-smes/): 2–8 giờ mỗi hồ sơ SME, toàn cầu |
+| Giờ công giảm nhờ công cụ | 15% | 30% | 40% | [Brynjolfsson và cộng sự](https://arxiv.org/abs/2304.11771); [Evalueserve](https://www.evalueserve.com/blog/global-bank-uses-ai-agents-to-automate-credit-memo-creation/), số do nhà cung cấp công bố |
+| Nhà cung cấp đồng ý giãn | 20% | 50% | 80% | Giả định, phải đo khi thí điểm |
+| Ca vốn lưu động mỗi RM mỗi năm | 72 | 72 | 72 | Giả định, 6 ca mỗi tháng |
+| Phát triển, tháng công | 36 | 24 | 18 | Giả định, 45 triệu mỗi tháng công |
+| Kết nối hệ thống, triệu đồng | 1.200 | 800 | 600 | Giả định, cần báo giá của ngân hàng |
+| Mức dùng năm 1, 2, 3 | 20%, 50%, 80% | 20%, 50%, 80% | 20%, 50%, 80% | Mặc định trong Phụ lục B của đề |
+
+</details>
+
+<a id="lo-trinh"></a>
+## Lộ trình triển khai
+
+<img src="docs/anh/lo-trinh.png" alt="Bốn giai đoạn: MVP, thí điểm ba tháng, kết nối, mở rộng, kèm điều kiện chuyển giai đoạn">
+
+| Rủi ro | Cách chặn |
+|---|---|
+| AI đọc sai số ngày hoặc phụ thu | Code đối chiếu đoạn trích, RM xác nhận, chưa chắc thì hỏi lại |
+| Khách tưởng đã được duyệt vay | Chốt chặn câu chữ, tờ cho khách chỉ mở sau khi RM duyệt |
+| Lộ dữ liệu khách | Ghi nhận đồng ý trước, che tên và số định danh, nhật ký không chứa tên |
+| Số thật lệch dữ liệu giả lập | Chạy song song với cách làm cũ ba tháng, rồi chỉnh tham số |
+| Ép nhà cung cấp nhỏ chịu thiệt | RM quyết định có gửi tin hay không; theo dõi phàn nàn của nhà cung cấp |
+
+<a id="doi-ngu"></a>
+## Đội ngũ
+
+<img src="docs/anh/doi-ngu.png" alt="Năm thành viên Fprinciples và vai trò">
+
+Đội làm việc theo Spec Kit: hiến chương sản phẩm, đặc tả, hợp đồng API, danh sách việc, rồi mới viết code. Thay đổi đi qua nhánh riêng và Pull Request, bài kiểm phải đạt trước khi ghép.
 
 <a id="chay"></a>
 ## Chạy sản phẩm
@@ -340,6 +495,8 @@ Khi tin chưa rõ, `followup.question(ds, sme_id, tin, ket_qua, ledger)` soạn 
 `reader.read(ds, sme_id, tin, ma_hoa_don)` trả 7 trường để đưa thẳng vào `intake.read_reply`. Bản AI che tên, mã số thuế, số tài khoản trước khi gửi (`guard.mask`), mở nhãn lại trong đoạn trích, giới hạn `XOAYKIP_AI_TIMEOUT` giây (mặc định 45). Mạng lỗi, hết giờ hoặc trả lời không phải JSON thì ném `ReaderUnavailable`, không âm thầm đổi sang bộ luật: API trả 503 để RM nhập tay.
 
 **Kết quả đo trên tập thử** (120 tin tự dựng, khóa và đo một lần ngày 22/12/2026; chi tiết và khoảng tin cậy Wilson 95% ở [eval/RESULTS.md](eval/RESULTS.md))
+
+<img src="docs/anh/do-ai.png" alt="Độ đúng và lỗi nghiêm trọng của bộ đọc AI so với dò từ khóa, kèm khoảng tin cậy 95%">
 
 | Chỉ số | `luat`: bộ luật từ khóa | `local`: `qwen2.5:7b` |
 |---|---|---|
@@ -582,3 +739,17 @@ Các gói trực tiếp được khai báo trong `requirements.txt` và `web/pac
 | GSAP (trang giới thiệu) | GSAP Standard License, dùng miễn phí: https://gsap.com/standard-license |
 | Phông Be Vietnam Pro, Bricolage Grotesque và Archivo qua Fontsource | SIL OFL-1.1 |
 | Capacitor (`@capacitor/core`, `@capacitor/android`, `@capacitor/local-notifications`, `@capacitor/cli`, app Android), `@types/three` | MIT |
+
+<a id="nguon"></a>
+## Nguồn tham khảo
+
+**Thị trường** (truy cập 19 và 23/12/2026)
+
+1. Atradius. *Payment Practices Barometer, Vietnam 2025*. Khảo sát quý 2/2025, n = 300. [PDF](https://atradius.be/dam/jcr:c118f442-fed0-4104-a74a-bce847d3c2e4/payment-practices-barometer-asia-2025-vietnam-en.pdf)
+2. World Bank Group. *Enterprise Surveys: Viet Nam 2023 Country Profile*. n = 1.028. [PDF](https://www.enterprisesurveys.org/content/dam/enterprisesurveys/documents/country/Viet-Nam-2023.pdf)
+3. VTV, 22/05/2026, dẫn báo cáo của VCCI năm 2025. [Bài báo](https://english.vtv.vn/news/banks-shift-to-cash-flow-lending-to-unlock-capital-for-smes-20260522075956271.htm)
+4. Ngân hàng Nhà nước Việt Nam, 06/07/2026: tín dụng cho doanh nghiệp nhỏ và vừa chiếm 19,84% tổng dư nợ cuối tháng 5/2026. [Trang tin](https://sbv.gov.vn/en/w/review-conference-on-banking-sector-performance-in-the-first-half-of-2026-and-tasks-for-the-second-half-of-the-year-1)
+
+**Nghiên cứu**: danh sách và đường dẫn ở mục [Nghiên cứu áp dụng](#nghien-cuu).
+
+**Dữ liệu tình huống**: bộ dữ liệu giả lập do Ban tổ chức cung cấp, không nằm trong repo này.
