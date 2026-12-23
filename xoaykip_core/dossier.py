@@ -64,7 +64,7 @@ def prepare(ctx: Ctx, rec: dict, rows: list[dict]) -> dict | None:
         (bank if who == "ngan_hang" else cust).append(item)
         if r["ma_ho_so"] == "uy_quyen_cic" and r["trang_thai"] == "co_san":
             bank.append({"ma": "cic", "ten": "Báo cáo CIC", "trang_thai": "ngan_hang_tra_cuu",
-                         "ghi_chu": "tra cứu sau khi khách đồng ý (bước ghi nhận đồng ý của Xoay Kịp)"})
+                         "ghi_chu": "tra cứu sau khi khách đồng ý (bước ghi nhận đồng ý của Cypabos)"})
         if r["trang_thai"] == "thieu":
             days = delay.get(r["ma_ho_so"], ctx.clock.doc_days)
             L.put(f"{k}.con_thieu.{r['ma_ho_so']}.so_ngay", days, "ngày",

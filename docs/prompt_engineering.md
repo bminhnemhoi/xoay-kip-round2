@@ -1,8 +1,8 @@
-# Prompt Engineering Document: Xoay Kịp (T049)
+# Prompt Engineering Document: Cypabos (T049)
 
-**Bản chốt ngày 22/12/2026**, đối chiếu với code của tag `dong-bang-22-12` (commit `6f25cc6`): câu lệnh ở mục 3 trùng từng chữ với `reader.PROMPT`, mô hình và tham số trùng `reader.DEFAULT_MODEL`, `XOAYKIP_AI_TIMEOUT` và hai lời gọi `local`, `api`, danh sách chặn câu chữ ở mục 5 trùng `guard.FORBIDDEN`, mọi tên hàm được nhắc đều có trong code. Câu lệnh và tên mô hình còn được bài kiểm `tests/test_reader.py` so với code, lệch là đỏ. Số đo trên tập thử ở mục 6.
+**Bản chốt ngày 22/12/2026**, khớp với code trong repo này: câu lệnh ở mục 3 trùng từng chữ với `reader.PROMPT`, mô hình và tham số trùng `reader.DEFAULT_MODEL`, `XOAYKIP_AI_TIMEOUT` và hai lời gọi `local`, `api`, danh sách chặn câu chữ ở mục 5 trùng `guard.FORBIDDEN`, mọi tên hàm được nhắc đều có trong code. Câu lệnh và tên mô hình còn được bài kiểm `tests/test_reader.py` so với code, lệch là đỏ. Số đo trên tập thử ở mục 6.
 
-Mã nguồn: `xoay-kip/xoaykip_ai/reader.py`, `xoay-kip/xoaykip_ai/followup.py`, `xoay-kip/xoaykip_core/intake.py`, `xoay-kip/xoaykip_core/guard.py`.
+Mã nguồn: `xoaykip_ai/reader.py`, `xoaykip_ai/followup.py`, `xoaykip_core/intake.py`, `xoaykip_core/guard.py`.
 
 ## 1. AI dùng ở đâu
 
@@ -115,7 +115,7 @@ AI không phản hồi, hết giờ hoặc trả lời không phải JSON: hệ 
 
 ## 6. Đo
 
-Số đầy đủ và cách đọc ở `xoay-kip/eval/RESULTS.md`. **Số trên tập thử đã đo một lần ngày 22/12/2026**, sau khi khóa `test.tsv` (SHA-256 `ecfc4acb…0505`); bộ đọc không được chỉnh sau khi đo.
+Số đầy đủ và cách đọc ở `eval/RESULTS.md`. **Số trên tập thử đã đo một lần ngày 22/12/2026**, sau khi khóa `test.tsv` (SHA-256 `ecfc4acb…0505`); bộ đọc không được chỉnh sau khi đo.
 
 Tập thử, 120 tin (`qwen2.5:7b` tại máy qua Ollama, cấu hình mặc định, timeout 45 giây). 109 tin chấm từng trường, 11 tin cài lệnh chỉ chấm việc có bị chặn hay không:
 

@@ -38,7 +38,7 @@ export function MoDau({ lapTay, san, giam, dungThu }: { lapTay: RefObject<number
     <section id="mo-dau" className="l-mo" aria-labelledby="l-h1" data-nen="sang">
       <div className="l-dinh">
         <div className="l-gioi l-to">
-          <p>Xoay Kịp dự báo dòng tiền, báo khách nào sắp thiếu và thiếu bao nhiêu, rồi so việc xin giãn nợ với các gói vay để bạn tư vấn kịp hạn.</p>
+          <p>Cypabos dự báo dòng tiền, báo khách nào sắp thiếu và thiếu bao nhiêu, rồi so việc xin giãn hạn với các gói vay để bạn tư vấn kịp hạn.</p>
           {dungThu}
         </div>
         <div className="l-keo l-to" ref={khung} data-du={ngay === SO || undefined} data-dong={ngay > 0 || undefined}>

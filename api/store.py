@@ -1,4 +1,4 @@
-"""Kho trạng thái của Xoay Kịp: ``xoay-kip/var/app.db`` (data-model.md).
+"""Kho trạng thái của Cypabos: ``xoay-kip/var/app.db`` (data-model.md).
 
 Năm bảng nghiệp vụ ``dong_y``, ``xac_nhan_han``, ``loi_hua``, ``ban_duyet``, ``nhat_ky`` và hai bảng đăng
 nhập ``tai_khoan``, ``phien``. Chỉ trạng thái do người dùng tạo

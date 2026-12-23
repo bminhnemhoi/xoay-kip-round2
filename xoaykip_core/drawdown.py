@@ -1,7 +1,7 @@
 """F6: rút vốn đúng ngày.
 
 Luật tham chiếu tính lãi từ ngày giải ngân. Nếu hạn mức hoặc khoản vay được giải ngân trước
-ngày cần tiền, doanh nghiệp trả lãi cho những ngày tiền nằm yên. Xoay Kịp đề xuất rút vào
+ngày cần tiền, doanh nghiệp trả lãi cho những ngày tiền nằm yên. Cypabos đề xuất rút vào
 đầu tuần đầu tiên số dư xuống dưới mức an toàn, rồi so chi phí với cách tham chiếu.
 
 Giới hạn (ghi trong BRD): với khoản vay món, ngân hàng có thể không cho chọn ngày rút; khi đó

@@ -14,7 +14,7 @@ public class InTrang extends Plugin {
 
     @PluginMethod
     public void in(PluginCall call) {
-        String ten = call.getString("ten", "Xoay Kip");
+        String ten = call.getString("ten", "Cypabos");
         getActivity().runOnUiThread(() -> {
             PrintManager may = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
             PrintAttributes khoA4 = new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build();

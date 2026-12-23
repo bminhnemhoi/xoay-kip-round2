@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { DongMuc, XuNho } from "../../components/chung";
+import { DongMuc, Logo } from "../../components/chung";
 import { Icon } from "../../components/Icon";
 import { itDong, MAU, no } from "../../lib/hat";
 import { chuCai, dangKy, dangNhap, dungThu, usePhien } from "../../lib/phien";
@@ -65,14 +65,14 @@ export function VaoCua() {
   const hienTen = (xong && tk?.ten) || (moi ? ten.trim() : ""), chu = xong && tk ? chuCai(tk.ten) : chuCai(ten) && moi ? chuCai(ten) : moi ? "" : email.trim().charAt(0).toUpperCase();
   return (
     <div className="c-cua g-rung"><DongMuc />
-      <title>{moi ? "Tạo tài khoản, Xoay Kịp" : "Đăng nhập, Xoay Kịp"}</title>
-      <header className="c-dinh"><Link to="/gioi-thieu" className="td ten-app" viewTransition><XuNho />Xoay Kịp</Link><Link to="/gioi-thieu" className="tron lui" viewTransition><Icon n="lui" /><span>Trang giới thiệu</span></Link></header>
+      <title>{moi ? "Tạo tài khoản, Cypabos" : "Đăng nhập, Cypabos"}</title>
+      <header className="c-dinh"><Link to="/gioi-thieu" className="td ten-app" viewTransition><Logo />Cypabos</Link><Link to="/gioi-thieu" className="tron lui" viewTransition><Icon n="lui" /><span>Trang giới thiệu</span></Link></header>
       <main className="c-san">
         <div className="c-the" ref={the} aria-hidden="true">
           <i className="c-day" />
           <div className={`c-mat${xong ? " xong" : ""}`}>
             <i className="c-lo" />
-            <p className="td"><XuNho />Xoay Kịp</p>
+            <p className="td"><Logo />Cypabos</p>
             <span className="c-anh td">{chu ? <b key={chu}>{chu}</b> : <Icon n="nguoi" />}</span>
             <strong className={`td${hienTen ? "" : " trong"}`}>{hienTen || (xong ? "Dùng thử" : moi ? "Tên của bạn" : "Chào bạn trở lại")}</strong>
             <small>Nhân viên quan hệ khách hàng</small>

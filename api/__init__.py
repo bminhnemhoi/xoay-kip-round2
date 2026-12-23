@@ -1,1 +1,1 @@
-"""API của Xoay Kịp."""
+"""API của Cypabos."""

@@ -77,7 +77,7 @@ export function Review({ kh, id, query, taiLai, dang }: BoHoSo) {
         </section>
         <section className={`giay1 vao${mo ? " mo1" : ""}`} style={tt(1)} aria-label="Bản cho khách">
           <Cuon nhan="Nội dung bản cho khách">{mo ? <><div ref={dau} className={`condau td${xong === "duyet" ? " dong" : ""}`}>Được gửi khách</div><ToKhach b={mo} kh={kh} /></> : <div className="to khoa1"><i /><i className="d" /><i className="d n" /><i className="h" /><i className="d" /><i className="d" /><i className="d n" /></div>}</Cuon>
-          {khoaLai && <div className="khoa2" role="status"><Icon n="khoa" /><b className="td">{loiBan ? "Chưa mở được bản cho khách" : "Bản cho khách đang khóa"}</b><p>{loiBan?.thong_bao ?? "Duyệt để mở bản in. Xoay Kịp không tự gửi cho khách."}</p></div>}
+          {khoaLai && <div className="khoa2" role="status"><Icon n="khoa" /><b className="td">{loiBan ? "Chưa mở được bản cho khách" : "Bản cho khách đang khóa"}</b><p>{loiBan?.thong_bao ?? "Duyệt để mở bản in. Cypabos không tự gửi cho khách."}</p></div>}
         </section>
         <section aria-label="In và nhật ký" className="ben">
           {mo && <Link className="nut chinh vao" to={`/ho-so/${id}/ban-cho-khach${search}`}><Icon n="in" />In hoặc lưu PDF</Link>}

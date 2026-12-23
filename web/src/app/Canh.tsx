@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import type { KeHoach } from "../api/types";
-import { DongMuc, XuNho } from "../components/chung";
+import { DongMuc, Logo } from "../components/chung";
 import { Icon } from "../components/Icon";
 import { trieu } from "../lib/dinh-dang";
 import { ghiDoDang } from "../lib/do-dang";
@@ -30,7 +30,7 @@ export function Canh({ children, phai, anSo, daDuyet, className = "" }: { childr
       <div className={`dinh${id ? " hs" : ""}`}>
         {id ? <div className="ve"><Link to="/" className="tron lui" viewTransition><Icon n="lui" /><span>Hôm nay</span></Link>
           <p><b className="td">{id}</b>{!anSo && kh && kh.phan_tich.thieu_thuc_te > 0 && <span>Thiếu {trieu(kh.phan_tich.thieu_thuc_te)}</span>}</p></div>
-          : <Link to="/gioi-thieu" className="td ten-app" viewTransition><XuNho />Xoay Kịp{__XOAY_KIP_MAU__ && <small>Số mẫu</small>}</Link>}
+          : <Link to="/gioi-thieu" className="td ten-app" viewTransition><Logo />Cypabos{__XOAY_KIP_MAU__ && <small>Số mẫu</small>}</Link>}
         {id && <CacBuoc id={id} kh={kh} daDuyet={daDuyet} />}
         <div>{phai}</div>
       </div>

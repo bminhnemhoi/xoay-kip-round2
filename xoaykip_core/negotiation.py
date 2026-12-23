@@ -192,7 +192,7 @@ def advise(ds: Dataset, sme_id: str, days: int, surcharge_pct: float, *, bill: B
            clock: Clock = DEFAULT_CLOCK, supplier_struggling: bool = False) -> OfferAdvice:
     """Lời khuyên cho một lời đề nghị cụ thể của nhà cung cấp.
 
-    ``supplier_struggling``: RM đánh dấu nhà cung cấp nhỏ hơn và đang khó khăn. Khi đó Xoay Kịp
+    ``supplier_struggling``: RM đánh dấu nhà cung cấp nhỏ hơn và đang khó khăn. Khi đó Cypabos
     không đề xuất giãn (giãn là thỏa thuận, không phải chây ì). Dữ liệu không có cột này.
     """
     bill = bill or key_bill(ds, sme_id)
@@ -313,8 +313,11 @@ def draft_ask(ds: Dataset, sme_id: str, ledger: Ledger, *, clock: Clock = DEFAUL
         ledger.record("xin_gian.khach_tra_so_tien", to_int(r["con_lai_vnd"]), "VND", "số còn phải thu",
                       sources=(arsrc,))
         ledger.record("xin_gian.khach_tra_ngay", r["ngay_thu_du_kien"], "", "ngày thu dự kiến", sources=(arsrc,))
+        # Khoản khách trả thường nhỏ hơn hóa đơn: chỉ nói "để thanh toán" khi nó đủ phần còn phải trả.
+        du = to_int(r["con_lai_vnd"]) >= bill.amount - (partial if tra_truoc else 0)
         ly_do = (" Khoản {xin_gian.khach_tra_so_tien:trieu} của {xin_gian.khach_tra} dự kiến về ngày "
-                 "{xin_gian.khach_tra_ngay:ngay}, bên em dùng khoản này để thanh toán.")
+                 "{xin_gian.khach_tra_ngay:ngay}, bên em dùng khoản này để "
+                 + ("thanh toán." if du else "trả một phần."))
     template = ASK_TEMPLATE.replace("{tra_truoc}", tra_truoc).replace("{ly_do}", ly_do)
     if not fallback:
         template = template[:template.index(" Nếu chưa tiện")]

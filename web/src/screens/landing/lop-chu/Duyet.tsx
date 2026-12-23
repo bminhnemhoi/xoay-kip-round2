@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { XuNho } from "../../../components/chung";
+import { Logo } from "../../../components/chung";
 import { VI_DU } from "../hop-dong";
 import { useCanh } from "./chuyen-dong";
 import { Khung, TieuDe } from "./Khung";
@@ -32,7 +32,7 @@ export function Duyet() {
         <div className="l-gui"><small>Tờ gửi khách</small><b>Trả nhà cung cấp</b><b className="l-sl">{ngayThu}/12</b><span>{phaiTra.toLocaleString("vi-VN")} triệu, phí {phi}</span></div>
         <div className="l-phieu">
           <i className="l-kep" aria-hidden="true" />
-          <p className="l-dau-to"><XuNho />Phiếu đề xuất</p>
+          <p className="l-dau-to"><Logo />Phiếu đề xuất</p>
           <p className="l-y"><span>Xin giãn {ngayThu - ngayTra} ngày,</span> <span>phí {phi}</span></p>
           <p className="l-muoi" aria-hidden="true"><span>{ngayTra}/12</span>{Array.from({ length: ngayThu - ngayTra }, (_, i) => <i key={i} />)}<span>{ngayThu}/12</span></p>
           <dl><div><dt>Hóa đơn phải trả</dt><dd>{phaiTra.toLocaleString("vi-VN")} triệu</dd></div><div><dt>Hạn cũ</dt><dd>{ngayTra}/12</dd></div><div><dt>Hạn mới</dt><dd>{ngay.replace(/\D*(?=\d+\/)/, "")}</dd></div></dl>

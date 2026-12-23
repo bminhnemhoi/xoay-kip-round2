@@ -26,7 +26,7 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 .l-dau{position:fixed;z-index:6;inset:0 0 auto;display:grid;grid-template-columns:1fr auto;align-items:center;padding:20px var(--le);color:var(--l-chu);transition:color .35s}
 .l-hieu{display:inline-flex;align-items:center;gap:10px;width:max-content;min-height:52px;padding:4px 20px 4px 4px;border-radius:99px;background:#fff;font:700 20px/1 var(--l-ti);font-stretch:112%;letter-spacing:-.02em;color:#13241b;text-decoration:none}
 .l-vong{position:relative;display:grid;place-items:center;width:44px;height:44px}
-.l-vong::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--l-vong,#1d6a44) calc(var(--di)*1turn),#dbe5de 0);-webkit-mask:radial-gradient(circle,#0000 19px,#000 19.5px);mask:radial-gradient(circle,#0000 19px,#000 19.5px)}
+.l-vong .logo{width:25px;height:25px}.l-vong::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--l-vong,#1d6a44) calc(var(--di)*1turn),#dbe5de 0);-webkit-mask:radial-gradient(circle,#0000 19px,#000 19.5px);mask:radial-gradient(circle,#0000 19px,#000 19.5px)}
 /* Hỏi đáp là phần duy nhất cuộn chữ đi qua menu: lót nền cùng màu để chữ không chui bên dưới */
 .l-trang[data-hoi][data-nen=toi] .l-dau::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--rung)}
 .l-goi{grid-column:2;justify-self:end}.l-dau .l-nut{box-shadow:0 0 0 2px #fff}

@@ -81,11 +81,11 @@ export function Today() {
 
   const lit = new Set((loc.length ? loc : t ? [] : nhom.can_goi).map((k) => k.sme_id));
 
-  if (!data) return <Canh phai={<TaiKhoan />}><title>Hôm nay, Xoay Kịp</title><div className="giua">{loi ? <BaoLoi loi={loi} thuLai={() => void taiLai()} /> : <DangTai chu="Đang tải danh sách" />}</div></Canh>;
+  if (!data) return <Canh phai={<TaiKhoan />}><title>Hôm nay, Cypabos</title><div className="giua">{loi ? <BaoLoi loi={loi} thuLai={() => void taiLai()} /> : <DangTai chu="Đang tải danh sách" />}</div></Canh>;
   const gap = nhom.can_goi.filter((k) => k.con <= HOM_NAY).length, ten = tk?.ten;
   return (
     <>
-      <title>Hôm nay, Xoay Kịp</title>
+      <title>Hôm nay, Cypabos</title>
       <Canh className="m-nay" phai={<div className="phai1"><time dateTime={data.ngay}><span>{THU[new Date(`${data.ngay}T00:00:00Z`).getUTCDay()]}, </span>{ngay(data.ngay)}</time><button type="button" className="tron ngay" onClick={() => datChi(true)}>Hướng dẫn</button><TaiKhoan /></div>}>
         <div className="loi1">
           {ten && <p className="vao">Chào {ten}</p>}

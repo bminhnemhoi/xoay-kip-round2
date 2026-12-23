@@ -58,7 +58,7 @@ def make_plan(sme_id: str, giay: dict, tinh_huong: str | None) -> sources.KeHoac
 
 def make_summary(sme_id: str, ke_hoach: sources.KeHoach) -> dict:
     return {
-        "tieu_de": "Xoay Kịp gợi ý cho khách",
+        "tieu_de": "Cypabos gợi ý cho khách",
         "noi_dung": "Cần 5.306 triệu để xoay vòng.",
         "luu_y": "Đây là gợi ý, chưa phải phê duyệt khoản vay.",
     }
@@ -289,7 +289,7 @@ class CustomerSummaryTest(Base):  # endpoint 9
         self.assertEqual([e["hanh_dong"] for e in self.log()], ["dong_y", "duyet", "mo_ban_cho_khach"])
         self.assertEqual(self.log()[-1]["chi_tiet"], {"plan_hash": h})
         # Nội dung bản cho khách không bị chép vào nhật ký.
-        self.assertNotIn("Xoay Kịp gợi ý", json.dumps(self.log(), ensure_ascii=False))
+        self.assertNotIn("Cypabos gợi ý", json.dumps(self.log(), ensure_ascii=False))
 
     def test_blocked_when_plan_changed_after_approval(self):
         self.consent()
@@ -352,7 +352,7 @@ class LogTest(Base):  # endpoint 10
             self.assertEqual(e["rm_id"], RM_GIA_LAP)
             self.assertTrue(e["luc"])
         raw = json.dumps(log, ensure_ascii=False)
-        for secret in (note, "quý bốn", "Xoay Kịp gợi ý", "5.306 triệu"):
+        for secret in (note, "quý bốn", "Cypabos gợi ý", "5.306 triệu"):
             self.assertNotIn(secret, raw)
 
     def test_two_customers_have_separate_logs(self):

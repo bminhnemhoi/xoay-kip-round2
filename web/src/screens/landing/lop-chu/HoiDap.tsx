@@ -5,11 +5,11 @@ import { Icon } from "../../../components/Icon";
 import { TieuDe } from "./Khung";
 
 const HOI = [
-  ["Xoay Kịp dùng để làm gì?", "Giúp nhân viên quan hệ khách hàng (RM) biết sớm doanh nghiệp nào sắp thiếu tiền, so sánh các cách xử lý và chuẩn bị hồ sơ trước hạn trả."],
+  ["Cypabos dùng để làm gì?", "Giúp nhân viên quan hệ khách hàng (RM) biết sớm doanh nghiệp nào sắp thiếu tiền, so sánh các cách xử lý và chuẩn bị hồ sơ trước hạn trả."],
   ["AI làm phần nào?", "AI chỉ đọc tin nhắn của nhà cung cấp để lấy số ngày giãn và mức phí. Số tiền, lãi và ngày đến hạn do chương trình tính theo công thức cố định."],
   ["Các gói vay được xếp hạng thế nào?", "Theo bốn tiêu chí: bù được bao nhiêu phần thiếu, tốn bao nhiêu, tiền có về kịp hạn không và kỳ hạn có hợp không. Ngân hàng nào cũng chấm theo cùng một công thức."],
-  ["Khi nào thì khuyên không vay?", "Khi hồ sơ có từ hai trong năm cảnh báo rủi ro, ví dụ kinh doanh đang lỗ hoặc có nợ quá hạn. Xoay Kịp nêu rõ từng cảnh báo và việc nên làm thay vì vay thêm."],
-  ["Ai là người quyết định?", "Bạn chọn và duyệt kế hoạch, ngân hàng thẩm định khoản vay. Xoay Kịp không tự gửi tin cho khách hay nhà cung cấp."],
+  ["Khi nào thì khuyên không vay?", "Khi hồ sơ có từ hai trong năm cảnh báo rủi ro, ví dụ kinh doanh đang lỗ hoặc có nợ quá hạn. Cypabos nêu rõ từng cảnh báo và việc nên làm thay vì vay thêm."],
+  ["Ai là người quyết định?", "Bạn chọn và duyệt kế hoạch, ngân hàng thẩm định khoản vay. Cypabos không tự gửi tin cho khách hay nhà cung cấp."],
   ["Dữ liệu trong bản dùng thử có thật không?", "Không. Hồ sơ khách là dữ liệu giả lập. Tra cứu CIC và kết nối ngân hàng cũng là mô phỏng."],
 ] as const;
 

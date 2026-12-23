@@ -7,7 +7,7 @@ Có ba cách đếm ngày tiền vay về. Kết luận "kịp / không kịp" l
 
 * ``THAM_CHIEU``: ngày lịch, đúng như luật tham chiếu của BTC (docs/recommendation-logic.md).
 * ``LICH_CO_GIAY``: ngày lịch, cộng thời gian bổ sung khi hồ sơ còn thiếu giấy
-  (credit_file_items.trang_thai = 'thieu'). Đây là mặc định của Xoay Kịp vì giấy thiếu là
+  (credit_file_items.trang_thai = 'thieu'). Đây là mặc định của Cypabos vì giấy thiếu là
   dữ kiện có thật trong hồ sơ, không phải giả định. Mặc định mỗi giấy 2 ngày, các giấy làm
   song song nên lấy giấy lâu nhất; RM sửa số ngày từng giấy bằng ``Clock.with_doc_days``.
 * ``THAN_TRONG``: ngày làm việc, cộng thời gian bổ sung giấy và một ngày dự phòng.

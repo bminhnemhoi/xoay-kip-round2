@@ -1,4 +1,4 @@
 /* Phần dùng chung giữa trang giới thiệu và cửa vào app. Trang giới thiệu có kiểu riêng ở landing.css. */
 .g-trang{min-height:100dvh}
 .g-rung{position:relative;background:radial-gradient(90% 120% at 72% 0,#28614a 0,transparent 60%),linear-gradient(180deg,var(--rung),var(--rung2));color:var(--san)}
-.g-xunho{width:30px;height:34px;flex:none}
+.logo{--tru:#12573b;--day:#5fbf8c;width:32px;height:32px;flex:none}.ten-app .logo{--tru:#e9f3ec;--day:#7fd3a2}

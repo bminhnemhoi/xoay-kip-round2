@@ -2,7 +2,7 @@
 
 Đủ điều kiện hồ sơ (Phụ lục A) chưa có nghĩa là nên vay. Theo AMRO (2023), khoảng 80% SME
 Việt Nam có hệ số trả lãi dưới 1,25, nên một ngưỡng đơn lẻ sẽ khuyên gần hết khách không vay.
-Xoay Kịp chỉ khuyên "không nên vay" khi có từ ``THRESHOLD`` tín hiệu trở lên; mỗi tín hiệu
+Cypabos chỉ khuyên "không nên vay" khi có từ ``THRESHOLD`` tín hiệu trở lên; mỗi tín hiệu
 kèm con số và nguồn. Đây là khuyến nghị cho RM xem, không phải quyết định tín dụng.
 """
 from __future__ import annotations

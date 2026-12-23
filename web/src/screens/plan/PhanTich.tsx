@@ -30,11 +30,11 @@ function CoSo({ kh }: Props) {
   const khac = (kh.so_voi_tham_chieu ?? []).filter((d) => d.reference !== d.xoay_kip);
   return <>
     <div className="pt-hai"><DS t="Lý do" l={t(kn.ly_do.filter((x) => !kn.nguon_tra.length || !tachNguon(x)))} />
-      {kn.nguon_tra.length > 0 ? <section><h3>Nguồn trả nợ</h3><BangNguon dong={kn.nguon_tra.map((n) => [`Hóa đơn ${soHD(n.ma)}`, ngay(n.ngay), trieu(n.so_tien)])} />{kn.ngay_tra && <p className="nho">Dự kiến vay {ngayDu(kn.ngay!)}, trả hết {ngayDu(kn.ngay_tra)}.</p>}</section> : <DS t="Lợi ích" l={t(kn.loi_ich)} />}
+      {kn.nguon_tra.length > 0 ? <section><h3>Nguồn trả nợ</h3><BangNguon dong={kn.nguon_tra.map((n) => [`Hóa đơn ${soHD(n.ma)}`, ngay(n.ngay), trieu(n.so_tien)])} />{kn.ngay_tra && <p className="nho">Cần tiền từ {ngayDu(kn.ngay!)}, dự kiến trả hết {ngayDu(kn.ngay_tra)}.</p>}</section> : <DS t="Lợi ích" l={t(kn.loi_ich)} />}
     </div>
     {kn.dieu_kien && <p className="luuy">{thayMa(kn.dieu_kien, kh)} {kn.neu_khong && thayMa(kn.neu_khong, kh)}</p>}
     <div className="pt-hai"><DS t="Rủi ro" l={t(kn.rui_ro)} />{kn.nguon_tra.length > 0 && <DS t="Lợi ích" l={t(kn.loi_ich)} />}</div>
-    {khac.length > 0 && <section><h3>Khác cách tính mẫu ở đâu</h3><div className="bang"><table className="pt-khac"><thead><tr><th /><th>Cách tính mẫu</th><th>Xoay Kịp</th><th>Vì sao</th></tr></thead>
+    {khac.length > 0 && <section><h3>Khác cách tính mẫu ở đâu</h3><div className="bang"><table className="pt-khac"><thead><tr><th /><th>Cách tính mẫu</th><th>Cypabos</th><th>Vì sao</th></tr></thead>
       <tbody>{khac.map((d) => <tr key={d.item}><th scope="row">{d.item}</th><td>{thayMa(d.reference)}</td><td><b>{thayMa(d.xoay_kip)}</b>{!!d.delta_vnd && <small>đỡ {trieu(d.delta_vnd)}</small>}</td><td className="rr">{thayMa(d.why)}</td></tr>)}</tbody></table></div></section>}
     <DS t="Giả định" l={t(kh.phan_tich.gia_dinh)} />
   </>;
@@ -156,7 +156,7 @@ function TatCa({ kh, onChon, datMo, dang }: Props) {
 const DIEU_KIEN = ["Phạm vi tư vấn", "Nợ xấu, quá hạn", "Thời gian hoạt động", "Doanh thu", "Ngành", "Hóa đơn điện tử, ngân hàng chính", "Chương trình chuỗi", "Tài sản bảo đảm", "Nguồn tài trợ", "Vay tuần hoàn"];
 const vuong = (s: SanPhamKetQua) => {
   const e = s.evidence as Record<string, number>;
-  return s.code === "c4_revenue" ? `${s.reason}: ${trieu(e.doanh_thu!)}, cần từ ${trieu(e.toi_thieu!)}` : s.code === "c3_age" ? `${s.reason}: ${Math.floor(Number(e.so_thang))} tháng, cần từ ${Math.floor(Number(e.toi_thieu_thang))}` : s.reason;
+  return s.code === "c4_revenue" ? `${s.reason}: ${trieu(e.doanh_thu!)}, cần từ ${trieu(e.toi_thieu!)}` : s.code === "c3_age" ? `${s.reason}: ${Math.floor(Number(e.so_thang))} tháng, cần từ ${Math.floor(Number(e.toi_thieu_thang))}` : thayMa(s.reason);
 };
 /** Mười điều kiện của đề cho từng gói. Lõi dừng ở điều kiện vướng đầu tiên, nên các ô sau đó là chưa xét. */
 function GoiVay({ kh }: { kh: KeHoach }) {

@@ -21,7 +21,7 @@ function ManHoSo() {
   const { id = "", buoc = "" } = useParams(), m = MAN[buoc];
   if (!m) return <TrangLa />;
   const [M, ten] = m;
-  return <><title>{`${ten} ${id}, Xoay Kịp`}</title><HoSo key={id} id={id}>{(b) => <M {...b} />}</HoSo></>;
+  return <><title>{`${ten} ${id}, Cypabos`}</title><HoSo key={id} id={id}>{(b) => <M {...b} />}</HoSo></>;
 }
 const TrangLa = () => <Canh><div className="giua"><div className="o baoloi"><h1 className="td">Không có trang này</h1><Link className="nut chinh" to="/">Về Hôm nay</Link></div></div></Canh>;
 const KhongCo = () => <main><TrangLa /></main>;

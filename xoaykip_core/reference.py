@@ -1,6 +1,6 @@
 """F1: dựng lại luật phương án tham chiếu của BTC (docs/recommendation-logic.md).
 
-Luật tham chiếu là thứ giám khảo có thể đối chiếu, nên Xoay Kịp chạy nó trước, rồi mới
+Luật tham chiếu là thứ giám khảo có thể đối chiếu, nên Cypabos chạy nó trước, rồi mới
 chỉ ra mình khác ở đâu và chênh bao nhiêu tiền (xem ``compare``).
 
 Những chỗ tài liệu BTC không nói rõ, đội chọn cách hiểu sau (ghi trong BRD):

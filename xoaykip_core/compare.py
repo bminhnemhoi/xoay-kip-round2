@@ -1,4 +1,4 @@
-"""F1: đặt kết quả luật tham chiếu và kết quả Xoay Kịp cạnh nhau, chỉ ra khác ở đâu, vì sao,
+"""F1: đặt kết quả luật tham chiếu và kết quả Cypabos cạnh nhau, chỉ ra khác ở đâu, vì sao,
 chênh bao nhiêu tiền. Giám khảo đối chiếu được từng dòng với docs/recommendation-logic.md.
 """
 from __future__ import annotations

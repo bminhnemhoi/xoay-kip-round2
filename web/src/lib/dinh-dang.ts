@@ -44,7 +44,7 @@ const VIET_LAI: [RegExp, string][] = [
   [/ theo điểm tham chiếu/g, ""], [/, (?:theo|như) luật tham chiếu BTC/g, ""], [/luật tham chiếu/g, "cách tính mẫu"],
   [/xếp hạng 1: phủ (\S+)% nhu cầu/, "xếp thứ nhất: đủ $1% số tiền cần"],
   [/^(\d) trên (\d) tín hiệu rủi ro bật; ngưỡng khuyên không vay là (\d)/, "Hồ sơ có $1 trên $2 cảnh báo rủi ro. Từ $3 cảnh báo trở lên thì khuyên không vay"],
-  [/^Chỉ phủ (\S+)% nhu cầu; còn thiếu (\S+) triệu phải lấy từ vốn chủ, giãn nợ hoặc kênh khác/, "Chỉ đủ $1% số tiền cần, còn $2 triệu phải lấy từ vốn chủ, xin giãn nợ hoặc nguồn khác"],
+  [/^Chỉ phủ (\S+)% nhu cầu; còn thiếu (\S+) triệu phải lấy từ vốn chủ, giãn nợ hoặc kênh khác/, "Chỉ đủ $1% số tiền cần, còn $2 triệu phải lấy từ vốn chủ, xin giãn hạn hoặc nguồn khác"],
   [/, phủ (\S+)% nhu cầu/, ", đủ $1% số tiền cần"],
   [/^Kênh vay nhanh lãi cao: (\S+)% một năm/, "Vay nhanh lãi cao, $1%/năm"],
   [/^Lời ròng âm \(-(\S+) triệu\): chi phí vay lớn hơn phần lời giữ được/, "Lỗ $1 triệu vì chi phí vay lớn hơn phần lời"],
@@ -81,6 +81,12 @@ const VIET_LAI: [RegExp, string][] = [
   [/^Dữ liệu không có số tiền chủ doanh nghiệp có thể góp; RM hỏi khách trước khi tính/, "Chưa biết chủ doanh nghiệp góp được bao nhiêu, RM hỏi khách trước khi tính"],
   [/ không làm số dư thấp nhất tốt lên: thiếu hụt nằm ở các tuần khác/, " vẫn thiếu như cũ, vì các tuần khác cũng thiếu"], [/ không làm số dư thấp nhất tốt lên/, " vẫn thiếu như cũ"],
   [/^Giữ nguyên mã của cách tính mẫu để đối chiếu; khác biệt nằm ở các dòng dưới/i, "Cùng kết luận với cách tính mẫu, khác ở các dòng dưới"],
+  [/^Không có kênh vay nào đủ điều kiện và về kịp; xin/, "Không gói vay nào vừa đủ điều kiện vừa về kịp hạn. Xin"],
+  [/^Nhóm nợ CIC (\d), từ nhóm (\d) là tín hiệu rủi ro và đang có nợ quá hạn/, "Khách thuộc nhóm nợ $1 theo CIC và đang có nợ quá hạn. Từ nhóm $2 trở lên là cảnh báo rủi ro"],
+  [/^Nhóm nợ CIC (\d), từ nhóm (\d) là tín hiệu rủi ro/, "Khách thuộc nhóm nợ $1 theo CIC, từ nhóm $2 trở lên là cảnh báo rủi ro"],
+  [/vì điểm tham chiếu thấp hơn \(phủ, kịp hạn, kỳ hạn\)/, "vì điểm chung thấp hơn, tính cả mức đủ tiền, kịp hạn và kỳ hạn"],
+  [/kênh không nhận hồ sơ mới/, "ngân hàng không nhận hồ sơ mới"], [/hoặc đổi kênh/, "hoặc đổi gói vay"], [/(\S+) triệu một kênh/, "$1 triệu của một gói vay"],
+  [/^Nguồn trả nợ có tên:/, "Nguồn trả nợ:"], [/nguồn trả nợ có tên/g, "nguồn trả nợ cụ thể"],
 ];
 /** Đổi mã sản phẩm và mã hóa đơn trong câu chữ của lõi thành cách nói người đọc hiểu được. */
 export function thayMa(cau: string, kh?: KeHoach | null) {

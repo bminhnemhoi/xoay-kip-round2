@@ -4,7 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { XuNho } from "../../components/chung";
+import { Logo } from "../../components/chung";
 import { cong } from "../../lib/cong";
 import { dungThu, usePhien } from "../../lib/phien";
 import { sanDanhSach } from "../../lib/tai";
@@ -183,7 +183,7 @@ export default function Landing() {
         <h1 id="l-h1" className="l-ten"><small>Trợ lý vốn lưu động cho nhân viên ngân hàng</small> <span>Biết trước ngày</span> <span>khách thiếu tiền</span></h1>
       </div>
       <header className="l-dau">
-        <a href="#mo-dau" className="l-hieu" onClick={(e) => toi(e, "mo-dau")}><span className="l-vong"><XuNho /></span>{TEN}</a>
+        <a href="#mo-dau" className="l-hieu" onClick={(e) => toi(e, "mo-dau")}><span className="l-vong"><Logo /></span>{TEN}</a>
         <div className="l-goi">{nut}</div>
       </header>
       <main>

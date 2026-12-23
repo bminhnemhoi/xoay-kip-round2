@@ -1,4 +1,4 @@
-"""Khung API của Xoay Kịp. Chạy: python -m uvicorn api.main:app --port 8000"""
+"""Khung API của Cypabos. Chạy: python -m uvicorn api.main:app --port 8000"""
 from __future__ import annotations
 
 import re
@@ -28,7 +28,7 @@ DONG_Y = re.compile(r"^/api/ho-so/[^/]+/dong-y/?$")
 API_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 
 # redirect_slashes=False: đường dẫn API sai (kể cả thừa dấu /) đều ra lỗi đúng dạng, không ra 307.
-app = FastAPI(title="Xoay Kịp API", docs_url="/api/docs", openapi_url="/api/openapi.json",
+app = FastAPI(title="Cypabos API", docs_url="/api/docs", openapi_url="/api/openapi.json",
               redirect_slashes=False)
 
 
