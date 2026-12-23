@@ -43,6 +43,20 @@ Seven steps take a case from data to a one-page note for the customer. Every ste
 | SME0007 | Losing money on operations | **Do not borrow**; fix pricing and running costs first |
 | SME0144 | The only loan arrives one day late | Ask for a one-day extension, then borrow |
 
+## How to use it
+
+| Step | You do | You see |
+|---|---|---|
+| **1. Enter** | Open the web app and click **Dùng thử** (try it, no account) | **Hôm nay** (Today): customers about to run short, most urgent first |
+| **2. Pick a customer** | Click a customer, tick both consent boxes, click **Mở kế hoạch** (Open plan) | How much is missing, from which date, how many days are left |
+| **3. Read the plan** | Compare the options, click any amount to see its formula, drag the due date to test an extension | Which options arrive in time, their cost and net gain, and the latest filing date |
+| **4. Ask for an extension**, if needed | Click **Chép tin** (Copy message) and send it yourself, then paste the reply and click **Đọc tin** (Read) | Accept, counter-offer or ask again, with the reason |
+| **5. Approve** | Click **Duyệt kế hoạch** (Approve), then **In hoặc lưu PDF** (Print or save) | A one-page note for the customer |
+
+<img src="docs/anh/hd-3-ke-hoach.jpg" alt="Plan screen with six numbered areas">
+
+<sub>1 cash gap · 2 forecast balance · 3 stress test · 4 papers, risk flags, existing debt · 5 options · 6 recommendation and latest filing date. The interface is in Vietnamese because its users are Vietnamese RMs. Full illustrated guide (Vietnamese): [docs/huong_dan_su_dung.md](docs/huong_dan_su_dung.md).</sub>
+
 ## Architecture
 
 <img src="docs/anh/kien-truc-en.png" alt="Architecture: users, interface, API, calculation core, AI message reader, data and external systems">

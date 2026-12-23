@@ -20,7 +20,7 @@ Báo sớm khách nào sắp thiếu tiền, so việc xin giãn hạn với cá
 ![Kiểm thử](https://img.shields.io/badge/Ki%E1%BB%83m%20th%E1%BB%AD-222%2F222%20%C4%91%E1%BA%A1t-2EA44F)
 ![Bộ đọc AI](https://img.shields.io/badge/B%E1%BB%99%20%C4%91%E1%BB%8Dc%20AI-qwen2.5%3A7b%20t%E1%BA%A1i%20m%C3%A1y-7B61FF)
 
-[Bài toán](#bai-toan) · [Giải pháp](#giai-phap) · [Kiến trúc](#kien-truc) · [Nghiên cứu áp dụng](#nghien-cuu) · [Mô hình kinh doanh](#kinh-doanh) · [Vốn và hoàn vốn](#tai-chinh) · [Chạy sản phẩm](#chay) · [Testing](#testing)
+**[Hướng dẫn sử dụng](#huong-dan)** · [Bài toán](#bai-toan) · [Giải pháp](#giai-phap) · [Kiến trúc](#kien-truc) · [Nghiên cứu áp dụng](#nghien-cuu) · [Mô hình kinh doanh](#kinh-doanh) · [Vốn và hoàn vốn](#tai-chinh) · [Chạy sản phẩm](#chay) · [Testing](#testing)
 
 </div>
 
@@ -36,7 +36,7 @@ Báo sớm khách nào sắp thiếu tiền, so việc xin giãn hạn với cá
 |---|---|---|
 | [Tổng quan](#tong-quan) | [Kiến trúc](#kien-truc) | [Testing: bốn tình huống, ca biên](#testing) |
 | [Bài toán và thực trạng](#bai-toan) | [Chạy sản phẩm](#chay) | [Giả định và quy ước tính](#gia-dinh) |
-| [Giải pháp](#giai-phap) và [giao diện](#giao-dien) | [Cấu hình](#cau-hinh), [bật AI tại máy](#bat-ai) | [Phạm vi mô phỏng và giới hạn](#gioi-han) |
+| [Giải pháp](#giai-phap), [giao diện](#giao-dien), **[hướng dẫn sử dụng](#huong-dan)** | [Cấu hình](#cau-hinh), [bật AI tại máy](#bat-ai) | [Phạm vi mô phỏng và giới hạn](#gioi-han) |
 | [Nghiên cứu áp dụng](#nghien-cuu) | [API](#api) | [Thư viện và giấy phép](#giay-phep) |
 | [Khác biệt](#khac-biet) | [Lõi tính](#loi-tinh) | [Nguồn tham khảo](#nguon) |
 | [Mô hình kinh doanh](#kinh-doanh) | [Bộ đọc tin nhắn](#bo-doc) | |
@@ -119,6 +119,26 @@ Bốn hồ sơ mẫu của đề cho ra bốn lời khuyên khác nhau:
 
 <sub>Ảnh chụp sản phẩm đang chạy. Hồ sơ là dữ liệu giả lập của BTC, không phải khách hàng thật. Màn Xin giãn trong ảnh dùng bộ luật; khi bật AI, nhãn đổi thành “AI trên máy”.</sub>
 
+<a id="huong-dan"></a>
+## Hướng dẫn sử dụng
+
+> [!TIP]
+> Bản đầy đủ, có ảnh đánh số từng nút, bốn tình huống để thử và cách sửa lỗi: **[docs/huong_dan_su_dung.md](docs/huong_dan_su_dung.md)**. Cách cài và chạy nằm ở mục [Chạy sản phẩm](#chay).
+
+| Bước | Bạn làm | Bạn thấy |
+|---|---|---|
+| **1. Vào** | Mở web, bấm **Dùng thử**. Không cần tài khoản | Màn **Hôm nay**: khách sắp thiếu tiền, xếp theo độ gấp |
+| **2. Chọn khách** | Bấm một khách, tích đủ hai mục đồng ý, bấm **Mở kế hoạch** | Thiếu bao nhiêu, từ ngày nào, còn bao nhiêu ngày |
+| **3. Đọc kế hoạch** | So các phương án. Bấm số tiền để xem công thức. Kéo vạch **Hạn** để thử xin giãn | Cách nào kịp hạn, phí và lời dự kiến, ngày muộn nhất phải nộp hồ sơ |
+| **4. Xin giãn**, khi cần | Bấm **Chép tin** rồi tự gửi. Dán tin trả lời, bấm **Đọc tin** | Nên nhận, nên trả giá hay phải hỏi lại, kèm lý do |
+| **5. Duyệt** | Bấm **Duyệt kế hoạch**, rồi **In hoặc lưu PDF** | Tờ tóm tắt một trang để đưa cho khách |
+
+<img src="docs/anh/hd-3-ke-hoach.jpg" alt="Màn Kế hoạch có đánh số: thiếu bao nhiêu, số dư dự báo, thử tình huống xấu, giấy tờ và cảnh báo, các phương án, đề xuất">
+
+<sub>1 thiếu bao nhiêu · 2 số dư dự báo · 3 thử tình huống xấu · 4 giấy tờ, cảnh báo, nợ cũ · 5 các phương án · 6 đề xuất và hạn nộp hồ sơ</sub>
+
+**Thử nhanh nhất:** mở **SME0144**, sang bước **Xin giãn**, dán `Cho chậm 30 ngày, thêm 2%` rồi bấm **Đọc tin**. Cypabos đọc ra 30 ngày và phụ thu 2%, so với giá trần 3,64% rồi khuyên nhận.
+
 <a id="luong"></a>
 ## Luồng làm việc của RM
 
@@ -178,7 +198,7 @@ flowchart LR
 | `web/` | Giao diện React + Vite. `web/android/` là vỏ app Android dùng Capacitor; `web/mau-gia/` là số mẫu cho chế độ `pnpm mau` khi phát triển giao diện |
 | `tests/` | 222 bài kiểm `unittest` trong 17 file `test_*.py` |
 | `eval/` | Bộ tin thử cho bộ đọc (tự dựng, tập thử đã khóa bằng SHA-256) và kết quả đo |
-| `docs/` | `prompt_engineering.md`: câu lệnh, mô hình và cách kiểm bộ đọc; `anh/`: ảnh màn hình và sơ đồ trong README |
+| `docs/` | `huong_dan_su_dung.md`: hướng dẫn từng bước có ảnh; `prompt_engineering.md`: câu lệnh, mô hình và cách kiểm bộ đọc; `anh/`: ảnh màn hình và sơ đồ trong README |
 | `logo/` | Logo cho nền sáng, nền tối và bản 3D |
 | `scripts/` | `dat_lai_mat_khau.py` cho người quản trị đặt lại mật khẩu RM; `make_fixtures.py` sinh dữ liệu mẫu cho web vào `web/.fixtures/`, thư mục git bỏ qua |
 
