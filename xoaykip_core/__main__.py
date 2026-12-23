@@ -102,8 +102,8 @@ def main(argv: list[str] | None = None) -> int:
         v = d["vpbank_gan_nhat"]
         print(f"\nVPBank gần nhất: {v['ma']}" + (f" bị chặn: {v['dieu_kien_chan']}" if v.get("dieu_kien_chan") else
                                                   f", hạng {v['hang']}, đắt hơn {vnd(v['chenh_chi_phi'])}"))
-        for x in v.get("tot_hon_khi") or []:
-            print(f"  - {x}")
+        if v.get("tot_hon_khi"):
+            print(f"  - {v['tot_hon_khi']}")
     k = d["khuyen_nghi"]
     print(f"\nKhuyến nghị: {k['hanh_dong']}" + (f" {k['phuong_an']} {vnd(k['so_tien'])}" if k["phuong_an"] else ""))
     for field, head in (("ly_do", "Lý do"), ("cac_dieu_kien", "Điều kiện"), ("rui_ro", "Rủi ro"), ("loi_ich", "Lợi ích"),

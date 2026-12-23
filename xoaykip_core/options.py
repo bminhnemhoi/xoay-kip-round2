@@ -29,7 +29,7 @@ from .clock import Clock, week_of
 from .data import Dataset, to_float, to_int
 from .deadline import channel_clocks
 from .drawdown import need_date
-from .eligibility import evaluate_case, in_scope
+from .eligibility import check, evaluate_case, in_scope
 from .guard import Writer
 from .ledger import Ledger, Source
 from .negotiation import DEFAULT_ASK_DAYS, Bill, key_bill
@@ -670,8 +670,19 @@ def _compare(ctx: Ctx, v: dict, top: dict, k: str) -> dict:
             better.append(say(f"Tiền về sớm hơn {{{k}.som_hon_ngay}} ngày"))
     pt = ds.products[top["ma"]]
     if pt["yeu_cau_tsbd"] in PLEDGE and pv["yeu_cau_tsbd"] not in PLEDGE:
-        better.append(f"Không phải thế chấp như {top['ma']}: tốt hơn nếu khách không muốn cầm cố "
-                      f"{COLLATERAL[pt['yeu_cau_tsbd']]}")
+        # Lợi thế "không phải thế chấp" chỉ đúng khi bỏ tài sản đi mà vẫn đủ điều kiện và vay được số tiền này (#64).
+        trong = {**ds.case(ctx.sme_id), "loai_tsbd": "khong", "gia_tri_tsbd_vnd": "0"}
+        tran = amount_cap(trong, pv) if check(trong, pv).eligible else 0
+        if tran >= v["so_tien"]:
+            better.append(f"Không phải thế chấp như {top['ma']}: tốt hơn nếu khách không muốn cầm cố "
+                          f"{COLLATERAL[pt['yeu_cau_tsbd']]}")
+        elif tran:
+            L.put(f"{k}.vay_tin_chap", int(tran), "VND", "số tiền tối đa của sản phẩm khi không có tài sản bảo đảm",
+                  sources=(Source("docs/recommendation-logic.md", v["ma"], "trần vay khi không có tài sản"),))
+            L.put(f"{k}.phu_tin_chap_pct", round(100 * tran / ctx.need, 1), "%", "số vay tín chấp ÷ nhu cầu",
+                  inputs=(f"{k}.vay_tin_chap", "nhu_cau_von"))
+            better.append(say(f"Nếu khách không cầm cố tài sản như {top['ma']} đòi hỏi, {v['ma']} chỉ cho vay tín chấp "
+                              f"tối đa {{{k}.vay_tin_chap:trieu}}, phủ {{{k}.phu_tin_chap_pct:pct}} nhu cầu"))
     return {"ma": v["ma"], "ten": v["ten"], "hang": v["hang"], "chenh_chi_phi": v["tong_chi_phi"] - top["tong_chi_phi"],
             "chenh_ty_le_phu_pct": round(v["ty_le_phu_pct"] - top["ty_le_phu_pct"], 1), "som_hon_ngay": early,
             "lai_hoa_von_pct": L.get(ids["lai_hoa_von_pct"]).value if "lai_hoa_von_pct" in ids else None,

@@ -206,12 +206,28 @@ Thời gian đọc phụ thuộc vào máy và việc mô hình đã được n�
 
 Chạy riêng bộ đối chiếu dữ liệu, bốn hồ sơ và ba ca biên bằng `python -X utf8 -m unittest tests.test_practice_set tests.test_recommend tests.test_plan_edges -v`.
 
-| Hồ sơ | Điều cần quan sát |
-|---|---|
-| SME0009 | Có phương án vay và phương án so sánh. Đề nghị giãn 7 ngày thêm 1% dẫn tới trả giá. |
-| SME1091 | Có phương án bao thanh toán và cảnh báo lệch số giữa các nguồn. |
-| SME0007 | Khuyến nghị không vay và có việc thay thế. |
-| SME0144 | Kiểm tra đề nghị 7 ngày thêm 1%, xác nhận rồi so hạn và số dư trước, sau. |
+### Bốn tình huống trình diễn
+
+Dữ liệu giả lập của BTC, ngày đánh giá 03/12/2026. Số tiền là triệu đồng, đã làm tròn.
+
+| Hồ sơ | Đầu vào | Kết quả | Vì sao đúng |
+|---|---|---|---|
+| **SME0009**<br>Thiếu tiền, có nhiều cách | Phân phối hàng tiêu dùng, phạm vi thị trường, CIC nhóm 1. Phải trả hóa đơn 5.780 ngày 25/12/2026. Thiếu tờ khai thuế và sao kê. | Thiếu thực tế 4.960, mức đệm 346, cần 5.306 từ 24/12/2026. Đề xuất vay `P-MB-WC` 5.306: chi phí 222, lời ròng 294. Gói VPBank gần nhất là `P-VPB-REV`: đắt hơn 32, tiền về sớm hơn 2 ngày. Gói này phủ đủ 5.306 nhờ có hàng tồn kho làm tài sản bảo đảm; vay tín chấp thì chỉ được 2.000, bằng 37,7% nhu cầu. | Không tín hiệu xấu nào bật. Gói này phủ 100% nhu cầu, rẻ hơn gói còn lại cũng phủ đủ, tiền về 15/12, trước hạn 10 ngày. Năm hóa đơn khách có tên và ngày thu, tổng 5.553, đủ trả khoản vay. Luật tham chiếu của BTC cũng chọn gói này. |
+| **SME1091**<br>Chỉ tư vấn sản phẩm VPBank | Cơ khí chế tạo, phạm vi chỉ VPBank, CIC nhóm 2. Phải trả hóa đơn 4.797 ngày 19/12/2026. Thiếu đăng ký doanh nghiệp và tờ khai thuế. | Thiếu thực tế 3.158, cần 4.035 từ 17/12/2026. Đề xuất bao thanh toán `P-VPB-FACT` 4.035: chi phí 101, lời ròng 76. Cảnh báo lệch số: công nợ đã xác nhận là 5.519 trong hồ sơ, 24.455 trong sổ hóa đơn. | Bảng so sánh chỉ có sản phẩm VPBank và các cách không vay. Trong 4 gói đủ điều kiện, chỉ bao thanh toán phủ 100%, ba gói kia phủ nhiều nhất 12,4%. Xin giãn 30 ngày chỉ giảm nhu cầu 537. Nguồn trả là hóa đơn `AR-SME1091-0061`, 5.519, thu ngày 11/02/2027. |
+| **SME0007**<br>Không nên vay | Logistics, phạm vi thị trường, CIC nhóm 1, đủ giấy tờ. Biên gộp 15,2%, chi phí vận hành 25,1% doanh thu. | Thiếu thực tế 3.077 nhưng khuyên **không vay**, 3/5 tín hiệu xấu bật. Việc nên làm: rà giá bán và chi phí vận hành, hỏi chủ góp vốn, lập lại kế hoạch dòng tiền. | Đang lỗ từ hoạt động chính nên vay là bù cho khoản lỗ còn tiếp diễn. Hồ sơ vẫn đủ điều kiện 6 gói, nhưng gói nào cũng ra lời ròng âm; gói hạng 1 (`P-VCB-OD`) lỗ thêm 533. Số dư không trở lại mức an toàn trong 26 tuần. |
+| **SME0144**<br>Đội tự chọn: tiền vay về trễ một ngày | Phân phối hàng tiêu dùng, phạm vi thị trường, CIC nhóm 2. Phải trả hóa đơn 609 ngày 05/12/2026. Thiếu đăng ký doanh nghiệp và báo cáo tài chính. | Cần 610. Xin nhà cung cấp giãn ít nhất 1 ngày rồi vay `P-NV-FAST` 610: chi phí 22, lời ròng 3. Có sẵn việc phải làm nếu bị từ chối. `P-VPB-REV` của VPBank bị chặn vì doanh thu 4.840, dưới mức tối thiểu 8.000. | `P-NV-FAST` là gói duy nhất phủ đủ. Tính cả 2 ngày bổ sung giấy thì tiền về 06/12, trễ đúng 1 ngày; theo cách đếm của BTC, không tính ngày bổ sung giấy, thì không trễ. Nguồn trả có tên mới được 185, nên màn hình nhắc RM hỏi khách về 425 còn lại. |
+
+Ở bước **Xin giãn**, cùng một tin cho hai lời khuyên khác nhau, và tin chưa rõ thì phải hỏi lại.
+
+| Tin của nhà cung cấp | Hồ sơ | Kết quả | Vì sao đúng |
+|---|---|---|---|
+| `Cho chậm 30 ngày, thêm 2%` | SME0144 | **Nên nhận.** RM xác nhận thì hạn dời sang 04/01/2027 và không cần vay nữa. | Phụ thu 12, dưới giá trần 22, là toàn bộ chi phí khoản vay được thay thế. |
+| `Cho chậm 30 ngày, thêm 2%` | SME0009 | **Nên trả giá:** xin 30 ngày, không phụ thu. | Phụ thu 116, vượt giá trần 59, là phần chi phí vay giảm được nhờ giãn. |
+| `Chắc được á em, cuối tuần a báo lại` | Cả hai | **Hỏi lại.** Kế hoạch giữ nguyên. | Tin không có số ngày hay phụ thu, nên chưa phải lời hứa. |
+
+Ba dòng trên ra cùng kết quả khi chạy qua API với `luat` và với `local` (`qwen2.5:7b`) ngày 23/12/2026. `tests/test_recommend.py` khóa kết luận của bốn hồ sơ, `tests/test_features.py` khóa hai lời khuyên. Xem lại từng hồ sơ trên web, hoặc in kế hoạch ra terminal bằng `python -X utf8 -m xoaykip_core SME0009`.
+
+### Ca biên và bộ kiểm tự động
 
 Ba ca biên trong `tests/test_plan_edges.py` kiểm tra khi không cần vốn, khi nợ quá hạn loại mọi kênh và khi bản sao dự báo thiếu tuần hoặc lệch số dư. Chạy toàn bộ bằng lệnh sau.
 
